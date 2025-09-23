@@ -25,6 +25,18 @@ export interface EditorialInfo {
   propertyReleaseReason: string;
 }
 
+export interface ColorAdjustments {
+    brightness: number;
+    contrast: number;
+    saturation: number;
+    hue: number;
+}
+
+export interface Preset {
+  name: string;
+  adjustments: ColorAdjustments;
+}
+
 export type ProcessingStatus = 'idle' | 'processing' | 'complete' | 'error';
 
 export interface BatchImage {
@@ -36,5 +48,6 @@ export interface BatchImage {
     editorialInfo: EditorialInfo | null;
     enhancedImage: EnhancedImageData | null;
     enhancementPrompt: string;
+    adjustments: ColorAdjustments;
     error: string | null;
 }

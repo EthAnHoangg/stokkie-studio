@@ -1,8 +1,8 @@
 
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import type { ImageFile, ImageMetadata, EnhancedImageData, EditorialInfo, BatchImage } from './types';
+import type { ImageFile, ImageMetadata, EnhancedImageData, EditorialInfo, BatchImage, ColorAdjustments, Preset } from './types';
 import { analyzeImage, generateMetadata, enhanceImage, generateEditorialInfo, generateEnhancementPromptFromFeedback } from './services/geminiService';
-import { UploadIcon, SparklesIcon, CopyIcon, CheckIcon, ResetIcon, WarningIcon, ArrowsRightLeftIcon, PhotoIcon } from './components/icons';
+import { UploadIcon, SparklesIcon, CopyIcon, CheckIcon, ResetIcon, WarningIcon, ArrowsRightLeftIcon, PhotoIcon, SunIcon, ContrastIcon, DropletIcon, PaletteIcon, MountainIcon, UserIcon, CircleHalfIcon, FilmIcon } from './components/icons';
 
 // --- Helper Function ---
 const fileToBase64 = (file: File): Promise<string> =>
@@ -12,6 +12,21 @@ const fileToBase64 = (file: File): Promise<string> =>
     reader.onload = () => resolve((reader.result as string).split(',')[1]);
     reader.onerror = (error) => reject(error);
   });
+  
+const DEFAULT_ADJUSTMENTS: ColorAdjustments = {
+    brightness: 100,
+    contrast: 100,
+    saturation: 100,
+    hue: 0,
+};
+
+const PRESETS: (Preset & { icon: React.FC<{className?: string}> })[] = [
+    { name: 'Vibrant Landscape', icon: MountainIcon, adjustments: { brightness: 105, contrast: 120, saturation: 130, hue: 0 } },
+    { name: 'Soft Portrait', icon: UserIcon, adjustments: { brightness: 102, contrast: 90, saturation: 95, hue: 0 } },
+    { name: 'High Contrast B&W', icon: CircleHalfIcon, adjustments: { brightness: 100, contrast: 150, saturation: 0, hue: 0 } },
+    { name: 'Vintage Film', icon: FilmIcon, adjustments: { brightness: 110, contrast: 90, saturation: 80, hue: -25 } },
+];
+
 
 // --- Sub-components ---
 
@@ -73,12 +88,17 @@ interface ImageComparisonSliderProps {
     originalImageUrl: string;
     enhancedImageUrl: string;
     mimeType: string;
+    adjustments: ColorAdjustments;
 }
 
-const ImageComparisonSlider: React.FC<ImageComparisonSliderProps> = ({ originalImageUrl, enhancedImageUrl, mimeType }) => {
+const ImageComparisonSlider: React.FC<ImageComparisonSliderProps> = ({ originalImageUrl, enhancedImageUrl, mimeType, adjustments }) => {
     const [sliderPosition, setSliderPosition] = useState(50);
     const [isDragging, setIsDragging] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
+    
+    const filterStyle = useMemo(() => ({
+        filter: `brightness(${adjustments.brightness}%) contrast(${adjustments.contrast}%) saturate(${adjustments.saturation}%) hue-rotate(${adjustments.hue}deg)`,
+    }), [adjustments]);
 
     const handleMove = useCallback((clientX: number) => {
         if (!isDragging || !containerRef.current) return;
@@ -138,7 +158,8 @@ const ImageComparisonSlider: React.FC<ImageComparisonSliderProps> = ({ originalI
                     <img
                         src={`data:${mimeType};base64,${enhancedImageUrl}`}
                         alt="Enhanced"
-                        className="absolute inset-0 w-full h-full object-contain"
+                        className="absolute inset-0 w-full h-full object-contain transition-all duration-100"
+                        style={filterStyle}
                         draggable="false"
                     />
                 </div>
@@ -277,6 +298,79 @@ const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info }) => 
     );
 };
 
+interface ColorAdjustmentPanelProps {
+    adjustments: ColorAdjustments;
+    onAdjustmentChange: (field: keyof ColorAdjustments, value: number) => void;
+    disabled: boolean;
+}
+
+const ColorAdjustmentPanel: React.FC<ColorAdjustmentPanelProps> = ({ adjustments, onAdjustmentChange, disabled }) => {
+    const sliders = [
+        { name: 'Brightness', field: 'brightness', icon: SunIcon, min: 0, max: 200, value: adjustments.brightness },
+        { name: 'Contrast', field: 'contrast', icon: ContrastIcon, min: 0, max: 200, value: adjustments.contrast },
+        { name: 'Saturation', field: 'saturation', icon: DropletIcon, min: 0, max: 200, value: adjustments.saturation },
+        { name: 'Hue', field: 'hue', icon: PaletteIcon, min: -180, max: 180, value: adjustments.hue },
+    ] as const;
+
+    return (
+        <div className="w-full max-w-3xl space-y-4">
+            <h3 className="text-base font-semibold text-sky-400 text-center">Manual Adjustments</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+                {sliders.map(slider => (
+                    <div key={slider.field} className="flex items-center gap-3">
+                        <slider.icon className="w-5 h-5 text-slate-400 flex-shrink-0" />
+                        <label htmlFor={slider.field} className="text-sm font-medium text-slate-300 w-20 flex-shrink-0">{slider.name}</label>
+                        <input
+                            id={slider.field}
+                            type="range"
+                            min={slider.min}
+                            max={slider.max}
+                            value={slider.value}
+                            disabled={disabled}
+                            onChange={(e) => onAdjustmentChange(slider.field, e.target.valueAsNumber)}
+                            className="w-full h-1.5 bg-slate-700 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:-mt-[5px] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-sky-500 [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:ring-1 [&::-webkit-slider-thumb]:ring-slate-800/50 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-sky-500 [&::-moz-range-thumb]:border-none [&::-moz-range-thumb]:shadow-md"
+                        />
+                         <span className="text-sm font-mono text-slate-300 w-12 text-center bg-slate-700/50 px-2 py-0.5 rounded-md">{slider.value}</span>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+};
+
+
+interface PresetPanelProps {
+    onApply: (adjustments: ColorAdjustments) => void;
+    disabled: boolean;
+}
+
+const PresetPanel: React.FC<PresetPanelProps> = ({ onApply, disabled }) => (
+    <div className="w-full max-w-3xl space-y-3">
+        <h3 className="text-base font-semibold text-sky-400 text-center">Smart Presets</h3>
+        <div className="flex flex-wrap justify-center gap-3">
+            {PRESETS.map(preset => (
+                <button
+                    key={preset.name}
+                    onClick={() => onApply(preset.adjustments)}
+                    disabled={disabled}
+                    className="flex items-center gap-2 bg-slate-700/80 text-slate-300 px-3 py-2 rounded-md hover:bg-slate-600/80 transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    <preset.icon className="w-4 h-4" />
+                    {preset.name}
+                </button>
+            ))}
+            <button
+                onClick={() => onApply(DEFAULT_ADJUSTMENTS)}
+                disabled={disabled}
+                className="flex items-center gap-2 bg-slate-700/80 text-slate-300 px-3 py-2 rounded-md hover:bg-slate-600/80 transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+                <ResetIcon className="w-4 h-4" />
+                Reset
+            </button>
+        </div>
+    </div>
+);
+
 
 // --- Main App Component ---
 
@@ -311,6 +405,7 @@ export default function App() {
             editorialInfo: null,
             enhancedImage: null,
             enhancementPrompt: '',
+            adjustments: { ...DEFAULT_ADJUSTMENTS },
             error: null,
         };
         newBatchImages.push(newImage);
@@ -377,7 +472,10 @@ export default function App() {
       try {
         setLoadingMessage('Applying AI image enhancements...');
         const result = await enhanceImage(selectedImage.file.base64, selectedImage.file.mimeType, selectedImage.enhancementPrompt);
-        updateBatchImage(selectedImage.id, { enhancedImage: result });
+        updateBatchImage(selectedImage.id, { 
+            enhancedImage: result,
+            adjustments: { ...DEFAULT_ADJUSTMENTS } 
+        });
       } catch (err) {
         console.error(err);
         const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
@@ -392,6 +490,23 @@ export default function App() {
       if (!selectedImageId) return;
       updateBatchImage(selectedImageId, { enhancementPrompt: e.target.value });
   }
+  
+  const handleAdjustmentChange = (field: keyof ColorAdjustments, value: number) => {
+    if (!selectedImageId) return;
+    const currentImage = batch.find(img => img.id === selectedImageId);
+    if (!currentImage) return;
+
+    const newAdjustments = {
+      ...currentImage.adjustments,
+      [field]: value,
+    };
+    updateBatchImage(selectedImageId, { adjustments: newAdjustments });
+  };
+
+  const handlePresetApply = (adjustments: ColorAdjustments) => {
+    if (!selectedImageId) return;
+    updateBatchImage(selectedImageId, { adjustments });
+  };
 
   const reset = () => {
     setBatch([]);
@@ -468,6 +583,7 @@ export default function App() {
                                 originalImageUrl={selectedImage.file.previewUrl}
                                 enhancedImageUrl={selectedImage.enhancedImage.base64}
                                 mimeType={selectedImage.file.mimeType}
+                                adjustments={selectedImage.adjustments}
                             />
                         ) : (
                             <div className="bg-slate-800 rounded-2xl p-4 flex flex-col h-full">
@@ -480,26 +596,38 @@ export default function App() {
                     </div>
                     
                     {selectedImage.status === 'complete' && (
-                        <div className="w-full max-w-3xl">
-                            <label htmlFor="enhancement-prompt" className="block text-sm font-medium text-sky-400 mb-2">AI Editing Instructions</label>
-                            <div className="flex gap-2">
-                                <input 
-                                    id="enhancement-prompt"
-                                    type="text"
-                                    value={selectedImage.enhancementPrompt}
-                                    onChange={handlePromptChange}
-                                    placeholder="e.g., 'Make the sky more dramatic'"
-                                    className="flex-grow bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none"
-                                    disabled={isEnhancing}
-                                />
-                                <button
-                                    onClick={handleEnhancement}
-                                    className="flex items-center gap-2 bg-sky-600 text-white font-semibold px-4 py-2 rounded-md hover:bg-sky-500 transition-colors disabled:bg-slate-600 disabled:cursor-not-allowed"
-                                    disabled={isEnhancing || !selectedImage.enhancementPrompt}
-                                >
-                                    <SparklesIcon className="w-5 h-5"/> Enhance
-                                </button>
+                        <div className="w-full max-w-3xl flex flex-col items-center gap-6">
+                            <div className="w-full">
+                                <label htmlFor="enhancement-prompt" className="block text-sm font-medium text-sky-400 mb-2">AI Editing Instructions</label>
+                                <div className="flex gap-2">
+                                    <input 
+                                        id="enhancement-prompt"
+                                        type="text"
+                                        value={selectedImage.enhancementPrompt}
+                                        onChange={handlePromptChange}
+                                        placeholder="e.g., 'Make the sky more dramatic'"
+                                        className="flex-grow bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none"
+                                        disabled={isEnhancing}
+                                    />
+                                    <button
+                                        onClick={handleEnhancement}
+                                        className="flex items-center gap-2 bg-sky-600 text-white font-semibold px-4 py-2 rounded-md hover:bg-sky-500 transition-colors disabled:bg-slate-600 disabled:cursor-not-allowed"
+                                        disabled={isEnhancing || !selectedImage.enhancementPrompt}
+                                    >
+                                        <SparklesIcon className="w-5 h-5"/> Enhance
+                                    </button>
+                                </div>
                             </div>
+                             {selectedImage.enhancedImage && (
+                                <>
+                                 <PresetPanel onApply={handlePresetApply} disabled={isEnhancing} />
+                                 <ColorAdjustmentPanel 
+                                     adjustments={selectedImage.adjustments}
+                                     onAdjustmentChange={handleAdjustmentChange}
+                                     disabled={isEnhancing}
+                                 />
+                                </>
+                            )}
                         </div>
                     )}
                 </div>
