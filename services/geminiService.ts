@@ -19,16 +19,59 @@ const fileToGenerativePart = (base64: string, mimeType: string) => {
   };
 };
 
+// Utility function to log only critical response issues
+const logCriticalResponseInfo = (response: any, operation: string) => {
+  // Only log if there are blocking or error conditions
+  if (response.promptFeedback?.blockReason) {
+    console.log(`🚫 ${operation} - BLOCKED: ${response.promptFeedback.blockReason}`);
+  }
+  
+  if (response.candidates?.length === 0) {
+    console.log(`⚠️ ${operation} - No candidates in response`);
+  }
+};
+
 export const analyzeImage = async (base64Image: string, mimeType: string): Promise<string> => {
   const imagePart = fileToGenerativePart(base64Image, mimeType);
   const prompt = `You are a professional photo critic for a major stock photography platform like Getty Images or Adobe Stock. Analyze the following image. Provide constructive feedback on its strengths and weaknesses in terms of composition, lighting, subject, focus, color, and commercial viability. Offer specific, actionable suggestions for improvement to make it a best-seller. Format your response in markdown with sections for 'Strengths', 'Weaknesses', and 'Suggestions for Improvement'.`;
 
+  try {
   const response = await ai.models.generateContent({
     model: 'gemini-2.5-flash',
     contents: { parts: [imagePart, { text: prompt }] },
   });
   
+    // Log only critical response issues
+    logCriticalResponseInfo(response, 'Image Analysis');
+    
+    // Check for prompt-level blocking first  
+    if (response.promptFeedback && response.promptFeedback.blockReason) {
+      console.error('🚫 ANALYSIS PROMPT BLOCKED:', response.promptFeedback.blockReason);
+      throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+    }
+
+    // Check for safety filtering
+    if (response.candidates && response.candidates.length > 0) {
+      const candidate = response.candidates[0];
+      
+
+      if (candidate.finishReason === 'SAFETY') {
+        console.warn('⚠️ Image analysis blocked by safety filters');
+        throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+      }
+    }
+    
   return response.text;
+    
+  } catch (error) {
+    console.error('Image analysis failed:', error);
+    
+    if (error instanceof Error && (error.message.includes('safety') || error.message.includes('SAFETY'))) {
+      throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+    }
+    
+    throw error;
+  }
 };
 
 export const generateMetadata = async (base64Image: string, mimeType: string): Promise<ImageMetadata> => {
@@ -60,14 +103,34 @@ export const generateMetadata = async (base64Image: string, mimeType: string): P
 };
 
 export const generateEditorialInfo = async (base64Image: string, mimeType: string): Promise<EditorialInfo> => {
+
   const imagePart = fileToGenerativePart(base64Image, mimeType);
   const prompt = `You are a legal and editorial expert for a stock photo agency. Analyze this image and provide the following information:
-1.  **categories**: Suggest 3-5 suitable categories from this list: People, Business, Technology, Health, Nature, Food, Travel, Lifestyle, Abstract, Education, Animals.
-2.  **modelReleaseRequired**: Determine if a model release is likely required (true/false). A release is needed for any recognizable person's face.
-3.  **modelReleaseReason**: Briefly explain your decision for the model release.
-4.  **propertyReleaseRequired**: Determine if a property release is likely required (true/false). A release is needed for recognizable private property, logos, trademarks, or unique architecture.
-5.  **propertyReleaseReason**: Briefly explain your decision for the property release.`;
 
+1.  **categories**: Suggest 3-5 suitable categories from this list: People, Business, Technology, Health, Nature, Food, Travel, Lifestyle, Abstract, Education, Animals.
+
+2.  **modelReleaseRequired**: Determine if a model release is likely required (true/false). A release is needed for any recognizable person's face.
+
+3.  **modelReleaseReason**: Briefly explain your decision for the model release.
+
+4.  **propertyReleaseRequired**: Determine if a property release is likely required (true/false). A release is needed for recognizable private property, logos, trademarks, or unique architecture.
+
+5.  **propertyReleaseReason**: Briefly explain your decision for the property release.
+
+6.  **contentSafety**: Analyze the image for commercial viability regarding content safety:
+   - **contentConcerns**: Array of specific concerns (e.g., "nudity", "suggestive pose", "inappropriate gesture", "graphic content", "violence")
+   - **riskLevel**: "low", "medium", or "high" - Risk level for commercial use
+   - **explanation**: Detailed explanation of content safety assessment
+   
+   IMPORTANT GUIDELINES for content safety:
+   - Nudity in medical/educational context is acceptable if clearly educational
+   - Artistic nudity may be acceptable with proper context
+   - Suggestive poses, partial nudity, or sexually suggestive content should be flagged as high risk
+   - Violence, graphic content, or inappropriate gestures are not suitable
+   - Consider cultural sensitivity and mainstream commercial acceptability
+   - Family-friendly content is preferred for commercial stock photography`;
+
+  try {
   const response = await ai.models.generateContent({
     model: 'gemini-2.5-flash',
     contents: { parts: [imagePart, { text: prompt }] },
@@ -81,21 +144,136 @@ export const generateEditorialInfo = async (base64Image: string, mimeType: strin
           modelReleaseReason: { type: Type.STRING },
           propertyReleaseRequired: { type: Type.BOOLEAN },
           propertyReleaseReason: { type: Type.STRING },
+            contentSafety: {
+              type: Type.OBJECT,
+              properties: {
+                contentConcerns: { type: Type.ARRAY, items: { type: Type.STRING } },
+                riskLevel: { type: Type.STRING },
+                explanation: { type: Type.STRING },
+              },
+              required: ["contentConcerns", "riskLevel", "explanation"],
+            },
+          },
+          required: ["categories", "modelReleaseRequired", "modelReleaseReason", "propertyReleaseRequired", "propertyReleaseReason", "contentSafety"],
         },
-        required: ["categories", "modelReleaseRequired", "modelReleaseReason", "propertyReleaseRequired", "propertyReleaseReason"],
       },
-    },
-  });
+    });
+
+    // Log only critical response issues
+    logCriticalResponseInfo(response, 'Editorial Info Analysis');
+    
+    // Check for prompt-level blocking first
+    if (response.promptFeedback?.blockReason) {
+        console.error('Editorial info prompt blocked:', response.promptFeedback.blockReason);
+        
+        // Handle different block reasons
+        const blockReason = response.promptFeedback.blockReason;
+        let explanation = '';
+        
+        switch (blockReason) {
+          case 'SAFETY':
+            explanation = 'Content blocked due to safety concerns (inappropriate, harmful, or sensitive content detected)';
+            break;
+          case 'OTHER':
+            explanation = 'Content blocked for policy reasons (may include copyright, privacy, or content guidelines violations)';
+            break;
+          case 'BLOCKLIST':
+            explanation = 'Content blocked due to prohibited terms or concepts';
+            break;
+          case 'PROHIBITED_CONTENT':
+            explanation = 'Content contains prohibited material that cannot be processed';
+            break;
+          default:
+            explanation = `Content blocked for reason: ${blockReason}`;
+        }
+        
+        // For prompt-level blocking, throw an error to be caught by the UI
+        throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+    }
+
+    // Check for safety filtering or content blocking
+    if (response.candidates && response.candidates.length > 0) {
+      const candidate = response.candidates[0];
+      
+
+      // Check if content was blocked
+      if (candidate.finishReason && candidate.finishReason !== 'STOP') {
+        if (candidate.finishReason === 'SAFETY') {
+          console.error('Content blocked by safety filters');
+          
+          // Fallback: Return basic editorial info with safety concern noted
+          return {
+            categories: ['General'],
+            modelReleaseRequired: true,
+            modelReleaseReason: 'Unable to analyze due to content safety filters - manual review recommended',
+            propertyReleaseRequired: false,
+            propertyReleaseReason: 'No property concerns detected',
+            contentSafety: {
+              contentConcerns: ['Content blocked by safety filters'],
+              riskLevel: 'high',
+              explanation: 'This image was blocked by Gemini\'s safety filters, indicating potential sensitive content. Manual review is required to determine commercial viability.'
+            }
+          };
+        }
+      }
+    }
+
+    // Check response structure
+    if (!response.candidates || response.candidates.length === 0) {
+      console.error('No candidates in editorial info response');
+      throw new Error('No response candidates received from Gemini API');
+    }
+
+    if (!response.candidates[0].content || !response.candidates[0].content.parts || response.candidates[0].content.parts.length === 0) {
+      console.error('No content in editorial info response candidate');
+      throw new Error('No content received in response');
+    }
 
   const jsonText = response.text.trim();
-  return JSON.parse(jsonText) as EditorialInfo;
+
+    try {
+      const result = JSON.parse(jsonText) as EditorialInfo;
+      return result;
+    } catch (parseError) {
+      console.error('Editorial info JSON parsing failed:', parseError);
+      console.log('Raw response text:', jsonText);
+      throw new Error(`Failed to parse response as JSON: ${parseError instanceof Error ? parseError.message : 'Unknown error'}`);
+    }
+
+  } catch (error) {
+    console.error('Editorial info analysis failed:', error);
+    
+    // Check if it's a safety-related error
+    if (error instanceof Error) {
+      if (error.message.includes('safety') || error.message.includes('SAFETY') || error.message.includes('blocked')) {
+        
+        // Return a safety-blocked response
+        return {
+          categories: ['Restricted'],
+          modelReleaseRequired: true,
+          modelReleaseReason: 'Content blocked by safety filters - manual review required',
+          propertyReleaseRequired: false,
+          propertyReleaseReason: 'Unable to analyze due to content restrictions',
+          contentSafety: {
+            contentConcerns: ['Blocked by AI safety filters'],
+            riskLevel: 'high',
+            explanation: 'This image was automatically flagged and blocked by AI safety systems, indicating it likely contains sensitive or inappropriate content that is not suitable for commercial stock photography.'
+          }
+        };
+      }
+    }
+    
+    throw error;
+  }
 };
 
 
 export const enhanceImage = async (base64Image: string, mimeType: string, userPrompt: string): Promise<EnhancedImageData> => {
+    
     const imagePart = fileToGenerativePart(base64Image, mimeType);
     const prompt = userPrompt || `Professionally enhance this image for a stock photo website. Improve lighting, color balance, sharpness, and overall impact to maximize its commercial appeal. Make it look vibrant and high-quality.`;
     
+    try {
     const response = await ai.models.generateContent({
         model: 'gemini-2.5-flash-image-preview',
         contents: {
@@ -108,6 +286,25 @@ export const enhanceImage = async (base64Image: string, mimeType: string, userPr
             responseModalities: [Modality.IMAGE, Modality.TEXT],
         },
     });
+
+        // Log only critical response issues
+        logCriticalResponseInfo(response, 'Image Enhancement');
+        
+        // Check for prompt-level blocking first
+        if (response.promptFeedback && response.promptFeedback.blockReason) {
+            console.error('Enhancement prompt blocked:', response.promptFeedback.blockReason);
+            throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+        }
+
+        // Check for safety filtering in enhancement
+        if (response.candidates && response.candidates.length > 0) {
+            const candidate = response.candidates[0];
+
+            if (candidate.finishReason === 'SAFETY') {
+                console.error('Image enhancement blocked by safety filters');
+                throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+            }
+        }
 
     let enhancedBase64 = '';
     let enhancedText = 'Enhancement complete.';
@@ -124,72 +321,73 @@ export const enhanceImage = async (base64Image: string, mimeType: string, userPr
         throw new Error('Image enhancement failed to return an image.');
     }
     
-    // FIX: Add missing 'adjustments' property to match EnhancedImageData type
     return { base64: enhancedBase64, text: enhancedText, adjustments: { brightness: 100, contrast: 100, saturation: 100, hue: 0 } };
+        
+    } catch (error) {
+        console.error('Image enhancement failed:', error);
+        
+        if (error instanceof Error && (error.message.includes('safety') || error.message.includes('SAFETY'))) {
+            throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+        }
+        
+        throw error;
+    }
 };
 
 export const inpaintImage = async (base64Image: string, mimeType: string, maskBase64: string, userPrompt: string): Promise<EnhancedImageData> => {
-    console.log('Starting inpainting process...');
-    console.log('User prompt:', userPrompt);
-    console.log('Image type:', mimeType);
-    console.log('Mask data length:', maskBase64.length);
 
     // First, try the specialized inpainting approach
     try {
-        const originalImagePart = fileToGenerativePart(base64Image, mimeType);
-        const maskImagePart = {
-            inlineData: {
-                data: maskBase64,
-                mimeType: 'image/png',
-            },
-        };
+    const originalImagePart = fileToGenerativePart(base64Image, mimeType);
+    const maskImagePart = {
+        inlineData: {
+            data: maskBase64,
+            mimeType: 'image/png',
+        },
+    };
         
         // Enhanced prompt for better inpainting results
         const enhancedPrompt = `Please edit this image by modifying only the masked areas. ${userPrompt}. Keep the rest of the image unchanged and maintain the same style, lighting, and quality.`;
         const textPart = { text: enhancedPrompt };
 
-        const response = await ai.models.generateContent({
-            model: 'gemini-2.5-flash-image-preview',
-            contents: {
-                parts: [
-                    originalImagePart,
-                    maskImagePart,
-                    textPart,
-                ],
-            },
-            config: {
-                responseModalities: [Modality.IMAGE, Modality.TEXT],
-            },
-        });
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash-image-preview',
+        contents: {
+            parts: [
+                originalImagePart,
+                maskImagePart,
+                textPart,
+            ],
+        },
+        config: {
+            responseModalities: [Modality.IMAGE, Modality.TEXT],
+        },
+    });
 
-        console.log('Response received, processing...');
-        
-        let inpaintedBase64 = '';
-        let responseText = 'Inpainting complete.';
+
+    let inpaintedBase64 = '';
+    let responseText = 'Inpainting complete.';
 
         if (response.candidates && response.candidates[0] && response.candidates[0].content && response.candidates[0].content.parts) {
-            for (const part of response.candidates[0].content.parts) {
-                if (part.inlineData) {
-                    inpaintedBase64 = part.inlineData.data;
-                    console.log('Found image in response');
-                } else if (part.text) {
-                    responseText = part.text;
-                    console.log('Response text:', part.text);
+    for (const part of response.candidates[0].content.parts) {
+        if (part.inlineData) {
+            inpaintedBase64 = part.inlineData.data;
+        } else if (part.text) {
+            responseText = part.text;
                 }
-            }
+        }
         } else {
-            console.log('Unexpected response structure:', JSON.stringify(response, null, 2));
-        }
+            console.log('Unexpected inpainting response structure:', JSON.stringify(response, null, 2));
+    }
 
-        if (!inpaintedBase64) {
-            console.log('No image returned from inpainting, falling back to enhancement approach');
+    if (!inpaintedBase64) {
             throw new Error('Inpainting did not return an image, trying fallback approach');
-        }
+    }
 
-        return { base64: inpaintedBase64, text: responseText, adjustments: { brightness: 100, contrast: 100, saturation: 100, hue: 0 } };
+    return { base64: inpaintedBase64, text: responseText, adjustments: { brightness: 100, contrast: 100, saturation: 100, hue: 0 } };
         
     } catch (error) {
-        console.log('Inpainting failed, attempting fallback enhancement approach:', error);
+        console.log('Inpainting failed, attempting fallback:', error);
         
         // Fallback: Use regular enhancement with a descriptive prompt
         const fallbackPrompt = `Edit this image with the following changes: ${userPrompt}. Focus on making targeted improvements while maintaining the overall image quality and style.`;
@@ -201,7 +399,7 @@ export const inpaintImage = async (base64Image: string, mimeType: string, maskBa
                 text: `Applied changes: ${userPrompt} (Note: Used enhancement method as fallback for inpainting)`
             };
         } catch (fallbackError) {
-            console.error('Both inpainting and fallback enhancement failed:', fallbackError);
+            console.error('Inpainting and fallback failed:', fallbackError);
             throw new Error(`Inpainting failed: ${error instanceof Error ? error.message : 'Unknown error'}. Fallback enhancement also failed: ${fallbackError instanceof Error ? fallbackError.message : 'Unknown error'}`);
         }
     }

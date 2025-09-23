@@ -24,6 +24,11 @@ export interface EditorialInfo {
   modelReleaseReason: string;
   propertyReleaseRequired: boolean;
   propertyReleaseReason: string;
+  contentSafety: {
+    contentConcerns: string[];
+    riskLevel: 'low' | 'medium' | 'high';
+    explanation: string;
+  };
 }
 
 export interface ColorAdjustments {

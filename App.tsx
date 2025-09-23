@@ -37,18 +37,60 @@ interface ImageUploaderProps {
 }
 
 const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, setIsLoading, setError }) => {
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files ? Array.from(event.target.files) : [];
-    if (files.length > 0) {
-      const imageFiles = files.filter((file: File) => file.type.startsWith('image/'));
-      if (imageFiles.length === 0) {
-        setError('No valid image files selected.');
+  // Supported MIME types for Gemini API
+  const supportedMimeTypes = [
+    'image/jpeg',
+    'image/jpg', 
+    'image/png',
+    'image/gif',
+    'image/webp'
+  ];
+
+  const validateImageFiles = (files: File[]): { validFiles: File[], errors: string[] } => {
+    const validFiles: File[] = [];
+    const errors: string[] = [];
+
+    files.forEach(file => {
+      if (!file.type.startsWith('image/')) {
+        errors.push(`${file.name}: Not an image file`);
         return;
       }
+
+      if (!supportedMimeTypes.includes(file.type.toLowerCase())) {
+        errors.push(`${file.name}: Unsupported format (${file.type}). Please use JPEG, PNG, GIF, or WebP.`);
+        return;
+      }
+
+      if (file.size > 20 * 1024 * 1024) { // 20MB limit
+        errors.push(`${file.name}: File too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Maximum size is 20MB.`);
+        return;
+      }
+
+      validFiles.push(file);
+    });
+
+    return { validFiles, errors };
+  };
+
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files: File[] = event.target.files ? Array.from(event.target.files) : [];
+    if (files.length > 0) {
+      const { validFiles, errors } = validateImageFiles(files);
+      
+      if (errors.length > 0) {
+        setError(`Upload Issues:\n${errors.join('\n')}`);
+        return;
+      }
+      
+      if (validFiles.length === 0) {
+        setError('No valid image files selected. Please use JPEG, PNG, GIF, or WebP formats.');
+        return;
+      }
+
       try {
         setIsLoading(true);
         setError(null);
-        onImageUpload(imageFiles);
+        onImageUpload(validFiles);
       } catch (err) {
         setError('Failed to read image files.');
         console.error(err);
@@ -60,14 +102,15 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, setIsLoadi
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="flex flex-col items-center justify-center bg-black/20 backdrop-blur-lg border border-slate-700/80 rounded-2xl p-12 text-center transition-all duration-300 hover:border-slate-600/80 hover:bg-black/30">
-        <UploadIcon className="w-16 h-16 text-sky-400 mb-4" />
+      <div className="flex flex-col items-center justify-center bg-black/25 backdrop-blur-lg border border-slate-600/60 rounded-2xl p-12 text-center transition-all duration-300 hover:border-slate-500/80 hover:bg-black/35 hover:shadow-xl hover:shadow-blue-500/10">
+        <UploadIcon className="w-16 h-16 text-blue-400 mb-4 drop-shadow-lg" />
         <h2 className="text-2xl font-bold text-slate-100 mb-2">Upload Your Images</h2>
-        <p className="text-slate-400 mb-6">Drag & drop or click to select multiple files</p>
-        <label htmlFor="file-upload" className="cursor-pointer bg-gradient-to-r from-sky-500 to-cyan-400 text-white font-semibold px-6 py-3 rounded-lg shadow-lg hover:from-sky-600 hover:to-cyan-500 transition-all duration-300 transform hover:scale-105">
+        <p className="text-slate-400 mb-2">Drag & drop or click to select multiple files</p>
+        <p className="text-slate-400 text-sm mb-6">Supported formats: JPEG, PNG, GIF, WebP • Max size: 20MB per file</p>
+        <label htmlFor="file-upload" className="cursor-pointer bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold px-6 py-3 rounded-lg shadow-lg shadow-blue-500/25 hover:from-blue-700 hover:to-cyan-600 hover:shadow-blue-500/40 transition-all duration-300 transform hover:scale-105">
           Select Images
         </label>
-        <input id="file-upload" type="file" className="hidden" accept="image/*" onChange={handleFileChange} multiple />
+        <input id="file-upload" type="file" className="hidden" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" onChange={handleFileChange} multiple />
       </div>
     </div>
   );
@@ -78,15 +121,15 @@ interface LoadingOverlayProps {
 }
 
 const LoadingOverlay: React.FC<LoadingOverlayProps> = ({ message }) => (
-  <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xl flex flex-col items-center justify-center z-50">
-    <div className="w-16 h-16 border-4 border-t-sky-500 border-r-sky-500 border-b-sky-500 border-slate-700 rounded-full animate-spin mb-4"></div>
+  <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xl flex flex-col items-center justify-center z-50">
+    <div className="w-16 h-16 border-4 border-t-blue-500 border-r-cyan-500 border-b-blue-500 border-slate-700/50 rounded-full animate-spin mb-4 shadow-lg shadow-blue-500/25"></div>
     <p className="text-xl text-slate-200 font-semibold">{message}</p>
   </div>
 );
 
 const WorkspaceLoader: React.FC<{ message: string }> = ({ message }) => (
-    <div className="w-full aspect-video bg-black/30 rounded-lg flex flex-col items-center justify-center text-center p-4">
-        <div className="w-12 h-12 border-4 border-t-sky-500 border-slate-700 rounded-full animate-spin"></div>
+    <div className="w-full aspect-video bg-black/40 backdrop-blur-sm border border-slate-700/60 rounded-lg flex flex-col items-center justify-center text-center p-4">
+        <div className="w-12 h-12 border-4 border-t-blue-500 border-r-cyan-500 border-slate-700/50 rounded-full animate-spin shadow-lg shadow-blue-500/20"></div>
         <p className="mt-4 text-slate-300">{message}</p>
     </div>
 );
@@ -145,7 +188,7 @@ const ImageComparisonSlider: React.FC<ImageComparisonSliderProps> = ({ originalI
 
     return (
         <div className="w-full text-center">
-             <h3 className="text-lg font-semibold text-sky-300 mb-3" style={{ textShadow: '0 0 10px rgba(14, 165, 233, 0.3)'}}>
+             <h3 className="text-lg font-semibold text-blue-300 mb-3" style={{ textShadow: '0 0 10px rgba(59, 130, 246, 0.4)'}}>
                 Before & After Comparison
                 {enhancedImageUrl && originalImageUrl !== enhancedImageUrl && (
                     <span className="block text-sm text-slate-400 font-normal mt-1">
@@ -155,7 +198,7 @@ const ImageComparisonSlider: React.FC<ImageComparisonSliderProps> = ({ originalI
              </h3>
              <div
                 ref={containerRef}
-                className="relative w-full aspect-video select-none overflow-hidden rounded-lg group bg-black/30 border border-slate-700/80"
+                className="relative w-full aspect-video select-none overflow-hidden rounded-lg group bg-black/40 backdrop-blur-sm border border-slate-600/60 shadow-lg hover:shadow-xl hover:shadow-blue-500/10 transition-all duration-300"
                 onMouseDown={(e) => { e.preventDefault(); setIsDragging(true); }}
                 onTouchStart={(e) => { e.preventDefault(); setIsDragging(true); }}
             >
@@ -178,10 +221,10 @@ const ImageComparisonSlider: React.FC<ImageComparisonSliderProps> = ({ originalI
                     />
                 </div>
                 <div
-                    className="absolute top-0 bottom-0 w-1 bg-sky-400/80 cursor-ew-resize shadow-[0_0_15px_rgba(14,165,233,0.7)]"
+                    className="absolute top-0 bottom-0 w-1 bg-gradient-to-b from-blue-400 to-cyan-400 cursor-ew-resize shadow-[0_0_20px_rgba(59,130,246,0.8)]" drop-shadow-lg
                     style={{ left: `${sliderPosition}%`, transform: 'translateX(-50%)' }}
                 >
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-sky-400 text-slate-900 rounded-full p-2 shadow-lg transition-transform group-hover:scale-110">
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-br from-blue-400 to-cyan-400 text-slate-900 rounded-full p-2 shadow-lg shadow-blue-500/50 transition-transform group-hover:scale-110">
                         <ArrowsRightLeftIcon className="w-6 h-6" />
                     </div>
                 </div>
@@ -215,7 +258,7 @@ const MetadataDisplay: React.FC<MetadataDisplayProps> = ({ metadata }) => {
     <div className="space-y-4">
         <div className="flex justify-between items-center">
              <h3 className="text-lg font-semibold text-slate-100">Generated Metadata</h3>
-             <button onClick={copyAll} className="flex items-center text-sm bg-white/10 px-3 py-1 rounded-md hover:bg-white/20 transition-colors border border-slate-700">
+             <button onClick={copyAll} className="flex items-center text-sm bg-white/10 backdrop-blur-sm px-3 py-1 rounded-md hover:bg-white/20 hover:shadow-md transition-all border border-slate-600/60">
                 {copied === 'all' ? <CheckIcon className="w-4 h-4 mr-1 text-green-400"/> : <CopyIcon className="w-4 h-4 mr-1"/>}
                 Copy All
              </button>
@@ -314,9 +357,12 @@ interface EditorialInfoDisplayProps {
 const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info }) => {
     if (!info) return null;
 
+
     return (
         <div className="space-y-4">
             <h3 className="text-lg font-semibold text-slate-100">Editorial Information</h3>
+            
+
             <div>
                 <label className="block text-sm font-medium text-sky-400 mb-2">Suggested Categories</label>
                 <div className="flex flex-wrap gap-2">
@@ -325,8 +371,9 @@ const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info }) => 
                     ))}
                 </div>
             </div>
+            
              <div>
-                <label className="block text-sm font-medium text-sky-400 mb-2">Release Radar</label>
+                <label className="block text-sm font-medium text-sky-400 mb-2">Release Requirements</label>
                 <div className="space-y-3">
                     <div className={`p-3 rounded-lg flex items-start gap-3 ${info.modelReleaseRequired ? 'bg-amber-500/10 border border-amber-500/20' : 'bg-green-500/10 border border-green-500/20'}`}>
                         {info.modelReleaseRequired ? <WarningIcon className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5"/> : <CheckIcon className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5"/>}
@@ -335,13 +382,53 @@ const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info }) => 
                             <p className="text-sm text-slate-300">{info.modelReleaseReason}</p>
                         </div>
                     </div>
-                     <div className={`p-3 rounded-lg flex items-start gap-3 ${info.propertyReleaseRequired ? 'bg-amber-500/10 border border-amber-500/20' : 'bg-green-500/10 border border-green-500/20'}`}>
-                        {info.propertyReleaseRequired ? <WarningIcon className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5"/> : <CheckIcon className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5"/>}
+                     <div className={`p-3 rounded-lg flex items-start gap-3 ${info.propertyReleaseRequired ? 'bg-red-500/10 border border-red-500/20' : 'bg-green-500/10 border border-green-500/20'}`}>
+                        {info.propertyReleaseRequired ? <WarningIcon className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5"/> : <CheckIcon className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5"/>}
                         <div>
-                            <h5 className={`font-semibold ${info.propertyReleaseRequired ? 'text-amber-300' : 'text-green-300'}`}>Property Release</h5>
+                            <h5 className={`font-semibold ${info.propertyReleaseRequired ? 'text-red-300' : 'text-green-300'}`}>Property Release</h5>
                             <p className="text-sm text-slate-300">{info.propertyReleaseReason}</p>
                         </div>
                     </div>
+                </div>
+            </div>
+
+            <div>
+                <label className="block text-sm font-medium text-sky-400 mb-2">Content Safety</label>
+                <div className="space-y-3">
+                    {/* Risk Level */}
+                    <div className={`p-3 rounded-lg flex items-start gap-3 ${
+                        info.contentSafety.riskLevel === 'low' ? 'bg-green-500/10 border border-green-500/20' :
+                        info.contentSafety.riskLevel === 'medium' ? 'bg-amber-500/10 border border-amber-500/20' :
+                        'bg-red-500/10 border border-red-500/20'
+                    }`}>
+                        {info.contentSafety.riskLevel === 'low' ? <CheckIcon className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5"/> :
+                         info.contentSafety.riskLevel === 'medium' ? <WarningIcon className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5"/> :
+                         <WarningIcon className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5"/>}
+                        <div>
+                            <h5 className={`font-semibold ${
+                                info.contentSafety.riskLevel === 'low' ? 'text-green-300' :
+                                info.contentSafety.riskLevel === 'medium' ? 'text-amber-300' :
+                                'text-red-300'
+                            }`}>
+                                Risk Level: {info.contentSafety.riskLevel.charAt(0).toUpperCase() + info.contentSafety.riskLevel.slice(1)}
+                            </h5>
+                            <p className="text-sm text-slate-300">{info.contentSafety.explanation}</p>
+                        </div>
+                    </div>
+
+                    {/* Content Concerns */}
+                    {info.contentSafety.contentConcerns.length > 0 && (
+                        <div className="p-3 rounded-lg bg-slate-500/10 border border-slate-500/20">
+                            <h5 className="font-semibold text-slate-300 mb-2">Content Concerns</h5>
+                            <div className="flex flex-wrap gap-2">
+                                {info.contentSafety.contentConcerns.map((concern, i) => (
+                                    <span key={i} className="bg-red-500/10 text-red-200 text-xs font-medium px-2.5 py-1 rounded-full border border-red-500/20">
+                                        {concern}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
@@ -589,22 +676,167 @@ const InpaintingCanvas = React.forwardRef<InpaintingCanvasHandles, InpaintingCan
 
 // --- Main App Component ---
 
-const runAnalysisForImage = async (image: BatchImage): Promise<Partial<BatchImage>> => {
+const runStreamingAnalysisForImage = async (
+    image: BatchImage, 
+    updateCallback: (updates: Partial<BatchImage>) => void
+): Promise<void> => {
     const { base64, mimeType } = image.file;
-    const [analysisResult, metadataResult, editorialResult] = await Promise.all([
-        analyzeImage(base64, mimeType),
-        generateMetadata(base64, mimeType),
-        generateEditorialInfo(base64, mimeType),
-    ]);
-    const suggestedPrompt = await generateEnhancementPromptFromFeedback(analysisResult);
-    return {
-        status: 'complete',
-        feedback: analysisResult,
-        metadata: metadataResult,
-        editorialInfo: editorialResult,
-        enhancementPrompt: suggestedPrompt,
-        error: null,
-    };
+    
+    // Set initial processing state
+    updateCallback({ status: 'processing' });
+    
+    let contentBlockingDetected = false;
+    let analysisCompleted = false;
+    let metadataCompleted = false;
+    let editorialCompleted = false;
+    let enhancementPromptCompleted = false;
+    
+    // Start all API calls concurrently but update UI as each completes
+    const analysisPromise = analyzeImage(base64, mimeType)
+        .then(result => {
+            updateCallback({ feedback: result });
+            analysisCompleted = true;
+            return result;
+        })
+        .catch(err => {
+            const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+            
+            // Check for MIME type errors
+            if (errorMessage.includes('Unsupported MIME type')) {
+                const mimeMatch = errorMessage.match(/Unsupported MIME type: (.+?)["']/);
+                const mimeType = mimeMatch ? mimeMatch[1] : 'this format';
+                updateCallback({ 
+                    status: 'error',
+                    error: `🚫 Unsupported Image Format: ${mimeType} is not supported. Please use JPEG, PNG, GIF, or WebP formats.`,
+                    feedback: null
+                });
+            } else if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || 
+                errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') || 
+                errorMessage.includes('safety') || errorMessage.includes('SAFETY')) {
+                contentBlockingDetected = true;
+                updateCallback({ 
+                    status: 'error',
+                    error: '🚫 Content Analysis Restricted: This image contains content that cannot be automatically analyzed due to platform safety policies. This may include sensitive, copyrighted, or inappropriate material.',
+                    feedback: null
+                });
+            } else if (errorMessage.includes('File too large') || errorMessage.includes('exceed')) {
+                updateCallback({ 
+                    status: 'error',
+                    error: '🚫 File Too Large: Please reduce the image size and try again. Maximum supported size is 20MB.',
+                    feedback: null
+                });
+            } else {
+                updateCallback({ 
+                    status: 'error',
+                    error: `🚫 Analysis Failed: ${errorMessage.includes('ApiError') ? 'Unable to process this image. Please try a different image or format.' : errorMessage}`,
+                    feedback: null
+                });
+            }
+            analysisCompleted = true;
+            return null;
+        });
+    
+    const metadataPromise = generateMetadata(base64, mimeType)
+        .then(result => {
+            updateCallback({ metadata: result });
+            metadataCompleted = true;
+            return result;
+        })
+        .catch(err => {
+            const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+            
+            if (errorMessage.includes('Unsupported MIME type')) {
+                const mimeMatch = errorMessage.match(/Unsupported MIME type: (.+?)["']/);
+                const mimeType = mimeMatch ? mimeMatch[1] : 'this format';
+                updateCallback({ 
+                    status: 'error',
+                    error: `🚫 Unsupported Image Format: ${mimeType} is not supported for metadata generation. Please use JPEG, PNG, GIF, or WebP formats.`,
+                    metadata: null
+                });
+            } else if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || 
+                errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') || 
+                errorMessage.includes('safety') || errorMessage.includes('SAFETY')) {
+                contentBlockingDetected = true;
+                updateCallback({ 
+                    status: 'error',
+                    error: '🚫 Metadata Generation Blocked: This image contains content that violates platform safety policies.',
+                    metadata: null
+                });
+            } else {
+                console.warn('Metadata generation failed:', err);
+                updateCallback({ metadata: null });
+            }
+            metadataCompleted = true;
+            return null;
+        });
+    
+    const editorialPromise = generateEditorialInfo(base64, mimeType)
+        .then(result => {
+            updateCallback({ editorialInfo: result });
+            editorialCompleted = true;
+            return result;
+        })
+        .catch(err => {
+            const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+            
+            if (errorMessage.includes('Unsupported MIME type')) {
+                const mimeMatch = errorMessage.match(/Unsupported MIME type: (.+?)["']/);
+                const mimeType = mimeMatch ? mimeMatch[1] : 'this format';
+                updateCallback({ 
+                    status: 'error',
+                    error: `🚫 Unsupported Image Format: ${mimeType} is not supported for editorial analysis. Please use JPEG, PNG, GIF, or WebP formats.`,
+                    editorialInfo: null
+                });
+            } else if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || 
+                errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') || 
+                errorMessage.includes('safety') || errorMessage.includes('SAFETY')) {
+                contentBlockingDetected = true;
+                updateCallback({ 
+                    status: 'error',
+                    error: '🚫 Editorial Analysis Blocked: This image contains content that cannot be processed due to platform safety policies. This may include sensitive, copyrighted, or inappropriate material that violates content guidelines.',
+                    editorialInfo: null
+                });
+            } else {
+                console.warn('Editorial info generation failed:', err);
+                updateCallback({ editorialInfo: null });
+            }
+            editorialCompleted = true;
+            return null;
+        });
+    
+    // Wait for analysis to complete, then generate enhancement prompt
+    const enhancementPromptPromise = analysisPromise.then(analysisResult => {
+        if (analysisResult && !contentBlockingDetected) {
+            return generateEnhancementPromptFromFeedback(analysisResult)
+                .then(prompt => {
+                    updateCallback({ enhancementPrompt: prompt });
+                    enhancementPromptCompleted = true;
+                    return prompt;
+                })
+                .catch(err => {
+                    console.warn('Enhancement prompt generation failed:', err);
+                    const fallbackPrompt = 'Enhance this image for professional stock photography use.';
+                    updateCallback({ enhancementPrompt: fallbackPrompt });
+                    enhancementPromptCompleted = true;
+                    return fallbackPrompt;
+                });
+        } else {
+            enhancementPromptCompleted = true;
+            updateCallback({ enhancementPrompt: null });
+            return null;
+        }
+    });
+    
+    // Wait for all operations to complete
+    await Promise.allSettled([analysisPromise, metadataPromise, editorialPromise, enhancementPromptPromise]);
+    
+    // Set final status
+    if (contentBlockingDetected) {
+        // Error status was already set during individual promise rejections
+        return;
+    } else {
+        updateCallback({ status: 'complete', error: null });
+    }
 };
 
 export default function App() {
@@ -684,22 +916,32 @@ export default function App() {
     setIsAnalysisMode(true);
     
     if (selectedImage.status === 'idle') {
-            updateBatchImage(selectedImage.id, { status: 'processing' });
-            try {
-                const updates = await runAnalysisForImage(selectedImage);
-                updateBatchImage(selectedImage.id, updates);
+        try {
+            await runStreamingAnalysisForImage(
+                selectedImage, 
+                (updates) => updateBatchImage(selectedImage.id, updates)
+            );
             } catch (err) {
-        console.error(`Analysis failed for ${selectedImage.id}:`, err);
+            console.error(`Analysis failed for ${selectedImage.id}:`, err);
                 const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred during analysis.';
-                updateBatchImage(selectedImage.id, { status: 'error', error: errorMessage });
+            
+            // Provide user-friendly error messages for content blocking
+            let userFriendlyError = errorMessage;
+            if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || 
+                errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') || 
+                errorMessage.includes('safety') || errorMessage.includes('SAFETY') ||
+                errorMessage.includes('blocked at prompt level') || errorMessage.includes('OTHER')) {
+                userFriendlyError = '🚫 Content Analysis Restricted: This image contains content that cannot be automatically analyzed due to platform safety policies. This may include sensitive, copyrighted, or inappropriate material. Please review your image and ensure it meets commercial stock photography guidelines.';
             }
+            
+            updateBatchImage(selectedImage.id, { status: 'error', error: userFriendlyError });
         }
-    };
+    }
+  };
 
   const handleReAnalysis = async () => {
     if (!selectedImage) return;
     setIsAnalysisMode(true);
-    updateBatchImage(selectedImage.id, { status: 'processing' });
     
     try {
       // Use current enhanced version if available, otherwise use original
@@ -711,12 +953,25 @@ export default function App() {
           base64: sourceBase64
         }
       };
-      const updates = await runAnalysisForImage(imageForAnalysis);
-      updateBatchImage(selectedImage.id, updates);
+      
+      await runStreamingAnalysisForImage(
+        imageForAnalysis, 
+        (updates) => updateBatchImage(selectedImage.id, updates)
+      );
     } catch (err) {
       console.error(`Re-analysis failed for ${selectedImage.id}:`, err);
       const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred during re-analysis.';
-      updateBatchImage(selectedImage.id, { status: 'error', error: errorMessage });
+      
+      // Provide user-friendly error messages for content blocking
+      let userFriendlyError = errorMessage;
+      if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || 
+          errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') || 
+          errorMessage.includes('safety') || errorMessage.includes('SAFETY') ||
+          errorMessage.includes('blocked at prompt level') || errorMessage.includes('OTHER')) {
+          userFriendlyError = '🚫 Content Re-Analysis Restricted: This image contains content that cannot be automatically analyzed due to platform safety policies. This may include sensitive, copyrighted, or inappropriate material.';
+      }
+      
+      updateBatchImage(selectedImage.id, { status: 'error', error: userFriendlyError });
     }
   };
 
@@ -753,23 +1008,38 @@ export default function App() {
   const handleAnalyzeRemaining = async () => {
     setIsProcessingBatch(true);
     setError(null);
-    let processedCount = 0;
     const imagesToProcess = batch.filter(img => img.status === 'idle');
 
-    for (const image of imagesToProcess) {
-        processedCount++;
-        setGlobalLoadingMessage(`Analyzing image ${processedCount} of ${imagesToProcess.length}...`);
-        updateBatchImage(image.id, { status: 'processing' });
+    // Process images concurrently for faster batch processing
+    const batchPromises = imagesToProcess.map(async (image, index) => {
+        const imageNumber = index + 1;
+        setGlobalLoadingMessage(`Processing ${imageNumber} of ${imagesToProcess.length} images...`);
         
         try {
-            const updates = await runAnalysisForImage(image);
-            updateBatchImage(image.id, updates);
+            await runStreamingAnalysisForImage(
+                image, 
+                (updates) => updateBatchImage(image.id, updates)
+            );
         } catch (err) {
             console.error(err);
             const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
-            updateBatchImage(image.id, { status: 'error', error: errorMessage });
+            
+            // Provide user-friendly error messages for content blocking
+            let userFriendlyError = errorMessage;
+            if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || 
+                errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') || 
+                errorMessage.includes('safety') || errorMessage.includes('SAFETY') ||
+                errorMessage.includes('blocked at prompt level') || errorMessage.includes('OTHER')) {
+                userFriendlyError = '🚫 Content Analysis Restricted: Platform safety policies prevent automatic analysis of this image.';
+            }
+            
+            updateBatchImage(image.id, { status: 'error', error: userFriendlyError });
         }
-    }
+    });
+
+    // Wait for all batch processing to complete
+    await Promise.allSettled(batchPromises);
+    
     setIsProcessingBatch(false);
     setGlobalLoadingMessage('');
   };
@@ -793,7 +1063,22 @@ export default function App() {
       } catch (err) {
         console.error(err);
         const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
-        setError(`Enhancement failed: ${errorMessage}`);
+        
+        // Provide user-friendly error messages for different types of errors
+        if (errorMessage.includes('Unsupported MIME type')) {
+            const mimeMatch = errorMessage.match(/Unsupported MIME type: (.+?)["']/);
+            const mimeType = mimeMatch ? mimeMatch[1] : 'this format';
+            setError(`🚫 Unsupported Image Format: ${mimeType} is not supported for AI enhancement. Please use JPEG, PNG, GIF, or WebP formats.`);
+        } else if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || 
+            errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') || 
+            errorMessage.includes('safety') || errorMessage.includes('SAFETY') ||
+            errorMessage.includes('blocked at prompt level')) {
+            setError('🚫 AI Enhancement Blocked: This image contains content that cannot be processed by AI enhancement tools due to safety restrictions. This may include sensitive, copyrighted, or inappropriate material that violates platform guidelines.');
+        } else if (errorMessage.includes('File too large') || errorMessage.includes('exceed')) {
+            setError('🚫 File Too Large: Please reduce the image size and try again. Maximum supported size is 20MB.');
+        } else {
+            setError(`🚫 Enhancement Failed: ${errorMessage.includes('ApiError') ? 'Unable to enhance this image. Please try a different image or format.' : errorMessage}`);
+        }
       } finally {
         setIsEnhancing(false);
       }
@@ -840,7 +1125,6 @@ export default function App() {
     
     try {
         const sourceBase64 = currentEnhancedData ? currentEnhancedData.base64 : selectedImage.file.base64;
-        console.log('Starting inpainting with prompt:', selectedImage.enhancementPrompt);
         
         const result = await inpaintImage(sourceBase64, selectedImage.file.mimeType, maskBase64, selectedImage.enhancementPrompt);
         handleHistoryUpdate(selectedImage, result);
@@ -857,13 +1141,24 @@ export default function App() {
         console.error('Inpainting error:', err);
         const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
         
-        // Provide helpful error messages
-        if (errorMessage.includes('Inpainting failed to return an image')) {
-            setError("The AI inpainting feature is temporarily unavailable. Please try using the regular AI Enhancement instead, which can still make targeted improvements to your image.");
+        // Provide user-friendly error messages for different types of errors
+        if (errorMessage.includes('Unsupported MIME type')) {
+            const mimeMatch = errorMessage.match(/Unsupported MIME type: (.+?)["']/);
+            const mimeType = mimeMatch ? mimeMatch[1] : 'this format';
+            setError(`🚫 Unsupported Image Format: ${mimeType} is not supported for AI inpainting. Please use JPEG, PNG, GIF, or WebP formats.`);
+        } else if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || 
+            errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') || 
+            errorMessage.includes('safety') || errorMessage.includes('SAFETY') ||
+            errorMessage.includes('blocked at prompt level')) {
+            setError('🚫 AI Inpainting Blocked: This image contains content that cannot be processed by AI editing tools due to safety restrictions. This may include sensitive, copyrighted, or inappropriate material that violates platform guidelines.');
+        } else if (errorMessage.includes('File too large') || errorMessage.includes('exceed')) {
+            setError('🚫 File Too Large: Please reduce the image size and try again. Maximum supported size is 20MB.');
+        } else if (errorMessage.includes('Inpainting failed to return an image')) {
+            setError("🚫 Inpainting Unavailable: The AI inpainting feature is temporarily unavailable. Please try using the regular AI Enhancement instead, which can still make targeted improvements to your image.");
         } else if (errorMessage.includes('fallback enhancement also failed')) {
-            setError("Both inpainting and enhancement methods failed. Please check your internet connection and try again with a simpler instruction.");
+            setError("🚫 Both Methods Failed: Both inpainting and enhancement methods failed. Please check your internet connection and try again with a simpler instruction.");
         } else {
-        setError(`Inpainting failed: ${errorMessage}`);
+            setError(`🚫 Inpainting Failed: ${errorMessage.includes('ApiError') ? 'Unable to process this image for inpainting. Please try a different image or format.' : errorMessage}`);
         }
     } finally {
         setIsApplyingInpainting(false);
@@ -920,22 +1215,83 @@ export default function App() {
     setBatch([]);
     setSelectedImageId(null);
     setError(null);
-    setIsInpaintingMode(false);
+    resetAllModes();
   };
+
+  const removeImage = (imageId: string) => {
+    setBatch(currentBatch => {
+      const newBatch = currentBatch.filter(img => img.id !== imageId);
+      
+      // If we removed the selected image, select another one or clear selection
+      if (selectedImageId === imageId) {
+        if (newBatch.length > 0) {
+          setSelectedImageId(newBatch[0].id);
+        } else {
+          setSelectedImageId(null);
+        }
+        resetAllModes();
+      }
+      
+      return newBatch;
+    });
+  };
+
+  const addMoreImages = useCallback(async (files: File[]) => {
+    const newBatchImages: BatchImage[] = [];
+    
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        
+        try {
+          const base64 = await fileToBase64(file);
+          const previewUrl = URL.createObjectURL(file);
+          
+          const newImage: BatchImage = {
+            id: crypto.randomUUID(),
+            file: { file, previewUrl, base64, mimeType: file.type },
+            status: 'idle',
+            feedback: null,
+            metadata: null,
+            editorialInfo: null,
+            history: [],
+            historyIndex: -1,
+            enhancementPrompt: '',
+            error: null,
+          };
+          newBatchImages.push(newImage);
+        } catch (fileError) {
+          console.error(`Failed to process additional file ${file.name}:`, fileError);
+          throw new Error(`Failed to process file "${file.name}": ${fileError instanceof Error ? fileError.message : 'Unknown error'}`);
+        }
+      }
+      
+      setBatch(currentBatch => [...currentBatch, ...newBatchImages]);
+      
+      // If no image was selected, select the first new image
+      if (!selectedImageId && newBatchImages.length > 0) {
+        setSelectedImageId(newBatchImages[0].id);
+        resetAllModes();
+      }
+    } catch (error) {
+      console.error('Error adding more images:', error);
+      throw error;
+    }
+  }, [selectedImageId]);
 
   return (
     <div className="min-h-screen text-slate-200 font-sans p-4 sm:p-6 lg:p-8 relative z-10">
       {isGlobalLoading && <LoadingOverlay message={globalLoadingMessage} />}
       <header className="text-center mb-8">
-        <h1 className="text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-cyan-300" style={{ textShadow: '0 0 20px rgba(14, 165, 233, 0.3)'}}>
-          Stock Photo Enhancer
+        <h1 className="text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300" style={{ textShadow: '0 0 25px rgba(59, 130, 246, 0.5)'}}>
+          VisionCraft AI
         </h1>
         <p className="mt-2 text-lg text-slate-400">Your AI toolkit for creating professional, sale-ready stock images.</p>
       </header>
 
       <main className="container mx-auto max-w-7xl">
         {error && (
-          <div className="bg-red-500/10 backdrop-blur-md border border-red-500/30 text-red-200 px-4 py-3 rounded-lg relative mb-6" role="alert">
+          <div className="bg-red-500/15 backdrop-blur-md border border-red-500/40 text-red-100 px-4 py-3 rounded-lg relative mb-6 shadow-lg shadow-red-500/20" role="alert">
             <strong className="font-bold">Error: </strong>
             <span className="block sm:inline">{error}</span>
           </div>
@@ -952,7 +1308,11 @@ export default function App() {
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4">
                   {batch.map(image => (
-                      <button key={image.id} onClick={() => { setSelectedImageId(image.id); resetAllModes(); }} className={`relative aspect-square rounded-lg overflow-hidden focus:outline-none ring-offset-4 ring-offset-slate-950 transition-all duration-200 ${selectedImageId === image.id ? 'ring-2 ring-sky-400' : 'ring-1 ring-slate-700 hover:ring-sky-500'}`}>
+                      <div key={image.id} className={`relative aspect-square rounded-lg overflow-hidden focus-within:outline-none ring-offset-4 ring-offset-slate-950 transition-all duration-200 ${selectedImageId === image.id ? 'ring-2 ring-sky-400' : 'ring-1 ring-slate-700 hover:ring-sky-500'} group`}>
+                          <button 
+                              onClick={() => { setSelectedImageId(image.id); resetAllModes(); }} 
+                              className="w-full h-full focus:outline-none"
+                          >
                           <img src={image.file.previewUrl} alt={image.file.file.name} className="w-full h-full object-cover"/>
                           <div className="absolute inset-0 bg-black/60 opacity-0 hover:opacity-100 transition-opacity duration-200 flex items-center justify-center p-2">
                             <p className="text-xs text-center text-white break-words">{image.file.file.name}</p>
@@ -961,14 +1321,93 @@ export default function App() {
                           {image.status === 'complete' && <div className="absolute top-1 right-1 w-4 h-4 rounded-full bg-green-500 border-2 border-slate-800"></div>}
                           {image.status === 'error' && <div className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-500 border-2 border-slate-800"></div>}
                       </button>
+                          
+                          {/* Remove button */}
+                          <button
+                              onClick={(e) => {
+                                  e.stopPropagation();
+                                  removeImage(image.id);
+                              }}
+                              className="absolute top-2 left-2 w-6 h-6 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10"
+                              title="Remove image"
+                          >
+                              ×
+                          </button>
+                      </div>
                   ))}
+                  
+                  {/* Add More Images button */}
+                  <div className="relative aspect-square rounded-lg border-2 border-dashed border-slate-600 hover:border-sky-500 transition-colors duration-200 group">
+                      <label htmlFor="add-more-upload" className="w-full h-full flex flex-col items-center justify-center cursor-pointer p-4 text-center">
+                          <UploadIcon className="w-8 h-8 text-slate-500 group-hover:text-sky-400 transition-colors mb-2" />
+                          <span className="text-sm text-slate-500 group-hover:text-sky-400 transition-colors font-medium">Add More</span>
+                          <span className="text-xs text-slate-600 group-hover:text-sky-500 transition-colors">Images</span>
+                      </label>
+                      <input 
+                          id="add-more-upload" 
+                          type="file" 
+                          className="hidden" 
+                          accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" 
+                          multiple 
+                          onChange={async (e) => {
+                              const files = e.target.files ? Array.from(e.target.files) : [];
+                              if (files.length > 0) {
+                                  // Use the same validation as the main uploader
+                                  const supportedMimeTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+                                  const validFiles: File[] = [];
+                                  const errors: string[] = [];
+
+                                  files.forEach((file: File) => {
+                                      if (!file.type.startsWith('image/')) {
+                                          errors.push(`${file.name}: Not an image file`);
+                                          return;
+                                      }
+                                      if (!supportedMimeTypes.includes(file.type.toLowerCase())) {
+                                          errors.push(`${file.name}: Unsupported format (${file.type}). Please use JPEG, PNG, GIF, or WebP.`);
+                                          return;
+                                      }
+                                      if (file.size > 20 * 1024 * 1024) {
+                                          errors.push(`${file.name}: File too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Maximum size is 20MB.`);
+                                          return;
+                                      }
+                                      validFiles.push(file);
+                                  });
+
+                                  if (errors.length > 0) {
+                                      setError(`Upload Issues:\n${errors.join('\n')}`);
+                                      e.target.value = '';
+                                      return;
+                                  }
+
+                                  if (validFiles.length === 0) {
+                                      setError('No valid image files selected. Please use JPEG, PNG, GIF, or WebP formats.');
+                                      e.target.value = '';
+                                      return;
+                                  }
+
+                                  try {
+                                      setIsUploading(true);
+                                      setError(null);
+                                      await addMoreImages(validFiles);
+                                  } catch (err) {
+                                      setError('Failed to add images.');
+                                      console.error(err);
+                                  } finally {
+                                      setIsUploading(false);
+                                      // Clear the input so the same files can be selected again
+                                      e.target.value = '';
+                                  }
+                              }
+                          }}
+                      />
+                  </div>
               </div>
             </div>
 
             <div className="flex justify-center items-center gap-4 my-2">
                 <button 
                     onClick={handleAnalyzeRemaining}
-                    className="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-500 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:scale-105 transform transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100"
+                    className="flex items-center gap-2 bg-gradient-to-r from-violet-600 to-purple-600 text-white font-bold py-3 px-8 rounded-full shadow-lg shadow-violet-500/25 hover:from-violet-700 hover:to-purple-700 hover:shadow-violet-500/40 hover:scale-105 transform transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100"
                     disabled={anyActionInProgress || batch.every(img => img.status !== 'idle')}
                 >
                     Analyze Remaining
@@ -1001,7 +1440,7 @@ export default function App() {
                                 />
                             ) : currentEnhancedData && !isColorAdjustmentMode ? (
                                 <div className="w-full text-center">
-                                    <h3 className="text-lg font-semibold text-sky-300 mb-3" style={{ textShadow: '0 0 10px rgba(14, 165, 233, 0.3)'}}>Enhanced Image</h3>
+                                    <h3 className="text-lg font-semibold text-blue-300 mb-3" style={{ textShadow: '0 0 10px rgba(59, 130, 246, 0.4)'}}>Enhanced Image</h3>
                                     <div className="w-full aspect-video bg-black/30 rounded-lg flex items-center justify-center overflow-hidden border border-slate-700/80">
                                         <img src={`data:${selectedImage.file.mimeType};base64,${currentEnhancedData.base64}`} alt="Enhanced Image" className="max-w-full max-h-full object-contain" style={{
                                             filter: `brightness(${currentEnhancedData.adjustments.brightness}%) contrast(${currentEnhancedData.adjustments.contrast}%) saturate(${currentEnhancedData.adjustments.saturation}%) hue-rotate(${currentEnhancedData.adjustments.hue}deg)`
@@ -1010,7 +1449,7 @@ export default function App() {
                                 </div>
                             ) : (
                                 <div className="w-full text-center">
-                                    <h3 className="text-lg font-semibold text-sky-300 mb-3" style={{ textShadow: '0 0 10px rgba(14, 165, 233, 0.3)'}}>Original Image</h3>
+                                    <h3 className="text-lg font-semibold text-blue-300 mb-3" style={{ textShadow: '0 0 10px rgba(59, 130, 246, 0.4)'}}>Original Image</h3>
                                     <div className="w-full aspect-video bg-black/30 rounded-lg flex items-center justify-center overflow-hidden border border-slate-700/80">
                                         <img src={selectedImage.file.previewUrl} alt="Original Image" className="max-w-full max-h-full object-contain" />
                                     </div>
@@ -1024,13 +1463,13 @@ export default function App() {
                                 {!isAnalysisMode && !isAIEditingMode && (
                                     <div className="w-full space-y-6">
                                         <div className="text-center">
-                                            <h3 className="text-2xl font-bold text-sky-300 mb-2">What would you like to do?</h3>
+                                            <h3 className="text-2xl font-bold text-blue-300 mb-2">What would you like to do?</h3>
                                             <p className="text-slate-400">Choose your workflow to get started</p>
                                         </div>
                                         
                                         <div className="grid md:grid-cols-2 gap-6">
                                             {/* Analysis Option */}
-                                            <div className="bg-gradient-to-br from-blue-500/10 to-cyan-500/10 border border-blue-500/20 rounded-lg p-6 hover:border-blue-400/40 transition-all group">
+                                            <div className="bg-gradient-to-br from-blue-500/15 to-cyan-500/15 backdrop-blur-sm border border-blue-500/30 rounded-lg p-6 hover:border-blue-400/50 hover:shadow-lg hover:shadow-blue-500/20 transition-all group">
                                                 <div className="text-center space-y-4">
                                                     <div className="w-16 h-16 bg-blue-500/20 rounded-full flex items-center justify-center mx-auto group-hover:bg-blue-500/30 transition-colors">
                                                         <SparklesIcon className="w-8 h-8 text-blue-400" />
@@ -1042,7 +1481,7 @@ export default function App() {
                                                     <button
                                                         onClick={handleStartAnalysis}
                                                         disabled={anyActionInProgress}
-                                                        className="w-full bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold py-3 rounded-md hover:shadow-lg hover:shadow-blue-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                                        className="w-full bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold py-3 rounded-md shadow-md shadow-blue-500/20 hover:shadow-lg hover:shadow-blue-500/40 hover:from-blue-700 hover:to-cyan-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                                     >
                                                         Start Analysis
                                                     </button>
@@ -1050,7 +1489,7 @@ export default function App() {
                                             </div>
                                             
                                             {/* AI Editing Option */}
-                                            <div className="bg-gradient-to-br from-purple-500/10 to-pink-500/10 border border-purple-500/20 rounded-lg p-6 hover:border-purple-400/40 transition-all group">
+                                            <div className="bg-gradient-to-br from-violet-500/15 to-purple-500/15 backdrop-blur-sm border border-violet-500/30 rounded-lg p-6 hover:border-violet-400/50 hover:shadow-lg hover:shadow-violet-500/20 transition-all group">
                                                 <div className="text-center space-y-4">
                                                     <div className="w-16 h-16 bg-purple-500/20 rounded-full flex items-center justify-center mx-auto group-hover:bg-purple-500/30 transition-colors">
                                                         <PaintBrushIcon className="w-8 h-8 text-purple-400" />
@@ -1062,7 +1501,7 @@ export default function App() {
                                                     <button
                                                         onClick={handleStartAIEditing}
                                                         disabled={anyActionInProgress}
-                                                        className="w-full bg-gradient-to-r from-purple-600 to-pink-500 text-white font-semibold py-3 rounded-md hover:shadow-lg hover:shadow-purple-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                                        className="w-full bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold py-3 rounded-md shadow-md shadow-violet-500/20 hover:shadow-lg hover:shadow-violet-500/40 hover:from-violet-700 hover:to-purple-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                                     >
                                                         Start AI Editing
                                                     </button>
@@ -1080,7 +1519,7 @@ export default function App() {
                                                         // After analysis, will show option to proceed to editing
                                                     }}
                                                     disabled={anyActionInProgress}
-                                                    className="bg-gradient-to-r from-emerald-600 to-teal-500 text-white font-semibold px-6 py-2 rounded-md hover:shadow-lg hover:shadow-emerald-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                                    className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-semibold px-6 py-2 rounded-md shadow-md shadow-emerald-500/20 hover:shadow-lg hover:shadow-emerald-500/40 hover:from-emerald-700 hover:to-teal-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                                 >
                                                     Analyze First, Then Edit
                                                 </button>
@@ -1098,7 +1537,7 @@ export default function App() {
                                                 {selectedImage.status === 'complete' && currentEnhancedData && (
                                                     <button
                                                         onClick={handleReAnalysis}
-                                                        className="bg-gradient-to-r from-emerald-600 to-teal-500 text-white font-semibold px-4 py-2 rounded-md hover:shadow-lg hover:shadow-emerald-500/20 transition-all"
+                                                        className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-semibold px-4 py-2 rounded-md shadow-md shadow-emerald-500/20 hover:shadow-lg hover:shadow-emerald-500/40 hover:from-emerald-700 hover:to-teal-700 transition-all"
                                                         title="Re-analyze the enhanced version"
                                                     >
                                                         🔄 Re-analyze
@@ -1107,7 +1546,7 @@ export default function App() {
                                                 {selectedImage.status === 'complete' && (
                                                     <button
                                                         onClick={handleStartAIEditing}
-                                                        className="bg-gradient-to-r from-purple-600 to-pink-500 text-white font-semibold px-4 py-2 rounded-md hover:shadow-lg hover:shadow-purple-500/20 transition-all"
+                                                        className="bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold px-4 py-2 rounded-md shadow-md shadow-violet-500/20 hover:shadow-lg hover:shadow-violet-500/40 hover:from-violet-700 hover:to-purple-700 transition-all"
                                                     >
                                                         → Edit with AI
                                                     </button>
@@ -1124,7 +1563,27 @@ export default function App() {
                                         {selectedImage.status === 'processing' && (
                                             <div className="text-center py-8">
                                                 <div className="w-12 h-12 border-4 border-t-blue-500 border-slate-700 rounded-full animate-spin mx-auto mb-4"></div>
-                                                <p className="text-slate-300">Analyzing your image...</p>
+                                                <p className="text-slate-300 mb-4">Analyzing your image...</p>
+                                                
+                                                {/* Streaming Progress Indicators */}
+                                                <div className="max-w-md mx-auto space-y-3 text-left">
+                                                    <div className="flex items-center space-x-3">
+                                                        <div className={`w-4 h-4 rounded-full flex-shrink-0 ${selectedImage.feedback ? 'bg-green-400' : 'bg-blue-400 animate-pulse'}`}></div>
+                                                        <span className="text-sm text-slate-300">{selectedImage.feedback ? '✅ Content Analysis Complete' : '🔄 Analyzing content...'}</span>
+                                                    </div>
+                                                    <div className="flex items-center space-x-3">
+                                                        <div className={`w-4 h-4 rounded-full flex-shrink-0 ${selectedImage.metadata ? 'bg-green-400' : 'bg-blue-400 animate-pulse'}`}></div>
+                                                        <span className="text-sm text-slate-300">{selectedImage.metadata ? '✅ Metadata Generated' : '🔄 Generating metadata...'}</span>
+                                                    </div>
+                                                    <div className="flex items-center space-x-3">
+                                                        <div className={`w-4 h-4 rounded-full flex-shrink-0 ${selectedImage.editorialInfo ? 'bg-green-400' : 'bg-blue-400 animate-pulse'}`}></div>
+                                                        <span className="text-sm text-slate-300">{selectedImage.editorialInfo ? '✅ Editorial Analysis Complete' : '🔄 Analyzing editorial info...'}</span>
+                                                    </div>
+                                                    <div className="flex items-center space-x-3">
+                                                        <div className={`w-4 h-4 rounded-full flex-shrink-0 ${selectedImage.enhancementPrompt ? 'bg-green-400' : 'bg-blue-400 animate-pulse'}`}></div>
+                                                        <span className="text-sm text-slate-300">{selectedImage.enhancementPrompt ? '✅ Enhancement Suggestions Ready' : '🔄 Generating suggestions...'}</span>
+                                                    </div>
+                                                </div>
                                             </div>
                                         )}
                                     </div>
@@ -1135,7 +1594,7 @@ export default function App() {
                                     <div className="w-full space-y-6">
                                     {isInpaintingMode ? (
                                             <>
-                                                <div className="w-full bg-sky-500/10 border border-sky-500/20 rounded-lg p-4 mb-4">
+                                                <div className="w-full bg-blue-500/10 border border-blue-500/20 rounded-lg p-4 mb-4">
                                                     <h4 className="text-sky-400 font-semibold mb-2">💡 Inpainting Tips</h4>
                                                     <ul className="text-sm text-sky-200/80 space-y-1">
                                                         <li>• Draw over the areas you want to edit</li>
@@ -1157,7 +1616,7 @@ export default function App() {
                                             <div className="flex items-center gap-2 flex-shrink-0">
                                                 <button onClick={() => inpaintingCanvasRef.current?.clearMask()} className="flex items-center gap-2 bg-white/10 text-slate-300 font-semibold px-3 py-2 rounded-md hover:bg-white/20 transition-colors border border-slate-700"><EraserIcon className="w-5 h-5"/> Clear</button>
                                                         <button onClick={() => { setIsInpaintingMode(false); }} className="bg-white/10 text-slate-300 font-semibold px-3 py-2 rounded-md hover:bg-white/20 transition-colors border border-slate-700">Cancel</button>
-                                                <button onClick={handleInpainting} className="flex items-center gap-2 bg-gradient-to-r from-sky-600 to-cyan-500 text-white font-semibold px-4 py-2 rounded-md hover:shadow-lg hover:shadow-cyan-500/20 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" disabled={anyActionInProgress || !selectedImage.enhancementPrompt}>
+                                                <button onClick={handleInpainting} className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold px-4 py-2 rounded-md shadow-md shadow-blue-500/20 hover:shadow-lg hover:shadow-blue-500/40 hover:from-blue-700 hover:to-cyan-600 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" disabled={anyActionInProgress || !selectedImage.enhancementPrompt}>
                                                     <SparklesIcon className="w-5 h-5"/> Apply
                                                 </button>
                                                     </div>
@@ -1209,8 +1668,8 @@ export default function App() {
                                                 <div className="bg-black/20 p-6 rounded-lg border border-slate-700/80 space-y-4">
                                                     {/* Sequential Enhancement Info */}
                                                     {!currentEnhancedData && (
-                                                        <div className="bg-sky-500/10 border border-sky-500/20 rounded-md p-3">
-                                                            <div className="flex items-start gap-2 text-sm text-sky-300">
+                                                        <div className="bg-blue-500/10 border border-blue-500/20 rounded-md p-3">
+                                                            <div className="flex items-start gap-2 text-sm text-blue-300">
                                                                 <SparklesIcon className="w-4 h-4 mt-0.5 flex-shrink-0" />
                                                                 <div>
                                                                     <p className="font-semibold">Sequential Enhancement</p>
@@ -1266,7 +1725,7 @@ export default function App() {
                                                     </div>
                                                                 <button 
                                                                     onClick={handleEnhancement} 
-                                                                    className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-sky-600 to-cyan-500 text-white font-semibold px-6 py-3 rounded-md hover:shadow-lg hover:shadow-cyan-500/20 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" 
+                                                                    className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold px-6 py-3 rounded-md shadow-md shadow-blue-500/20 hover:shadow-lg hover:shadow-blue-500/40 hover:from-blue-700 hover:to-cyan-600 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" 
                                                                     disabled={anyActionInProgress || !selectedImage.enhancementPrompt}
                                                                     title={currentEnhancedData ? "Enhance current version further" : "Create first enhancement"}
                                                                 >
@@ -1275,7 +1734,7 @@ export default function App() {
                                                     </button>
                                                                 <button 
                                                                     onClick={handleStartInpainting} 
-                                                                    className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-500 text-white font-semibold px-6 py-3 rounded-md hover:shadow-lg hover:shadow-indigo-500/20 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" 
+                                                                    className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold px-6 py-3 rounded-md shadow-md shadow-violet-500/20 hover:shadow-lg hover:shadow-violet-500/40 hover:from-violet-700 hover:to-purple-700 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" 
                                                                     disabled={anyActionInProgress}
                                                                 >
                                                                     <PaintBrushIcon className="w-5 h-5"/> AI Inpaint / Edit
@@ -1289,7 +1748,7 @@ export default function App() {
                                                             {currentEnhancedData && (
                                                                 <button 
                                                                     onClick={handleReAnalysis}
-                                                                    className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-500 text-white font-semibold px-6 py-3 rounded-md hover:shadow-lg hover:shadow-emerald-500/20 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" 
+                                                                    className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-semibold px-6 py-3 rounded-md shadow-md shadow-emerald-500/20 hover:shadow-lg hover:shadow-emerald-500/40 hover:from-emerald-700 hover:to-teal-700 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" 
                                                                     disabled={anyActionInProgress}
                                                                     title="Analyze the current enhanced version to see how feedback has changed"
                                                                 >
@@ -1301,7 +1760,7 @@ export default function App() {
                                                             {(currentEnhancedData || selectedImage.historyIndex === -1) && (
                                                                 <button 
                                                                     onClick={handleStartColorAdjustment}
-                                                                    className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-amber-600 to-orange-500 text-white font-semibold px-6 py-3 rounded-md hover:shadow-lg hover:shadow-amber-500/20 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" 
+                                                                    className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-amber-600 to-orange-600 text-white font-semibold px-6 py-3 rounded-md shadow-md shadow-amber-500/20 hover:shadow-lg hover:shadow-amber-500/40 hover:from-amber-700 hover:to-orange-700 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" 
                                                                     disabled={anyActionInProgress}
                                                                 >
                                                                     <PaletteIcon className="w-5 h-5"/> Open Color & Tone Playground
@@ -1320,7 +1779,7 @@ export default function App() {
                 </div>
             
                 {(selectedImage.feedback || selectedImage.metadata || selectedImage.editorialInfo) && (
-                    <div className="bg-black/20 backdrop-blur-lg border border-slate-700/80 rounded-2xl p-6">
+                    <div className="bg-black/30 backdrop-blur-lg border border-slate-600/60 rounded-2xl p-6 shadow-xl shadow-black/20">
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-8">
                             <div className="border-b lg:border-b-0 lg:border-r border-slate-700/80 pb-8 lg:pb-0 lg:pr-8 space-y-8">
                                 <EditorialInfoDisplay info={selectedImage.editorialInfo} />
