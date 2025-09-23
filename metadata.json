@@ -1,0 +1,5 @@
+{
+  "name": "Stock Photo Enhancer",
+  "description": "An AI-powered tool to analyze, enhance, and generate metadata for your images, preparing them for stock photography platforms.",
+  "requestFramePermissions": []
+}
