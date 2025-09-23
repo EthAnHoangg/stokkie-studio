@@ -8,9 +8,9 @@ export const UploadIcon: React.FC<{ className?: string }> = ({ className }) => (
 );
 
 export const SparklesIcon: React.FC<{ className?: string }> = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m1-15l4 4M15 3l4 4m-1.5 9.5L14 17m-4-4l-1.5 1.5M3 10h4M4.5 8.5L6 10m6-5l1.5-1.5M18 5h-4" />
-  </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 512 512">
+        <path fill="currentColor" d="m224 96l16-32l32-16l-32-16l-16-32l-16 32l-32 16l32 16l16 32zM80 160l26.66-53.33L160 80l-53.34-26.67L80 0L53.34 53.33L0 80l53.34 26.67L80 160zm352 128l-26.66 53.33L352 368l53.34 26.67L432 448l26.66-53.33L512 368l-53.34-26.67L432 288zm70.62-193.77L417.77 9.38C411.53 3.12 403.34 0 395.15 0c-8.19 0-16.38 3.12-22.63 9.38L9.38 372.52c-12.5 12.5-12.5 32.76 0 45.25l84.85 84.85c6.25 6.25 14.44 9.37 22.62 9.37c8.19 0 16.38-3.12 22.63-9.37l363.14-363.15c12.5-12.48 12.5-32.75 0-45.24zM359.45 203.46l-50.91-50.91l86.6-86.6l50.91 50.91l-86.6 86.6z"/>
+    </svg>
 );
 
 export const CopyIcon: React.FC<{ className?: string }> = ({ className }) => (
@@ -50,29 +50,74 @@ export const PhotoIcon: React.FC<{ className?: string }> = ({ className }) => (
 );
 
 export const SunIcon: React.FC<{ className?: string }> = ({ className }) => (
-    <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M12 12a5 5 0 100-10 5 5 0 000 10z" />
+    <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 512 512">
+        <path fill="currentColor" d="m224 96l16-32l32-16l-32-16l-16-32l-16 32l-32 16l32 16l16 32zM80 160l26.66-53.33L160 80l-53.34-26.67L80 0L53.34 53.33L0 80l53.34 26.67L80 160zm352 128l-26.66 53.33L352 368l53.34 26.67L432 448l26.66-53.33L512 368l-53.34-26.67L432 288zm70.62-193.77L417.77 9.38C411.53 3.12 403.34 0 395.15 0c-8.19 0-16.38 3.12-22.63 9.38L9.38 372.52c-12.5 12.5-12.5 32.76 0 45.25l84.85 84.85c6.25 6.25 14.44 9.37 22.62 9.37c8.19 0 16.38-3.12 22.63-9.37l363.14-363.15c12.5-12.48 12.5-32.75 0-45.24zM359.45 203.46l-50.91-50.91l86.6-86.6l50.91 50.91l-86.6 86.6z"/>
     </svg>
 );
 
 export const ContrastIcon: React.FC<{ className?: string }> = ({ className }) => (
-    <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 12a9 9 0 100-18 9 9 0 000 18z" clipRule="evenodd" />
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 12a9 9 0 000 18V3a9 9 0 000 18z" />
+    <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 512 512">
+        <path fill="currentColor" d="m224 96l16-32l32-16l-32-16l-16-32l-16 32l-32 16l32 16l16 32zM80 160l26.66-53.33L160 80l-53.34-26.67L80 0L53.34 53.33L0 80l53.34 26.67L80 160zm352 128l-26.66 53.33L352 368l53.34 26.67L432 448l26.66-53.33L512 368l-53.34-26.67L432 288zm70.62-193.77L417.77 9.38C411.53 3.12 403.34 0 395.15 0c-8.19 0-16.38 3.12-22.63 9.38L9.38 372.52c-12.5 12.5-12.5 32.76 0 45.25l84.85 84.85c6.25 6.25 14.44 9.37 22.62 9.37c8.19 0 16.38-3.12 22.63-9.37l363.14-363.15c12.5-12.48 12.5-32.75 0-45.24zM359.45 203.46l-50.91-50.91l86.6-86.6l50.91 50.91l-86.6 86.6z"/>
     </svg>
 );
 
 export const DropletIcon: React.FC<{ className?: string }> = ({ className }) => (
-     <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 22C6.477 22 2 17.523 2 12c0-3.34 1.66-6.313 4.2-8.194A9.01 9.01 0 0112 2c5.523 0 10 4.477 10 10 0 5.523-4.477 10-10 10z" />
+     <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24">
+        <path fill="currentColor" d="M19.068 7.07L12 .07l-7.068 7a9.856 9.856 0 0 0 0 14.029c3.905 3.867 10.231 3.867 14.136 0a9.856 9.856 0 0 0 0-14.029M18 13.996a6 6 0 0 1-6 6v-12a6 6 0 0 1 6 6"/>
     </svg>
 );
 
 export const PaletteIcon: React.FC<{ className?: string }> = ({ className }) => (
-    <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 21a9 9 0 110-18 9 9 0 010 18z" />
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3a9 9 0 000 18V3zM3 12a9 9 0 0018 0H3z" />
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7.5 7.5S9 6 12 6s4.5 1.5 4.5 1.5" />
+    <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24">
+        <g fill="none">
+            <path fill="url(#tokenBrandedRainbow0)" d="M3 7.05h1.35c6.959 0 12.6 5.641 12.6 12.6V21h2.7A1.35 1.35 0 0 0 21 19.65C21 10.454 13.546 3 4.35 3A1.35 1.35 0 0 0 3 4.35z"/>
+            <path fill="url(#tokenBrandedRainbow5)" d="M17.4 19.65H21A1.35 1.35 0 0 1 19.65 21H17.4z"/>
+            <path fill="url(#tokenBrandedRainbow6)" d="M4.35 3v3.6H3V4.35C3 3.604 3.604 3 4.35 3"/>
+            <path fill="url(#tokenBrandedRainbow1)" d="M3 6.6h1.35c7.207 0 13.05 5.843 13.05 13.05V21h-4.05v-1.35a9 9 0 0 0-9-9H3z"/>
+            <path fill="url(#tokenBrandedRainbow7)" d="M13.8 19.65h3.6V21h-3.6z"/>
+            <path fill="url(#tokenBrandedRainbow8)" d="M3 10.2V6.6h1.35v3.6z"/>
+            <path fill="url(#tokenBrandedRainbow2)" d="M3 12.45c0 .745.604 1.35 1.35 1.35a5.85 5.85 0 0 1 5.85 5.85c0 .745.604 1.35 1.35 1.35h2.25v-1.35a9.45 9.45 0 0 0-9.45-9.45H3z"/>
+            <path fill="url(#tokenBrandedRainbow3)" d="M10.2 19.65h3.6V21h-2.25a1.35 1.35 0 0 1-1.35-1.35"/>
+            <path fill="url(#tokenBrandedRainbow4)" d="M4.35 13.8A1.35 1.35 0 0 1 3 12.45V10.2h1.35z"/>
+            <defs>
+                <radialGradient id="tokenBrandedRainbow0" cx="0" cy="0" r="1" gradientTransform="rotate(-90 12 7.65)scale(16.6499)" gradientUnits="userSpaceOnUse">
+                    <stop offset=".77" stopColor="#FF4000"/>
+                    <stop offset="1" stopColor="#8754C9"/>
+                </radialGradient>
+                <radialGradient id="tokenBrandedRainbow1" cx="0" cy="0" r="1" gradientTransform="rotate(-90 12 7.65)scale(13.05)" gradientUnits="userSpaceOnUse">
+                    <stop offset=".724" stopColor="#FFF700"/>
+                    <stop offset="1" stopColor="#FF9901"/>
+                </radialGradient>
+                <radialGradient id="tokenBrandedRainbow2" cx="0" cy="0" r="1" gradientTransform="rotate(-90 12 7.65)scale(9.44997)" gradientUnits="userSpaceOnUse">
+                    <stop offset=".595" stopColor="#0AF"/>
+                    <stop offset="1" stopColor="#01DA40"/>
+                </radialGradient>
+                <radialGradient id="tokenBrandedRainbow3" cx="0" cy="0" r="1" gradientTransform="matrix(3.82499 0 0 10.2 9.975 20.325)" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#0AF"/>
+                    <stop offset="1" stopColor="#01DA40"/>
+                </radialGradient>
+                <radialGradient id="tokenBrandedRainbow4" cx="0" cy="0" r="1" gradientTransform="matrix(0 -3.82499 72.5331 0 3.675 14.025)" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#0AF"/>
+                    <stop offset="1" stopColor="#01DA40"/>
+                </radialGradient>
+                <linearGradient id="tokenBrandedRainbow5" x1="17.175" x2="21" y1="20.325" y2="20.325" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#FF4000"/>
+                    <stop offset="1" stopColor="#8754C9"/>
+                </linearGradient>
+                <linearGradient id="tokenBrandedRainbow6" x1="3.675" x2="3.675" y1="3" y2="6.825" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#8754C9"/>
+                    <stop offset="1" stopColor="#FF4000"/>
+                </linearGradient>
+                <linearGradient id="tokenBrandedRainbow7" x1="13.8" x2="17.4" y1="20.325" y2="20.325" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#FFF700"/>
+                    <stop offset="1" stopColor="#FF9901"/>
+                </linearGradient>
+                <linearGradient id="tokenBrandedRainbow8" x1="3.675" x2="3.675" y1="10.2" y2="6.6" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#FFF700"/>
+                    <stop offset="1" stopColor="#FF9901"/>
+                </linearGradient>
+            </defs>
+        </g>
     </svg>
 );
 

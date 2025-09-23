@@ -723,22 +723,36 @@ export default function App() {
       if (!selectedImageId) return;
       updateBatchImage(selectedImageId, { enhancementPrompt: e.target.value });
   }
-  
+
+  const applyAdjustments = (image: BatchImage, newAdjustments: ColorAdjustments) => {
+    if (image.historyIndex === -1) {
+      // First edit: create history from original image
+      const newHistoryEntry: EnhancedImageData = {
+        base64: image.file.base64,
+        text: 'Manual adjustment applied.',
+        adjustments: newAdjustments,
+      };
+      updateBatchImage(image.id, { history: [newHistoryEntry], historyIndex: 0 });
+    } else {
+      // Subsequent edit: update current history entry
+      const currentHistoryEntry = image.history[image.historyIndex];
+      const newHistoryEntry = { ...currentHistoryEntry, adjustments: newAdjustments };
+      const newHistory = [...image.history];
+      newHistory[image.historyIndex] = newHistoryEntry;
+      updateBatchImage(image.id, { history: newHistory });
+    }
+  };
+
   const handleAdjustmentChange = (field: keyof ColorAdjustments, value: number) => {
-    if (!selectedImageId || !currentEnhancedData) return;
-    const newAdjustments = { ...currentEnhancedData.adjustments, [field]: value };
-    const newHistoryEntry = { ...currentEnhancedData, adjustments: newAdjustments };
-    const newHistory = [...selectedImage.history];
-    newHistory[selectedImage.historyIndex] = newHistoryEntry;
-    updateBatchImage(selectedImageId, { history: newHistory });
+    if (!selectedImage) return;
+    const baseAdjustments = selectedImage.history[selectedImage.historyIndex]?.adjustments || DEFAULT_ADJUSTMENTS;
+    const newAdjustments = { ...baseAdjustments, [field]: value };
+    applyAdjustments(selectedImage, newAdjustments);
   };
 
   const handlePresetApply = (adjustments: ColorAdjustments) => {
-    if (!selectedImageId || !currentEnhancedData) return;
-    const newHistoryEntry = { ...currentEnhancedData, adjustments };
-    const newHistory = [...selectedImage.history];
-    newHistory[selectedImage.historyIndex] = newHistoryEntry;
-    updateBatchImage(selectedImageId, { history: newHistory });
+    if (!selectedImage) return;
+    applyAdjustments(selectedImage, adjustments);
   };
 
   const reset = () => {
@@ -874,10 +888,14 @@ export default function App() {
                                 </div>
                             )}
 
-                             {currentEnhancedData && !isInpaintingMode && (
+                             {selectedImage.status === 'complete' && !isInpaintingMode && (
                                 <>
                                  <PresetPanel onApply={handlePresetApply} disabled={isLoading} />
-                                 <ColorAdjustmentPanel adjustments={currentEnhancedData.adjustments} onAdjustmentChange={handleAdjustmentChange} disabled={isLoading} />
+                                 <ColorAdjustmentPanel 
+                                    adjustments={currentEnhancedData?.adjustments || DEFAULT_ADJUSTMENTS} 
+                                    onAdjustmentChange={handleAdjustmentChange} 
+                                    disabled={isLoading} 
+                                />
                                 </>
                             )}
                         </div>
