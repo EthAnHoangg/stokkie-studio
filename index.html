@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Stock Photo Enhancer</title>
+    <title>VisionCraft AI</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script type="importmap">
       {
@@ -39,17 +39,18 @@
       .blob {
         position: absolute;
         border-radius: 50%;
-        filter: blur(80px);
-        opacity: 0.4;
+        filter: blur(100px);
+        opacity: 0.3;
         will-change: transform;
+        mix-blend-mode: multiply;
       }
     </style>
   </head>
   <body class="bg-slate-950 overflow-x-hidden">
     <div class="fixed inset-0 z-[-1] overflow-hidden">
-      <div class="blob w-96 h-96 bg-cyan-500 top-1/4 left-1/4" style="animation: move-blob-1 30s ease-in-out infinite alternate;"></div>
-      <div class="blob w-80 h-80 bg-purple-500 top-1/2 left-3/4" style="animation: move-blob-2 35s ease-in-out infinite alternate;"></div>
-      <div class="blob w-72 h-72 bg-sky-500 bottom-1/4 right-1/2" style="animation: move-blob-3 25s ease-in-out infinite alternate;"></div>
+      <div class="blob w-96 h-96 bg-gradient-to-br from-cyan-500 to-blue-600 top-1/4 left-1/4" style="animation: move-blob-1 30s ease-in-out infinite alternate;"></div>
+      <div class="blob w-80 h-80 bg-gradient-to-br from-violet-500 to-purple-600 top-1/2 left-3/4" style="animation: move-blob-2 35s ease-in-out infinite alternate;"></div>
+      <div class="blob w-72 h-72 bg-gradient-to-br from-blue-500 to-cyan-500 bottom-1/4 right-1/2" style="animation: move-blob-3 25s ease-in-out infinite alternate;"></div>
     </div>
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
