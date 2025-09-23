@@ -15,6 +15,7 @@ export interface ImageMetadata {
 export interface EnhancedImageData {
   base64: string;
   text: string;
+  adjustments: ColorAdjustments;
 }
 
 export interface EditorialInfo {
@@ -46,8 +47,8 @@ export interface BatchImage {
     feedback: string | null;
     metadata: ImageMetadata | null;
     editorialInfo: EditorialInfo | null;
-    enhancedImage: EnhancedImageData | null;
+    history: EnhancedImageData[];
+    historyIndex: number;
     enhancementPrompt: string;
-    adjustments: ColorAdjustments;
     error: string | null;
 }

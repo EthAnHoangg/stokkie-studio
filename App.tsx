@@ -1,8 +1,8 @@
 
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import type { ImageFile, ImageMetadata, EnhancedImageData, EditorialInfo, BatchImage, ColorAdjustments, Preset } from './types';
-import { analyzeImage, generateMetadata, enhanceImage, generateEditorialInfo, generateEnhancementPromptFromFeedback } from './services/geminiService';
-import { UploadIcon, SparklesIcon, CopyIcon, CheckIcon, ResetIcon, WarningIcon, ArrowsRightLeftIcon, PhotoIcon, SunIcon, ContrastIcon, DropletIcon, PaletteIcon, MountainIcon, UserIcon, CircleHalfIcon, FilmIcon } from './components/icons';
+import { analyzeImage, generateMetadata, enhanceImage, generateEditorialInfo, generateEnhancementPromptFromFeedback, inpaintImage } from './services/geminiService';
+import { UploadIcon, SparklesIcon, CopyIcon, CheckIcon, ResetIcon, WarningIcon, ArrowsRightLeftIcon, PhotoIcon, SunIcon, ContrastIcon, DropletIcon, PaletteIcon, MountainIcon, UserIcon, CircleHalfIcon, FilmIcon, PaintBrushIcon, EraserIcon, UndoIcon, RedoIcon } from './components/icons';
 
 // --- Helper Function ---
 const fileToBase64 = (file: File): Promise<string> =>
@@ -371,6 +371,170 @@ const PresetPanel: React.FC<PresetPanelProps> = ({ onApply, disabled }) => (
     </div>
 );
 
+interface InpaintingCanvasHandles {
+    clearMask: () => void;
+    getMaskAsBase64: () => string;
+}
+
+interface InpaintingCanvasProps {
+    imageUrl: string;
+    brushSize: number;
+}
+
+const InpaintingCanvas = React.forwardRef<InpaintingCanvasHandles, InpaintingCanvasProps>(({ imageUrl, brushSize }, ref) => {
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const imageRef = useRef<HTMLImageElement | null>(null);
+    const [isDrawing, setIsDrawing] = useState(false);
+    const lastPoint = useRef<{ x: number; y: number } | null>(null);
+    const MASK_COLOR = 'rgba(14, 165, 233, 0.5)'; // semi-transparent sky blue
+
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        if (!context) return;
+
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.src = imageUrl;
+        img.onload = () => {
+            const containerWidth = canvas.parentElement?.clientWidth || 800;
+            const scale = containerWidth / img.width;
+            canvas.width = containerWidth;
+            canvas.height = img.height * scale;
+            
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(img, 0, 0, canvas.width, canvas.height);
+            imageRef.current = img;
+        };
+    }, [imageUrl]);
+
+    const getMousePos = (e: React.MouseEvent | React.TouchEvent) => {
+        const canvas = canvasRef.current;
+        if (!canvas) return { x: 0, y: 0 };
+        const rect = canvas.getBoundingClientRect();
+        const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+        const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
+        return {
+            x: (clientX - rect.left) / rect.width * canvas.width,
+            y: (clientY - rect.top) / rect.height * canvas.height,
+        };
+    };
+
+    const draw = (e: React.MouseEvent | React.TouchEvent) => {
+        if (!isDrawing) return;
+        const canvas = canvasRef.current;
+        const context = canvas?.getContext('2d');
+        if (!context) return;
+        const pos = getMousePos(e);
+        context.lineJoin = 'round';
+        context.lineCap = 'round';
+        context.lineWidth = brushSize;
+        context.strokeStyle = MASK_COLOR;
+        
+        if (lastPoint.current) {
+            context.beginPath();
+            context.moveTo(lastPoint.current.x, lastPoint.current.y);
+            context.lineTo(pos.x, pos.y);
+            context.stroke();
+        }
+        lastPoint.current = pos;
+    };
+
+    const startDrawing = (e: React.MouseEvent | React.TouchEvent) => {
+        setIsDrawing(true);
+        lastPoint.current = getMousePos(e);
+        draw(e);
+    };
+
+    const stopDrawing = () => {
+        setIsDrawing(false);
+        lastPoint.current = null;
+    };
+
+    React.useImperativeHandle(ref, () => ({
+        clearMask: () => {
+            const canvas = canvasRef.current;
+            const context = canvas?.getContext('2d');
+            const img = imageRef.current;
+            if (canvas && context && img) {
+                context.clearRect(0, 0, canvas.width, canvas.height);
+                context.drawImage(img, 0, 0, canvas.width, canvas.height);
+            }
+        },
+        getMaskAsBase64: () => {
+            const canvas = canvasRef.current;
+            const originalImage = imageRef.current;
+            if (!canvas || !originalImage) return '';
+
+            // Create a temporary canvas to draw the original image for comparison
+            const originalCanvas = document.createElement('canvas');
+            originalCanvas.width = canvas.width;
+            originalCanvas.height = canvas.height;
+            const originalCtx = originalCanvas.getContext('2d');
+            if(!originalCtx) return '';
+            originalCtx.drawImage(originalImage, 0, 0, canvas.width, canvas.height);
+            const originalImageData = originalCtx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+            // Get the data from the user-drawn canvas
+            const drawnCtx = canvas.getContext('2d');
+            if (!drawnCtx) return '';
+            const drawnImageData = drawnCtx.getImageData(0, 0, canvas.width, canvas.height);
+            const drawnData = drawnImageData.data;
+
+            // Create the final mask canvas
+            const maskCanvas = document.createElement('canvas');
+            maskCanvas.width = originalImage.width;
+            maskCanvas.height = originalImage.height;
+            const maskCtx = maskCanvas.getContext('2d');
+            if (!maskCtx) return '';
+
+            const maskImageData = maskCtx.createImageData(maskCanvas.width, maskCanvas.height);
+            const maskData = maskImageData.data;
+
+            // Scale factor between display canvas and original image
+            const scaleX = originalImage.width / canvas.width;
+            const scaleY = originalImage.height / canvas.height;
+
+            for (let y = 0; y < maskCanvas.height; y++) {
+                for (let x = 0; x < maskCanvas.width; x++) {
+                    const canvasX = Math.floor(x / scaleX);
+                    const canvasY = Math.floor(y / scaleY);
+                    const canvasIndex = (canvasY * canvas.width + canvasX) * 4;
+
+                    const isPainted = drawnData[canvasIndex] !== originalImageData[canvasIndex] ||
+                                    drawnData[canvasIndex + 1] !== originalImageData[canvasIndex + 1] ||
+                                    drawnData[canvasIndex + 2] !== originalImageData[canvasIndex + 2];
+
+                    const maskIndex = (y * maskCanvas.width + x) * 4;
+                    if (isPainted) {
+                        // Black for masked area
+                        maskData[maskIndex] = 0;
+                        maskData[maskIndex + 1] = 0;
+                        maskData[maskIndex + 2] = 0;
+                        maskData[maskIndex + 3] = 255; // Opaque
+                    } else {
+                        // Transparent for unmasked area
+                        maskData[maskIndex + 3] = 0;
+                    }
+                }
+            }
+
+            maskCtx.putImageData(maskImageData, 0, 0);
+            return maskCanvas.toDataURL('image/png').split(',')[1];
+        }
+    }));
+
+    return (
+        <canvas
+            ref={canvasRef}
+            className="w-full rounded-lg cursor-crosshair bg-slate-900/50"
+            onMouseDown={startDrawing} onMouseMove={draw} onMouseUp={stopDrawing} onMouseLeave={stopDrawing}
+            onTouchStart={startDrawing} onTouchMove={draw} onTouchEnd={stopDrawing}
+        />
+    );
+});
+
 
 // --- Main App Component ---
 
@@ -381,11 +545,41 @@ export default function App() {
   const [isUploading, setIsUploading] = useState(false);
   const [isProcessingBatch, setIsProcessingBatch] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
+  const [isApplyingInpainting, setIsApplyingInpainting] = useState(false);
+  const [isInpaintingMode, setIsInpaintingMode] = useState(false);
+  const [brushSize, setBrushSize] = useState(40);
   const [loadingMessage, setLoadingMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
 
+  const inpaintingCanvasRef = useRef<InpaintingCanvasHandles>(null);
+  
   const selectedImage = useMemo(() => batch.find(img => img.id === selectedImageId), [batch, selectedImageId]);
-  const isLoading = isUploading || isProcessingBatch || isEnhancing;
+  const currentEnhancedData = useMemo(() => {
+    if (selectedImage && selectedImage.historyIndex > -1) {
+        return selectedImage.history[selectedImage.historyIndex];
+    }
+    return null;
+  }, [selectedImage]);
+  
+  const canUndo = useMemo(() => selectedImage && selectedImage.historyIndex >= 0, [selectedImage]);
+  const canRedo = useMemo(() => selectedImage && selectedImage.historyIndex < selectedImage.history.length - 1, [selectedImage]);
+  
+  const isLoading = isUploading || isProcessingBatch || isEnhancing || isApplyingInpainting;
+
+  const currentImageSourceForEditing = useMemo(() => {
+    if (!selectedImage) return '';
+    return currentEnhancedData ? `data:${selectedImage.file.mimeType};base64,${currentEnhancedData.base64}` : selectedImage.file.previewUrl;
+  }, [selectedImage, currentEnhancedData]);
+
+  const sliderOriginalUrl = useMemo(() => {
+      if (!selectedImage) return '';
+      if (selectedImage.historyIndex <= 0) {
+          return selectedImage.file.previewUrl;
+      }
+      const previousState = selectedImage.history[selectedImage.historyIndex - 1];
+      return `data:${selectedImage.file.mimeType};base64,${previousState.base64}`;
+  }, [selectedImage]);
+
 
   const handleImageUpload = useCallback(async (files: File[]) => {
     const newBatchImages: BatchImage[] = [];
@@ -393,19 +587,14 @@ export default function App() {
         const base64 = await fileToBase64(file);
         const newImage: BatchImage = {
             id: crypto.randomUUID(),
-            file: {
-                file,
-                previewUrl: URL.createObjectURL(file),
-                base64,
-                mimeType: file.type,
-            },
+            file: { file, previewUrl: URL.createObjectURL(file), base64, mimeType: file.type },
             status: 'idle',
             feedback: null,
             metadata: null,
             editorialInfo: null,
-            enhancedImage: null,
+            history: [],
+            historyIndex: -1,
             enhancementPrompt: '',
-            adjustments: { ...DEFAULT_ADJUSTMENTS },
             error: null,
         };
         newBatchImages.push(newImage);
@@ -442,9 +631,7 @@ export default function App() {
                 generateMetadata(base64, mimeType),
                 generateEditorialInfo(base64, mimeType),
             ]);
-            
             const suggestedPrompt = await generateEnhancementPromptFromFeedback(analysisResult);
-            
             updateBatchImage(image.id, {
                 status: 'complete',
                 feedback: analysisResult,
@@ -458,24 +645,25 @@ export default function App() {
             updateBatchImage(image.id, { status: 'error', error: errorMessage });
         }
     }
-    
     setIsProcessingBatch(false);
     setLoadingMessage('');
   };
   
+  const handleHistoryUpdate = (image: BatchImage, result: Omit<EnhancedImageData, 'adjustments'>) => {
+    const newHistoryEntry: EnhancedImageData = { ...result, adjustments: { ...DEFAULT_ADJUSTMENTS } };
+    const newHistory = image.history.slice(0, image.historyIndex + 1);
+    newHistory.push(newHistoryEntry);
+    updateBatchImage(image.id, { history: newHistory, historyIndex: newHistory.length - 1 });
+  };
+
   const handleEnhancement = async () => {
       if (!selectedImage) return;
-
       setIsEnhancing(true);
       setError(null);
-      
       try {
         setLoadingMessage('Applying AI image enhancements...');
         const result = await enhanceImage(selectedImage.file.base64, selectedImage.file.mimeType, selectedImage.enhancementPrompt);
-        updateBatchImage(selectedImage.id, { 
-            enhancedImage: result,
-            adjustments: { ...DEFAULT_ADJUSTMENTS } 
-        });
+        handleHistoryUpdate(selectedImage, result);
       } catch (err) {
         console.error(err);
         const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
@@ -486,32 +674,78 @@ export default function App() {
       }
   };
 
+  const handleStartInpainting = () => {
+    if (selectedImage && selectedImage.historyIndex < selectedImage.history.length - 1) {
+        if(window.confirm("Starting a new edit from here will remove your 'redo' history. Are you sure you want to continue?")) {
+            setIsInpaintingMode(true);
+        }
+    } else {
+        setIsInpaintingMode(true);
+    }
+  };
+
+  const handleInpainting = async () => {
+    if (!selectedImage || !inpaintingCanvasRef.current) return;
+    const maskBase64 = inpaintingCanvasRef.current.getMaskAsBase64();
+    if (!maskBase64) {
+        setError("Could not generate a mask. Please draw on the image to indicate the area to edit.");
+        return;
+    }
+    setIsApplyingInpainting(true);
+    setError(null);
+    try {
+        setLoadingMessage('Applying AI inpainting...');
+        const sourceBase64 = currentEnhancedData ? currentEnhancedData.base64 : selectedImage.file.base64;
+        const result = await inpaintImage(sourceBase64, selectedImage.file.mimeType, maskBase64, selectedImage.enhancementPrompt);
+        handleHistoryUpdate(selectedImage, result);
+        setIsInpaintingMode(false);
+    } catch (err) {
+        console.error(err);
+        const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
+        setError(`Inpainting failed: ${errorMessage}`);
+    } finally {
+        setIsApplyingInpainting(false);
+        setLoadingMessage('');
+    }
+  };
+
+  const handleUndo = () => {
+    if (!canUndo || !selectedImage) return;
+    updateBatchImage(selectedImage.id, { historyIndex: selectedImage.historyIndex - 1 });
+  };
+  
+  const handleRedo = () => {
+    if (!canRedo || !selectedImage) return;
+    updateBatchImage(selectedImage.id, { historyIndex: selectedImage.historyIndex + 1 });
+  };
+
   const handlePromptChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       if (!selectedImageId) return;
       updateBatchImage(selectedImageId, { enhancementPrompt: e.target.value });
   }
   
   const handleAdjustmentChange = (field: keyof ColorAdjustments, value: number) => {
-    if (!selectedImageId) return;
-    const currentImage = batch.find(img => img.id === selectedImageId);
-    if (!currentImage) return;
-
-    const newAdjustments = {
-      ...currentImage.adjustments,
-      [field]: value,
-    };
-    updateBatchImage(selectedImageId, { adjustments: newAdjustments });
+    if (!selectedImageId || !currentEnhancedData) return;
+    const newAdjustments = { ...currentEnhancedData.adjustments, [field]: value };
+    const newHistoryEntry = { ...currentEnhancedData, adjustments: newAdjustments };
+    const newHistory = [...selectedImage.history];
+    newHistory[selectedImage.historyIndex] = newHistoryEntry;
+    updateBatchImage(selectedImageId, { history: newHistory });
   };
 
   const handlePresetApply = (adjustments: ColorAdjustments) => {
-    if (!selectedImageId) return;
-    updateBatchImage(selectedImageId, { adjustments });
+    if (!selectedImageId || !currentEnhancedData) return;
+    const newHistoryEntry = { ...currentEnhancedData, adjustments };
+    const newHistory = [...selectedImage.history];
+    newHistory[selectedImage.historyIndex] = newHistoryEntry;
+    updateBatchImage(selectedImageId, { history: newHistory });
   };
 
   const reset = () => {
     setBatch([]);
     setSelectedImageId(null);
     setError(null);
+    setIsInpaintingMode(false);
   };
 
   return (
@@ -543,7 +777,7 @@ export default function App() {
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4">
                   {batch.map(image => (
-                      <button key={image.id} onClick={() => setSelectedImageId(image.id)} className={`relative aspect-square rounded-lg overflow-hidden focus:outline-none ring-offset-4 ring-offset-slate-900 transition-all duration-200 ${selectedImageId === image.id ? 'ring-2 ring-sky-500' : 'ring-1 ring-slate-700 hover:ring-sky-600'}`}>
+                      <button key={image.id} onClick={() => { setSelectedImageId(image.id); setIsInpaintingMode(false); }} className={`relative aspect-square rounded-lg overflow-hidden focus:outline-none ring-offset-4 ring-offset-slate-900 transition-all duration-200 ${selectedImageId === image.id ? 'ring-2 ring-sky-500' : 'ring-1 ring-slate-700 hover:ring-sky-600'}`}>
                           <img src={image.file.previewUrl} alt={image.file.file.name} className="w-full h-full object-cover"/>
                           <div className="absolute inset-0 bg-black/50 opacity-0 hover:opacity-100 transition-opacity duration-200 flex items-center justify-center p-2">
                             <p className="text-xs text-center text-white break-words">{image.file.file.name}</p>
@@ -578,12 +812,14 @@ export default function App() {
               <>
                 <div className="bg-slate-800/50 rounded-2xl p-6 flex flex-col items-center gap-6">
                     <div className="w-full">
-                        {selectedImage.enhancedImage ? (
+                        {isInpaintingMode ? (
+                            <InpaintingCanvas ref={inpaintingCanvasRef} imageUrl={currentImageSourceForEditing} brushSize={brushSize} />
+                        ) : currentEnhancedData ? (
                             <ImageComparisonSlider 
-                                originalImageUrl={selectedImage.file.previewUrl}
-                                enhancedImageUrl={selectedImage.enhancedImage.base64}
+                                originalImageUrl={sliderOriginalUrl}
+                                enhancedImageUrl={currentEnhancedData.base64}
                                 mimeType={selectedImage.file.mimeType}
-                                adjustments={selectedImage.adjustments}
+                                adjustments={currentEnhancedData.adjustments}
                             />
                         ) : (
                             <div className="bg-slate-800 rounded-2xl p-4 flex flex-col h-full">
@@ -598,34 +834,50 @@ export default function App() {
                     {selectedImage.status === 'complete' && (
                         <div className="w-full max-w-3xl flex flex-col items-center gap-6">
                             <div className="w-full">
-                                <label htmlFor="enhancement-prompt" className="block text-sm font-medium text-sky-400 mb-2">AI Editing Instructions</label>
+                                <label htmlFor="enhancement-prompt" className="block text-sm font-medium text-sky-400 mb-2">{isInpaintingMode ? 'AI Inpainting Instructions' : 'AI Editing Instructions'}</label>
                                 <div className="flex gap-2">
                                     <input 
-                                        id="enhancement-prompt"
-                                        type="text"
-                                        value={selectedImage.enhancementPrompt}
-                                        onChange={handlePromptChange}
-                                        placeholder="e.g., 'Make the sky more dramatic'"
+                                        id="enhancement-prompt" type="text" value={selectedImage.enhancementPrompt} onChange={handlePromptChange}
+                                        placeholder={isInpaintingMode ? "e.g., 'remove the person in the background'" : "e.g., 'Make the sky more dramatic'"}
                                         className="flex-grow bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none"
-                                        disabled={isEnhancing}
+                                        disabled={isLoading}
                                     />
-                                    <button
-                                        onClick={handleEnhancement}
-                                        className="flex items-center gap-2 bg-sky-600 text-white font-semibold px-4 py-2 rounded-md hover:bg-sky-500 transition-colors disabled:bg-slate-600 disabled:cursor-not-allowed"
-                                        disabled={isEnhancing || !selectedImage.enhancementPrompt}
-                                    >
-                                        <SparklesIcon className="w-5 h-5"/> Enhance
-                                    </button>
+                                    {!isInpaintingMode && ( <>
+                                        <div className="flex items-center bg-slate-800 border border-slate-700 rounded-md">
+                                            <button onClick={handleUndo} disabled={!canUndo || isLoading} className="p-2 text-slate-300 hover:bg-slate-700 disabled:text-slate-500 disabled:cursor-not-allowed rounded-l-md transition-colors"><UndoIcon className="w-5 h-5"/></button>
+                                            <div className="w-px h-4 bg-slate-600"></div>
+                                            <button onClick={handleRedo} disabled={!canRedo || isLoading} className="p-2 text-slate-300 hover:bg-slate-700 disabled:text-slate-500 disabled:cursor-not-allowed rounded-r-md transition-colors"><RedoIcon className="w-5 h-5"/></button>
+                                        </div>
+                                        <button onClick={handleEnhancement} className="flex-shrink-0 flex items-center gap-2 bg-sky-600 text-white font-semibold px-4 py-2 rounded-md hover:bg-sky-500 transition-colors disabled:bg-slate-600 disabled:cursor-not-allowed" disabled={isLoading || !selectedImage.enhancementPrompt} >
+                                            <SparklesIcon className="w-5 h-5"/> Enhance
+                                        </button>
+                                        <button onClick={handleStartInpainting} className="flex-shrink-0 flex items-center gap-2 bg-purple-600 text-white font-semibold px-4 py-2 rounded-md hover:bg-purple-500 transition-colors disabled:bg-slate-600 disabled:cursor-not-allowed" disabled={isLoading} >
+                                            <PaintBrushIcon className="w-5 h-5"/> Edit
+                                        </button>
+                                    </> )}
                                 </div>
                             </div>
-                             {selectedImage.enhancedImage && (
+
+                            {isInpaintingMode && (
+                                <div className="w-full bg-slate-900/50 p-4 rounded-lg flex flex-col md:flex-row items-center justify-between gap-4">
+                                    <div className="flex items-center gap-3 w-full md:w-1/2">
+                                        <label htmlFor="brush-size" className="text-sm font-medium text-slate-300">Brush Size</label>
+                                        <input id="brush-size" type="range" min="5" max="100" value={brushSize} onChange={(e) => setBrushSize(e.target.valueAsNumber)} className="w-full h-1.5 bg-slate-700 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:-mt-[5px] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-sky-500" />
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <button onClick={() => inpaintingCanvasRef.current?.clearMask()} className="flex items-center gap-2 bg-slate-700 text-slate-300 font-semibold px-3 py-2 rounded-md hover:bg-slate-600 transition-colors"><EraserIcon className="w-5 h-5"/> Clear</button>
+                                        <button onClick={() => setIsInpaintingMode(false)} className="bg-slate-700 text-slate-300 font-semibold px-3 py-2 rounded-md hover:bg-slate-600 transition-colors">Cancel</button>
+                                        <button onClick={handleInpainting} className="flex items-center gap-2 bg-sky-600 text-white font-semibold px-4 py-2 rounded-md hover:bg-sky-500 transition-colors disabled:bg-slate-600 disabled:cursor-not-allowed" disabled={isApplyingInpainting || !selectedImage.enhancementPrompt}>
+                                            <SparklesIcon className="w-5 h-5"/> Apply Inpainting
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                             {currentEnhancedData && !isInpaintingMode && (
                                 <>
-                                 <PresetPanel onApply={handlePresetApply} disabled={isEnhancing} />
-                                 <ColorAdjustmentPanel 
-                                     adjustments={selectedImage.adjustments}
-                                     onAdjustmentChange={handleAdjustmentChange}
-                                     disabled={isEnhancing}
-                                 />
+                                 <PresetPanel onApply={handlePresetApply} disabled={isLoading} />
+                                 <ColorAdjustmentPanel adjustments={currentEnhancedData.adjustments} onAdjustmentChange={handleAdjustmentChange} disabled={isLoading} />
                                 </>
                             )}
                         </div>

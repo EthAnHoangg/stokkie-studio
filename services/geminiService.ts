@@ -1,6 +1,6 @@
 
 import { GoogleGenAI, Type, Modality } from "@google/genai";
-import type { ImageMetadata, EnhancedImageData, EditorialInfo } from '../types';
+import type { ImageMetadata, EnhancedImageData, EditorialInfo, ColorAdjustments } from '../types';
 
 const API_KEY = process.env.API_KEY;
 
@@ -124,7 +124,51 @@ export const enhanceImage = async (base64Image: string, mimeType: string, userPr
         throw new Error('Image enhancement failed to return an image.');
     }
     
-    return { base64: enhancedBase64, text: enhancedText };
+    // FIX: Add missing 'adjustments' property to match EnhancedImageData type
+    return { base64: enhancedBase64, text: enhancedText, adjustments: { brightness: 100, contrast: 100, saturation: 100, hue: 0 } };
+};
+
+export const inpaintImage = async (base64Image: string, mimeType: string, maskBase64: string, userPrompt: string): Promise<EnhancedImageData> => {
+    const originalImagePart = fileToGenerativePart(base64Image, mimeType);
+    const maskImagePart = {
+        inlineData: {
+            data: maskBase64,
+            mimeType: 'image/png',
+        },
+    };
+    const textPart = { text: userPrompt };
+
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash-image-preview',
+        contents: {
+            parts: [
+                originalImagePart,
+                maskImagePart,
+                textPart,
+            ],
+        },
+        config: {
+            responseModalities: [Modality.IMAGE, Modality.TEXT],
+        },
+    });
+
+    let inpaintedBase64 = '';
+    let responseText = 'Inpainting complete.';
+
+    for (const part of response.candidates[0].content.parts) {
+        if (part.inlineData) {
+            inpaintedBase64 = part.inlineData.data;
+        } else if (part.text) {
+            responseText = part.text;
+        }
+    }
+
+    if (!inpaintedBase64) {
+        throw new Error('Inpainting failed to return an image.');
+    }
+
+    // FIX: Add missing 'adjustments' property to match EnhancedImageData type
+    return { base64: inpaintedBase64, text: responseText, adjustments: { brightness: 100, contrast: 100, saturation: 100, hue: 0 } };
 };
 
 export const generateEnhancementPromptFromFeedback = async (feedback: string): Promise<string> => {
