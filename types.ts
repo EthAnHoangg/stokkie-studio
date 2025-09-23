@@ -24,3 +24,17 @@ export interface EditorialInfo {
   propertyReleaseRequired: boolean;
   propertyReleaseReason: string;
 }
+
+export type ProcessingStatus = 'idle' | 'processing' | 'complete' | 'error';
+
+export interface BatchImage {
+    id: string;
+    file: ImageFile;
+    status: ProcessingStatus;
+    feedback: string | null;
+    metadata: ImageMetadata | null;
+    editorialInfo: EditorialInfo | null;
+    enhancedImage: EnhancedImageData | null;
+    enhancementPrompt: string;
+    error: string | null;
+}

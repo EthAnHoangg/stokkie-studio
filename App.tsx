@@ -1,8 +1,8 @@
 
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import type { ImageFile, ImageMetadata, EnhancedImageData, EditorialInfo } from './types';
+import type { ImageFile, ImageMetadata, EnhancedImageData, EditorialInfo, BatchImage } from './types';
 import { analyzeImage, generateMetadata, enhanceImage, generateEditorialInfo, generateEnhancementPromptFromFeedback } from './services/geminiService';
-import { UploadIcon, SparklesIcon, CopyIcon, CheckIcon, ResetIcon, WarningIcon, ArrowsRightLeftIcon } from './components/icons';
+import { UploadIcon, SparklesIcon, CopyIcon, CheckIcon, ResetIcon, WarningIcon, ArrowsRightLeftIcon, PhotoIcon } from './components/icons';
 
 // --- Helper Function ---
 const fileToBase64 = (file: File): Promise<string> =>
@@ -16,33 +16,30 @@ const fileToBase64 = (file: File): Promise<string> =>
 // --- Sub-components ---
 
 interface ImageUploaderProps {
-  onImageUpload: (file: ImageFile) => void;
+  onImageUpload: (files: File[]) => void;
   setIsLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
 }
 
 const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, setIsLoading, setError }) => {
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file && file.type.startsWith('image/')) {
+    const files = event.target.files ? Array.from(event.target.files) : [];
+    if (files.length > 0) {
+      const imageFiles = files.filter(file => file.type.startsWith('image/'));
+      if (imageFiles.length === 0) {
+        setError('No valid image files selected.');
+        return;
+      }
       try {
         setIsLoading(true);
         setError(null);
-        const base64 = await fileToBase64(file);
-        onImageUpload({
-          file,
-          previewUrl: URL.createObjectURL(file),
-          base64,
-          mimeType: file.type,
-        });
+        onImageUpload(imageFiles);
       } catch (err) {
-        setError('Failed to read the image file.');
+        setError('Failed to read image files.');
         console.error(err);
       } finally {
         setIsLoading(false);
       }
-    } else if (file) {
-      setError('Please select a valid image file.');
     }
   };
 
@@ -50,12 +47,12 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, setIsLoadi
     <div className="w-full max-w-2xl mx-auto">
       <div className="flex flex-col items-center justify-center bg-slate-800/50 border-2 border-dashed border-sky-500 rounded-2xl p-12 text-center transition-all duration-300 hover:bg-slate-800/80 hover:border-sky-400">
         <UploadIcon className="w-16 h-16 text-sky-400 mb-4" />
-        <h2 className="text-2xl font-bold text-slate-100 mb-2">Upload Your Image</h2>
-        <p className="text-slate-400 mb-6">Drag & drop or click to select a file</p>
+        <h2 className="text-2xl font-bold text-slate-100 mb-2">Upload Your Images</h2>
+        <p className="text-slate-400 mb-6">Drag & drop or click to select multiple files</p>
         <label htmlFor="file-upload" className="cursor-pointer bg-sky-600 text-white font-semibold px-6 py-3 rounded-lg shadow-lg hover:bg-sky-500 transition-colors duration-300">
-          Select Image
+          Select Images
         </label>
-        <input id="file-upload" type="file" className="hidden" accept="image/*" onChange={handleFileChange} />
+        <input id="file-upload" type="file" className="hidden" accept="image/*" onChange={handleFileChange} multiple />
       </div>
     </div>
   );
@@ -69,22 +66,6 @@ const LoadingOverlay: React.FC<LoadingOverlayProps> = ({ message }) => (
   <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex flex-col items-center justify-center z-50">
     <div className="w-16 h-16 border-4 border-t-sky-500 border-r-sky-500 border-b-sky-500 border-slate-700 rounded-full animate-spin mb-4"></div>
     <p className="text-xl text-slate-200 font-semibold">{message}</p>
-  </div>
-);
-
-interface ImageDisplayProps {
-  title: string;
-  imageUrl: string;
-  children?: React.ReactNode;
-}
-
-const ImageDisplay: React.FC<ImageDisplayProps> = ({ title, imageUrl, children }) => (
-  <div className="bg-slate-800 rounded-2xl p-4 flex flex-col h-full">
-    <h3 className="text-lg font-semibold text-sky-400 mb-3 text-center">{title}</h3>
-    <div className="flex-grow flex items-center justify-center overflow-hidden rounded-lg relative">
-      <img src={imageUrl} alt={title} className="w-full h-full object-contain" />
-    </div>
-    {children}
   </div>
 );
 
@@ -231,26 +212,14 @@ interface FeedbackDisplayProps {
 const FeedbackDisplay: React.FC<FeedbackDisplayProps> = ({ feedback }) => {
     const formattedFeedback = useMemo(() => {
         if (!feedback) return null;
-
-        // This chain of replacements correctly formats headings, bold text, and lists.
-        // The order is important to handle markdown within list items.
         return feedback
-            // Process headings (e.g., ### Title)
             .replace(/^### (.*)$/gm, '<h3 class="text-lg font-semibold text-slate-100 mt-4 mb-2">$1</h3>')
-            
-            // Process bolded keywords with specific colors
             .replace(/\*\*Strengths\*\*/g, '<strong class="text-green-400">Strengths</strong>')
             .replace(/\*\*Weaknesses\*\*/g, '<strong class="text-amber-400">Weaknesses</strong>')
             .replace(/\*\*Suggestions for Improvement\*\*/g, '<strong class="text-sky-400">Suggestions for Improvement</strong>')
-            
-            // Process generic bold text (e.g., **Title:**) - THIS IS THE MAIN FIX
             .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-slate-200">$1</strong>')
-
-            // Process list items. Find blocks of lines starting with '*'
-            // and wrap them in a <ul> for proper semantic HTML and styling.
             .replace(/(?:^\* .*(?:\n|$))+/gm, (match) => {
                 const items = match.trim().split('\n').map(item =>
-                    // remove '* ' from the start and wrap in <li>
                     `<li class="text-slate-300 leading-relaxed">${item.substring(2)}</li>`
                 ).join('');
                 return `<ul class="list-disc list-inside space-y-2 pl-2">${items}</ul>`;
@@ -312,88 +281,121 @@ const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info }) => 
 // --- Main App Component ---
 
 export default function App() {
-  const [imageFile, setImageFile] = useState<ImageFile | null>(null);
-  const [enhancedImage, setEnhancedImage] = useState<EnhancedImageData | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [metadata, setMetadata] = useState<ImageMetadata | null>(null);
-  const [editorialInfo, setEditorialInfo] = useState<EditorialInfo | null>(null);
-  const [enhancementPrompt, setEnhancementPrompt] = useState('');
+  const [batch, setBatch] = useState<BatchImage[]>([]);
+  const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   
   const [isUploading, setIsUploading] = useState(false);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isProcessingBatch, setIsProcessingBatch] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const isLoading = isUploading || isAnalyzing || isEnhancing;
+  const selectedImage = useMemo(() => batch.find(img => img.id === selectedImageId), [batch, selectedImageId]);
+  const isLoading = isUploading || isProcessingBatch || isEnhancing;
 
-  const handleImageUpload = useCallback((file: ImageFile) => {
-    setImageFile(file);
-  }, []);
-
-  const handleAnalysis = async () => {
-    if (!imageFile) return;
-
-    setIsAnalyzing(true);
-    setError(null);
-    setFeedback(null);
-    setMetadata(null);
-    setEditorialInfo(null);
-    setEnhancementPrompt('');
-
-    try {
-        setLoadingMessage('Running comprehensive AI analysis...');
-        const [analysisResult, metadataResult, editorialResult] = await Promise.all([
-            analyzeImage(imageFile.base64, imageFile.mimeType),
-            generateMetadata(imageFile.base64, imageFile.mimeType),
-            generateEditorialInfo(imageFile.base64, imageFile.mimeType),
-        ]);
-        
-        setFeedback(analysisResult);
-        setMetadata(metadataResult);
-        setEditorialInfo(editorialResult);
-        
-        setLoadingMessage('Generating enhancement suggestion...');
-        const suggestedPrompt = await generateEnhancementPromptFromFeedback(analysisResult);
-        setEnhancementPrompt(suggestedPrompt);
-
-    } catch (err) {
-      console.error(err);
-      const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred during analysis.';
-      setError(`Analysis failed: ${errorMessage}`);
-    } finally {
-      setIsAnalyzing(false);
-      setLoadingMessage('');
+  const handleImageUpload = useCallback(async (files: File[]) => {
+    const newBatchImages: BatchImage[] = [];
+    for (const file of files) {
+        const base64 = await fileToBase64(file);
+        const newImage: BatchImage = {
+            id: crypto.randomUUID(),
+            file: {
+                file,
+                previewUrl: URL.createObjectURL(file),
+                base64,
+                mimeType: file.type,
+            },
+            status: 'idle',
+            feedback: null,
+            metadata: null,
+            editorialInfo: null,
+            enhancedImage: null,
+            enhancementPrompt: '',
+            error: null,
+        };
+        newBatchImages.push(newImage);
     }
+    setBatch(currentBatch => [...currentBatch, ...newBatchImages]);
+    if (!selectedImageId && newBatchImages.length > 0) {
+        setSelectedImageId(newBatchImages[0].id);
+    }
+  }, [selectedImageId]);
+
+  const updateBatchImage = (id: string, updates: Partial<BatchImage>) => {
+      setBatch(currentBatch => 
+          currentBatch.map(image => 
+              image.id === id ? { ...image, ...updates } : image
+          )
+      );
   };
 
+  const handleBatchAnalysis = async () => {
+    setIsProcessingBatch(true);
+    setError(null);
+    let processedCount = 0;
+    const imagesToProcess = batch.filter(img => img.status === 'idle');
+
+    for (const image of imagesToProcess) {
+        processedCount++;
+        setLoadingMessage(`Analyzing image ${processedCount} of ${imagesToProcess.length}...`);
+        updateBatchImage(image.id, { status: 'processing' });
+        
+        try {
+            const { base64, mimeType } = image.file;
+            const [analysisResult, metadataResult, editorialResult] = await Promise.all([
+                analyzeImage(base64, mimeType),
+                generateMetadata(base64, mimeType),
+                generateEditorialInfo(base64, mimeType),
+            ]);
+            
+            const suggestedPrompt = await generateEnhancementPromptFromFeedback(analysisResult);
+            
+            updateBatchImage(image.id, {
+                status: 'complete',
+                feedback: analysisResult,
+                metadata: metadataResult,
+                editorialInfo: editorialResult,
+                enhancementPrompt: suggestedPrompt
+            });
+        } catch (err) {
+            console.error(err);
+            const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
+            updateBatchImage(image.id, { status: 'error', error: errorMessage });
+        }
+    }
+    
+    setIsProcessingBatch(false);
+    setLoadingMessage('');
+  };
+  
   const handleEnhancement = async () => {
-      if (!imageFile) return;
+      if (!selectedImage) return;
 
       setIsEnhancing(true);
       setError(null);
       
       try {
         setLoadingMessage('Applying AI image enhancements...');
-        const result = await enhanceImage(imageFile.base64, imageFile.mimeType, enhancementPrompt);
-        setEnhancedImage(result);
+        const result = await enhanceImage(selectedImage.file.base64, selectedImage.file.mimeType, selectedImage.enhancementPrompt);
+        updateBatchImage(selectedImage.id, { enhancedImage: result });
       } catch (err) {
         console.error(err);
-        const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred during enhancement.';
+        const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
         setError(`Enhancement failed: ${errorMessage}`);
       } finally {
         setIsEnhancing(false);
         setLoadingMessage('');
       }
+  };
+
+  const handlePromptChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (!selectedImageId) return;
+      updateBatchImage(selectedImageId, { enhancementPrompt: e.target.value });
   }
 
   const reset = () => {
-    setImageFile(null);
-    setEnhancedImage(null);
-    setFeedback(null);
-    setMetadata(null);
-    setEditorialInfo(null);
-    setEnhancementPrompt('');
+    setBatch([]);
+    setSelectedImageId(null);
     setError(null);
   };
 
@@ -415,58 +417,37 @@ export default function App() {
           </div>
         )}
 
-        {!imageFile ? (
+        {batch.length === 0 ? (
           <ImageUploader onImageUpload={handleImageUpload} setIsLoading={setIsUploading} setError={setError} />
         ) : (
           <div className="flex flex-col gap-6">
-            <div className="bg-slate-800/50 rounded-2xl p-6 flex flex-col items-center gap-6">
-                 <div className="w-full">
-                    {enhancedImage ? (
-                        <ImageComparisonSlider 
-                            originalImageUrl={imageFile.previewUrl}
-                            enhancedImageUrl={enhancedImage.base64}
-                            mimeType={imageFile.mimeType}
-                        />
-                    ) : (
-                        <div className="bg-slate-800 rounded-2xl p-4 flex flex-col h-full">
-                            <h3 className="text-lg font-semibold text-sky-400 mb-3 text-center">Original Image</h3>
-                            <div className="flex-grow flex items-center justify-center overflow-hidden rounded-lg relative">
-                                <img src={imageFile.previewUrl} alt="Original Image" className="w-full h-full object-contain" />
-                            </div>
-                         </div>
-                    )}
-                </div>
-                
-                <div className="w-full max-w-3xl">
-                    <label htmlFor="enhancement-prompt" className="block text-sm font-medium text-sky-400 mb-2">AI Editing Instructions</label>
-                    <div className="flex gap-2">
-                        <input 
-                            id="enhancement-prompt"
-                            type="text"
-                            value={enhancementPrompt}
-                            onChange={(e) => setEnhancementPrompt(e.target.value)}
-                            placeholder="e.g., 'Make the sky more dramatic'"
-                            className="flex-grow bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none"
-                            disabled={isEnhancing}
-                        />
-                        <button
-                            onClick={handleEnhancement}
-                            className="flex items-center gap-2 bg-sky-600 text-white font-semibold px-4 py-2 rounded-md hover:bg-sky-500 transition-colors disabled:bg-slate-600 disabled:cursor-not-allowed"
-                            disabled={isEnhancing || !enhancementPrompt}
-                        >
-                            <SparklesIcon className="w-5 h-5"/> Enhance
-                        </button>
-                    </div>
-                </div>
+            <div className="bg-slate-800/50 rounded-2xl p-6">
+              <div className="flex items-center gap-3 mb-4">
+                  <PhotoIcon className="w-6 h-6 text-sky-400"/>
+                  <h2 className="text-xl font-bold text-slate-100">Image Gallery ({batch.length})</h2>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4">
+                  {batch.map(image => (
+                      <button key={image.id} onClick={() => setSelectedImageId(image.id)} className={`relative aspect-square rounded-lg overflow-hidden focus:outline-none ring-offset-4 ring-offset-slate-900 transition-all duration-200 ${selectedImageId === image.id ? 'ring-2 ring-sky-500' : 'ring-1 ring-slate-700 hover:ring-sky-600'}`}>
+                          <img src={image.file.previewUrl} alt={image.file.file.name} className="w-full h-full object-cover"/>
+                          <div className="absolute inset-0 bg-black/50 opacity-0 hover:opacity-100 transition-opacity duration-200 flex items-center justify-center p-2">
+                            <p className="text-xs text-center text-white break-words">{image.file.file.name}</p>
+                          </div>
+                          {image.status === 'processing' && <div className="absolute inset-0 bg-sky-900/80 flex items-center justify-center"><div className="w-6 h-6 border-2 border-t-sky-400 border-slate-600 rounded-full animate-spin"></div></div>}
+                          {image.status === 'complete' && <div className="absolute top-1 right-1 w-4 h-4 rounded-full bg-green-500 border-2 border-slate-800"></div>}
+                          {image.status === 'error' && <div className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-500 border-2 border-slate-800"></div>}
+                      </button>
+                  ))}
+              </div>
             </div>
-            
+
             <div className="flex justify-center items-center gap-4 my-2">
                 <button 
-                    onClick={handleAnalysis}
+                    onClick={handleBatchAnalysis}
                     className="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-500 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:scale-105 transform transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100"
-                    disabled={isLoading}
+                    disabled={isLoading || batch.every(img => img.status !== 'idle')}
                 >
-                    Analyze & Generate Data
+                    Analyze All Images
                 </button>
                 <button 
                     onClick={reset}
@@ -477,19 +458,66 @@ export default function App() {
                     Start Over
                 </button>
             </div>
-            
-            {(feedback || metadata || editorialInfo) && (
-                 <div className="bg-slate-800/50 rounded-2xl p-6">
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-8">
-                        <div className="border-b lg:border-b-0 lg:border-r border-slate-700 pb-8 lg:pb-0 lg:pr-8 space-y-8">
-                             <FeedbackDisplay feedback={feedback} />
-                             <EditorialInfoDisplay info={editorialInfo} />
+
+            {selectedImage && (
+              <>
+                <div className="bg-slate-800/50 rounded-2xl p-6 flex flex-col items-center gap-6">
+                    <div className="w-full">
+                        {selectedImage.enhancedImage ? (
+                            <ImageComparisonSlider 
+                                originalImageUrl={selectedImage.file.previewUrl}
+                                enhancedImageUrl={selectedImage.enhancedImage.base64}
+                                mimeType={selectedImage.file.mimeType}
+                            />
+                        ) : (
+                            <div className="bg-slate-800 rounded-2xl p-4 flex flex-col h-full">
+                                <h3 className="text-lg font-semibold text-sky-400 mb-3 text-center">Original Image</h3>
+                                <div className="flex-grow flex items-center justify-center overflow-hidden rounded-lg relative">
+                                    <img src={selectedImage.file.previewUrl} alt="Original Image" className="w-full h-full object-contain" />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                    
+                    {selectedImage.status === 'complete' && (
+                        <div className="w-full max-w-3xl">
+                            <label htmlFor="enhancement-prompt" className="block text-sm font-medium text-sky-400 mb-2">AI Editing Instructions</label>
+                            <div className="flex gap-2">
+                                <input 
+                                    id="enhancement-prompt"
+                                    type="text"
+                                    value={selectedImage.enhancementPrompt}
+                                    onChange={handlePromptChange}
+                                    placeholder="e.g., 'Make the sky more dramatic'"
+                                    className="flex-grow bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none"
+                                    disabled={isEnhancing}
+                                />
+                                <button
+                                    onClick={handleEnhancement}
+                                    className="flex items-center gap-2 bg-sky-600 text-white font-semibold px-4 py-2 rounded-md hover:bg-sky-500 transition-colors disabled:bg-slate-600 disabled:cursor-not-allowed"
+                                    disabled={isEnhancing || !selectedImage.enhancementPrompt}
+                                >
+                                    <SparklesIcon className="w-5 h-5"/> Enhance
+                                </button>
+                            </div>
                         </div>
-                        <div>
-                             <MetadataDisplay metadata={metadata} />
+                    )}
+                </div>
+            
+                {(selectedImage.feedback || selectedImage.metadata || selectedImage.editorialInfo) && (
+                    <div className="bg-slate-800/50 rounded-2xl p-6">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-8">
+                            <div className="border-b lg:border-b-0 lg:border-r border-slate-700 pb-8 lg:pb-0 lg:pr-8 space-y-8">
+                                <FeedbackDisplay feedback={selectedImage.feedback} />
+                                <EditorialInfoDisplay info={selectedImage.editorialInfo} />
+                            </div>
+                            <div>
+                                <MetadataDisplay metadata={selectedImage.metadata} />
+                            </div>
                         </div>
                     </div>
-                 </div>
+                )}
+              </>
             )}
           </div>
         )}
