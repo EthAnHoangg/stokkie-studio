@@ -129,46 +129,82 @@ export const enhanceImage = async (base64Image: string, mimeType: string, userPr
 };
 
 export const inpaintImage = async (base64Image: string, mimeType: string, maskBase64: string, userPrompt: string): Promise<EnhancedImageData> => {
-    const originalImagePart = fileToGenerativePart(base64Image, mimeType);
-    const maskImagePart = {
-        inlineData: {
-            data: maskBase64,
-            mimeType: 'image/png',
-        },
-    };
-    const textPart = { text: userPrompt };
+    console.log('Starting inpainting process...');
+    console.log('User prompt:', userPrompt);
+    console.log('Image type:', mimeType);
+    console.log('Mask data length:', maskBase64.length);
 
-    const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash-image-preview',
-        contents: {
-            parts: [
-                originalImagePart,
-                maskImagePart,
-                textPart,
-            ],
-        },
-        config: {
-            responseModalities: [Modality.IMAGE, Modality.TEXT],
-        },
-    });
+    // First, try the specialized inpainting approach
+    try {
+        const originalImagePart = fileToGenerativePart(base64Image, mimeType);
+        const maskImagePart = {
+            inlineData: {
+                data: maskBase64,
+                mimeType: 'image/png',
+            },
+        };
+        
+        // Enhanced prompt for better inpainting results
+        const enhancedPrompt = `Please edit this image by modifying only the masked areas. ${userPrompt}. Keep the rest of the image unchanged and maintain the same style, lighting, and quality.`;
+        const textPart = { text: enhancedPrompt };
 
-    let inpaintedBase64 = '';
-    let responseText = 'Inpainting complete.';
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash-image-preview',
+            contents: {
+                parts: [
+                    originalImagePart,
+                    maskImagePart,
+                    textPart,
+                ],
+            },
+            config: {
+                responseModalities: [Modality.IMAGE, Modality.TEXT],
+            },
+        });
 
-    for (const part of response.candidates[0].content.parts) {
-        if (part.inlineData) {
-            inpaintedBase64 = part.inlineData.data;
-        } else if (part.text) {
-            responseText = part.text;
+        console.log('Response received, processing...');
+        
+        let inpaintedBase64 = '';
+        let responseText = 'Inpainting complete.';
+
+        if (response.candidates && response.candidates[0] && response.candidates[0].content && response.candidates[0].content.parts) {
+            for (const part of response.candidates[0].content.parts) {
+                if (part.inlineData) {
+                    inpaintedBase64 = part.inlineData.data;
+                    console.log('Found image in response');
+                } else if (part.text) {
+                    responseText = part.text;
+                    console.log('Response text:', part.text);
+                }
+            }
+        } else {
+            console.log('Unexpected response structure:', JSON.stringify(response, null, 2));
+        }
+
+        if (!inpaintedBase64) {
+            console.log('No image returned from inpainting, falling back to enhancement approach');
+            throw new Error('Inpainting did not return an image, trying fallback approach');
+        }
+
+        return { base64: inpaintedBase64, text: responseText, adjustments: { brightness: 100, contrast: 100, saturation: 100, hue: 0 } };
+        
+    } catch (error) {
+        console.log('Inpainting failed, attempting fallback enhancement approach:', error);
+        
+        // Fallback: Use regular enhancement with a descriptive prompt
+        const fallbackPrompt = `Edit this image with the following changes: ${userPrompt}. Focus on making targeted improvements while maintaining the overall image quality and style.`;
+        
+        try {
+            const enhancementResult = await enhanceImage(base64Image, mimeType, fallbackPrompt);
+            return {
+                ...enhancementResult,
+                text: `Applied changes: ${userPrompt} (Note: Used enhancement method as fallback for inpainting)`
+            };
+        } catch (fallbackError) {
+            console.error('Both inpainting and fallback enhancement failed:', fallbackError);
+            throw new Error(`Inpainting failed: ${error instanceof Error ? error.message : 'Unknown error'}. Fallback enhancement also failed: ${fallbackError instanceof Error ? fallbackError.message : 'Unknown error'}`);
         }
     }
-
-    if (!inpaintedBase64) {
-        throw new Error('Inpainting failed to return an image.');
-    }
-
-    // FIX: Add missing 'adjustments' property to match EnhancedImageData type
-    return { base64: inpaintedBase64, text: responseText, adjustments: { brightness: 100, contrast: 100, saturation: 100, hue: 0 } };
 };
 
 export const generateEnhancementPromptFromFeedback = async (feedback: string): Promise<string> => {
