@@ -1,7 +1,8 @@
 
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import type { ImageFile, ImageMetadata, EnhancedImageData, EditorialInfo, BatchImage, ColorAdjustments, Preset } from './types';
+import type { ImageFile, ImageMetadata, EnhancedImageData, EditorialInfo, BatchImage, ColorAdjustments, Preset, GeneratedImage, AppMode } from './types';
 import { analyzeImage, generateMetadata, enhanceImage, generateEditorialInfo, generateEnhancementPromptFromFeedback, inpaintImage } from './services/geminiService';
+import { ImageGenerationPlayground } from './components/ImageGenerationPlayground';
 import { UploadIcon, SparklesIcon, CopyIcon, CheckIcon, ResetIcon, WarningIcon, ArrowsRightLeftIcon, PhotoIcon, SunIcon, ContrastIcon, DropletIcon, PaletteIcon, MountainIcon, UserIcon, CircleHalfIcon, FilmIcon, PaintBrushIcon, EraserIcon, UndoIcon, RedoIcon } from './components/icons';
 
 // --- Helper Function ---
@@ -633,6 +634,8 @@ const InpaintingCanvas = React.forwardRef<InpaintingCanvasHandles, InpaintingCan
             // Scale factor between display canvas and original image
             const scaleX = originalImage.width / canvas.width;
             const scaleY = originalImage.height / canvas.height;
+            
+            let paintedPixels = 0;
 
             for (let y = 0; y < maskCanvas.height; y++) {
                 for (let x = 0; x < maskCanvas.width; x++) {
@@ -640,24 +643,43 @@ const InpaintingCanvas = React.forwardRef<InpaintingCanvasHandles, InpaintingCan
                     const canvasY = Math.floor(y / scaleY);
                     const canvasIndex = (canvasY * canvas.width + canvasX) * 4;
 
-                    const isPainted = drawnData[canvasIndex] !== originalImageData[canvasIndex] ||
-                                    drawnData[canvasIndex + 1] !== originalImageData[canvasIndex + 1] ||
-                                    drawnData[canvasIndex + 2] !== originalImageData[canvasIndex + 2];
+                    // Check if bounds are valid
+                    if (canvasX >= canvas.width || canvasY >= canvas.height || canvasIndex >= drawnData.length) {
+                        continue;
+                    }
+
+                    // More robust comparison with tolerance for color differences
+                    const rDiff = Math.abs(drawnData[canvasIndex] - originalImageData[canvasIndex]);
+                    const gDiff = Math.abs(drawnData[canvasIndex + 1] - originalImageData[canvasIndex + 1]);
+                    const bDiff = Math.abs(drawnData[canvasIndex + 2] - originalImageData[canvasIndex + 2]);
+                    
+                    const isPainted = rDiff > 5 || gDiff > 5 || bDiff > 5; // Tolerance of 5 for color differences
 
                     const maskIndex = (y * maskCanvas.width + x) * 4;
                     if (isPainted) {
-                        // Black for masked area
+                        // White for areas TO EDIT (this is the standard for inpainting masks)
+                        maskData[maskIndex] = 255;
+                        maskData[maskIndex + 1] = 255;
+                        maskData[maskIndex + 2] = 255;
+                        maskData[maskIndex + 3] = 255; // Opaque
+                        paintedPixels++;
+                    } else {
+                        // Black for areas to PRESERVE
                         maskData[maskIndex] = 0;
                         maskData[maskIndex + 1] = 0;
                         maskData[maskIndex + 2] = 0;
                         maskData[maskIndex + 3] = 255; // Opaque
-                    } else {
-                        // Transparent for unmasked area
-                        maskData[maskIndex + 3] = 0;
                     }
                 }
             }
 
+            console.log(`Generated mask with ${paintedPixels} white pixels out of ${maskCanvas.width * maskCanvas.height} total pixels`);
+            
+            if (paintedPixels === 0) {
+                console.warn('No painted areas detected in mask');
+                return '';
+            }
+            
             maskCtx.putImageData(maskImageData, 0, 0);
             return maskCanvas.toDataURL('image/png').split(',')[1];
         }
@@ -840,9 +862,18 @@ const runStreamingAnalysisForImage = async (
 };
 
 export default function App() {
+  // App Mode State
+  const [appMode, setAppMode] = useState<AppMode>('upload');
+  
+  // Upload Mode State
   const [batch, setBatch] = useState<BatchImage[]>([]);
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   
+  // Generation Mode State
+  const [generatedImages, setGeneratedImages] = useState<GeneratedImage[]>([]);
+  const [isGenerating, setIsGenerating] = useState(false);
+  
+  // Shared State
   const [isUploading, setIsUploading] = useState(false);
   const [isProcessingBatch, setIsProcessingBatch] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
@@ -900,6 +931,57 @@ export default function App() {
               image.id === id ? { ...image, ...updates } : image
           )
       );
+  }, []);
+
+  // Generation Mode Handlers
+  const handleImageGenerated = useCallback((image: GeneratedImage) => {
+    setGeneratedImages(prev => [image, ...prev]);
+  }, []);
+
+  const handleImageUpdate = useCallback((id: string, updates: Partial<GeneratedImage>) => {
+    setGeneratedImages(prev => 
+      prev.map(image => 
+        image.id === id ? { ...image, ...updates } : image
+      )
+    );
+  }, []);
+
+  const handleImageDelete = useCallback((id: string) => {
+    setGeneratedImages(prev => prev.filter(image => image.id !== id));
+  }, []);
+
+  const handleEditWithAI = useCallback((image: GeneratedImage) => {
+    // Convert GeneratedImage to BatchImage for editing
+    const imageFile: ImageFile = {
+      file: new File([], `generated-${image.id}.png`, { type: 'image/png' }),
+      previewUrl: `data:image/png;base64,${image.base64}`,
+      base64: image.base64,
+      mimeType: 'image/png'
+    };
+
+    const batchImage: BatchImage = {
+      id: `edit-${Date.now()}`,
+      file: imageFile,
+      status: 'complete',
+      feedback: null,
+      metadata: null,
+      editorialInfo: null,
+      history: [],
+      historyIndex: -1,
+      enhancementPrompt: '',
+      error: null
+    };
+
+    // Add to batch and switch to upload mode
+    setBatch(prev => [batchImage, ...prev]);
+    setSelectedImageId(batchImage.id);
+    setAppMode('upload');
+    
+    // Activate AI editing mode
+    setTimeout(() => {
+      setIsAIEditingMode(true);
+      setIsInpaintingMode(true);
+    }, 100);
   }, []);
 
   // Mode management functions
@@ -1108,6 +1190,41 @@ export default function App() {
     resetAllModes();
   };
 
+  const handleSaveChanges = () => {
+    if (!selectedImage) return;
+    
+    try {
+      // Determine what to save - enhanced version or original
+      const imageToSave = currentEnhancedData 
+        ? `data:${selectedImage.file.mimeType};base64,${currentEnhancedData.base64}`
+        : selectedImage.file.previewUrl;
+      
+      // Create download link
+      const link = document.createElement('a');
+      link.href = imageToSave;
+      
+      // Generate filename
+      const originalName = selectedImage.file.file.name.split('.')[0];
+      const extension = selectedImage.file.mimeType.split('/')[1];
+      const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
+      const filename = currentEnhancedData 
+        ? `${originalName}_enhanced_${timestamp}.${extension}`
+        : `${originalName}_original_${timestamp}.${extension}`;
+      
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Show success message
+      setError(`✅ Image saved as "${filename}"`);
+      setTimeout(() => setError(null), 3000);
+    } catch (err) {
+      console.error('Save failed:', err);
+      setError('Failed to save image. Please try again.');
+    }
+  };
+
   const handleInpainting = async () => {
     if (!selectedImage || !inpaintingCanvasRef.current) return;
     const maskBase64 = inpaintingCanvasRef.current.getMaskAsBase64();
@@ -1289,6 +1406,32 @@ export default function App() {
         <p className="mt-2 text-lg text-slate-400">Your AI toolkit for creating professional, sale-ready stock images.</p>
       </header>
 
+      {/* Navigation Tabs */}
+      <div className="flex justify-center mb-8">
+        <div className="bg-black/20 backdrop-blur-lg border border-slate-700/80 rounded-lg p-1 flex space-x-1">
+          <button
+            onClick={() => setAppMode('upload')}
+            className={`px-6 py-3 rounded-md font-medium transition-all ${
+              appMode === 'upload'
+                ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-lg shadow-blue-500/25'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+            }`}
+          >
+            📁 Upload & Enhance
+          </button>
+          <button
+            onClick={() => setAppMode('generate')}
+            className={`px-6 py-3 rounded-md font-medium transition-all ${
+              appMode === 'generate'
+                ? 'bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-lg shadow-violet-500/25'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+            }`}
+          >
+            🎨 AI Generator
+          </button>
+        </div>
+      </div>
+
       <main className="container mx-auto max-w-7xl">
         {error && (
           <div className="bg-red-500/15 backdrop-blur-md border border-red-500/40 text-red-100 px-4 py-3 rounded-lg relative mb-6 shadow-lg shadow-red-500/20" role="alert">
@@ -1297,7 +1440,18 @@ export default function App() {
           </div>
         )}
 
-        {batch.length === 0 ? (
+        {appMode === 'generate' ? (
+          <ImageGenerationPlayground
+            generatedImages={generatedImages}
+            onImageGenerated={handleImageGenerated}
+            onImageUpdate={handleImageUpdate}
+            onImageDelete={handleImageDelete}
+            onEditWithAI={handleEditWithAI}
+            isGenerating={isGenerating}
+            setIsGenerating={setIsGenerating}
+            setError={setError}
+          />
+        ) : batch.length === 0 ? (
           <ImageUploader onImageUpload={handleImageUpload} setIsLoading={setIsUploading} setError={setError} />
         ) : (
           <div className="flex flex-col gap-6">
@@ -1665,7 +1819,7 @@ export default function App() {
                                                     </div>
                                                 )}
 
-                                                <div className="bg-black/20 p-6 rounded-lg border border-slate-700/80 space-y-4">
+                                                <div className="bg-black/20 p-4 rounded-lg border border-slate-700/80 space-y-3">
                                                     {/* Sequential Enhancement Info */}
                                                     {!currentEnhancedData && (
                                                         <div className="bg-blue-500/10 border border-blue-500/20 rounded-md p-3">
@@ -1701,9 +1855,9 @@ export default function App() {
                                                         <div className="space-y-3">
                                                             {/* Enhancement History Status */}
                                                             {selectedImage.history.length > 0 && (
-                                                                <div className="bg-blue-500/10 border border-blue-500/20 rounded-md p-3">
-                                                                    <div className="flex items-center gap-2 text-sm text-blue-300">
-                                                                        <SparklesIcon className="w-4 h-4" />
+                                                                <div className="bg-blue-500/10 border border-blue-500/20 rounded-md p-2">
+                                                                    <div className="flex items-center gap-2 text-xs text-blue-300">
+                                                                        <SparklesIcon className="w-3 h-3" />
                                                                         <span>
                                                                             Enhancement #{selectedImage.historyIndex + 1} 
                                                                             {selectedImage.history.length > 1 && ` of ${selectedImage.history.length}`}
@@ -1713,60 +1867,88 @@ export default function App() {
                                                                 </div>
                                                             )}
                                                             
-                                                            <div className="flex items-center gap-3">
-                                                    <div className="flex items-center bg-black/20 border border-slate-700 rounded-md">
-                                                                    <button onClick={handleUndo} disabled={!canUndo || anyActionInProgress} className="p-3 text-slate-300 hover:bg-white/10 disabled:text-slate-500 disabled:cursor-not-allowed rounded-l-md transition-colors" title="Undo">
-                                                                        <UndoIcon className="w-5 h-5"/>
+                                                            {/* Primary Actions Row */}
+                                                            <div className="flex items-center gap-2">
+                                                                {/* Undo/Redo */}
+                                                                <div className="flex items-center bg-black/20 border border-slate-700 rounded-md">
+                                                                    <button onClick={handleUndo} disabled={!canUndo || anyActionInProgress} className="p-2 text-slate-300 hover:bg-white/10 disabled:text-slate-500 disabled:cursor-not-allowed rounded-l-md transition-colors" title="Undo">
+                                                                        <UndoIcon className="w-4 h-4"/>
                                                                     </button>
-                                                                    <div className="w-px h-6 bg-slate-600"></div>
-                                                                    <button onClick={handleRedo} disabled={!canRedo || anyActionInProgress} className="p-3 text-slate-300 hover:bg-white/10 disabled:text-slate-500 disabled:cursor-not-allowed rounded-r-md transition-colors" title="Redo">
-                                                                        <RedoIcon className="w-5 h-5"/>
+                                                                    <div className="w-px h-4 bg-slate-600"></div>
+                                                                    <button onClick={handleRedo} disabled={!canRedo || anyActionInProgress} className="p-2 text-slate-300 hover:bg-white/10 disabled:text-slate-500 disabled:cursor-not-allowed rounded-r-md transition-colors" title="Redo">
+                                                                        <RedoIcon className="w-4 h-4"/>
                                                                     </button>
-                                                    </div>
+                                                                </div>
+                                                                
+                                                                {/* Main Action Button */}
                                                                 <button 
                                                                     onClick={handleEnhancement} 
-                                                                    className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold px-6 py-3 rounded-md shadow-md shadow-blue-500/20 hover:shadow-lg hover:shadow-blue-500/40 hover:from-blue-700 hover:to-cyan-600 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" 
+                                                                    className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold px-4 py-2.5 rounded-md shadow-md shadow-blue-500/20 hover:shadow-lg hover:shadow-blue-500/40 hover:from-blue-700 hover:to-cyan-600 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" 
                                                                     disabled={anyActionInProgress || !selectedImage.enhancementPrompt}
                                                                     title={currentEnhancedData ? "Enhance current version further" : "Create first enhancement"}
                                                                 >
-                                                                    <SparklesIcon className="w-5 h-5"/> 
+                                                                    <SparklesIcon className="w-4 h-4"/> 
                                                                     {currentEnhancedData ? "Enhance Further" : "AI Enhance"}
-                                                    </button>
+                                                                </button>
+                                                                
+                                                                {/* Inpaint Button */}
                                                                 <button 
                                                                     onClick={handleStartInpainting} 
-                                                                    className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold px-6 py-3 rounded-md shadow-md shadow-violet-500/20 hover:shadow-lg hover:shadow-violet-500/40 hover:from-violet-700 hover:to-purple-700 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" 
+                                                                    className="flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold px-4 py-2.5 rounded-md shadow-md shadow-violet-500/20 hover:shadow-lg hover:shadow-violet-500/40 hover:from-violet-700 hover:to-purple-700 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" 
                                                                     disabled={anyActionInProgress}
                                                                 >
-                                                                    <PaintBrushIcon className="w-5 h-5"/> AI Inpaint / Edit
-                                                    </button>
-                                                </div>
+                                                                    <PaintBrushIcon className="w-4 h-4"/> Inpaint
+                                                                </button>
+                                                                
+                                                                {/* Save Button */}
+                                                                <button 
+                                                                    onClick={handleSaveChanges}
+                                                                    className="flex items-center justify-center gap-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white font-semibold px-4 py-2.5 rounded-md shadow-md shadow-green-500/20 hover:shadow-lg hover:shadow-green-500/40 hover:from-green-700 hover:to-emerald-700 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" 
+                                                                    disabled={anyActionInProgress}
+                                                                    title={currentEnhancedData ? "Save the enhanced version" : "Save the original image"}
+                                                                >
+                                                                    <CheckIcon className="w-4 h-4"/>
+                                                                </button>
+                                                            </div>
                                             </div>
 
-                                                        {/* Additional Tools */}
-                                                        <div className="pt-4 border-t border-slate-700/50 space-y-3">
-                                                            {/* Re-analyze Button for Enhanced Images */}
-                                                            {currentEnhancedData && (
-                                                                <button 
-                                                                    onClick={handleReAnalysis}
-                                                                    className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-semibold px-6 py-3 rounded-md shadow-md shadow-emerald-500/20 hover:shadow-lg hover:shadow-emerald-500/40 hover:from-emerald-700 hover:to-teal-700 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" 
-                                                                    disabled={anyActionInProgress}
-                                                                    title="Analyze the current enhanced version to see how feedback has changed"
+                                                            {/* Secondary Actions Row */}
+                                                            <div className="flex items-center gap-2">
+                                                                {/* Color Adjustment */}
+                                                                {(currentEnhancedData || selectedImage.historyIndex === -1) && (
+                                                                    <button 
+                                                                        onClick={handleStartColorAdjustment}
+                                                                        className="flex items-center gap-2 bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 font-medium px-3 py-2 rounded-md border border-amber-500/30 transition-colors disabled:opacity-50" 
+                                                                        disabled={anyActionInProgress}
+                                                                        title="Fine-tune colors and tones"
+                                                                    >
+                                                                        <PaletteIcon className="w-4 h-4"/> Colors
+                                                                    </button>
+                                                                )}
+                                                                
+                                                                {/* Re-analyze */}
+                                                                {currentEnhancedData && (
+                                                                    <button 
+                                                                        onClick={handleReAnalysis}
+                                                                        className="flex items-center gap-2 bg-teal-600/20 hover:bg-teal-600/30 text-teal-300 font-medium px-3 py-2 rounded-md border border-teal-500/30 transition-colors disabled:opacity-50" 
+                                                                        disabled={anyActionInProgress}
+                                                                        title="Get new analysis of enhanced image"
+                                                                    >
+                                                                        <SparklesIcon className="w-4 h-4"/> Re-analyze
+                                                                    </button>
+                                                                )}
+                                                                
+                                                                {/* Spacer */}
+                                                                <div className="flex-1"></div>
+                                                                
+                                                                {/* Back Button */}
+                                                                <button
+                                                                    onClick={handleBackToChoices}
+                                                                    className="flex items-center gap-2 bg-slate-600/20 hover:bg-slate-600/30 text-slate-300 font-medium px-3 py-2 rounded-md border border-slate-500/30 transition-colors"
                                                                 >
-                                                                    <SparklesIcon className="w-5 h-5"/> Re-analyze Enhanced Image
+                                                                    ← Back
                                                                 </button>
-                                                            )}
-                                                            
-                                                            {/* Color Adjustment Access Button */}
-                                                            {(currentEnhancedData || selectedImage.historyIndex === -1) && (
-                                                                <button 
-                                                                    onClick={handleStartColorAdjustment}
-                                                                    className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-amber-600 to-orange-600 text-white font-semibold px-6 py-3 rounded-md shadow-md shadow-amber-500/20 hover:shadow-lg hover:shadow-amber-500/40 hover:from-amber-700 hover:to-orange-700 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" 
-                                                                    disabled={anyActionInProgress}
-                                                                >
-                                                                    <PaletteIcon className="w-5 h-5"/> Open Color & Tone Playground
-                                                                </button>
-                                                            )}
-                                                        </div>
+                                                            </div>
                                                     </div>
                                             </div>
                                         </div>
@@ -1802,3 +1984,4 @@ export default function App() {
     </div>
   );
 }
+

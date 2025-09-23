@@ -57,3 +57,21 @@ export interface BatchImage {
     enhancementPrompt: string;
     error: string | null;
 }
+
+export interface GeneratedImage {
+    id: string;
+    prompt: string;
+    base64: string;
+    timestamp: Date;
+    status: ProcessingStatus;
+    error: string | null;
+}
+
+export interface GenerationParams {
+    prompt: string;
+    style?: string;
+    aspectRatio?: string;
+    quality?: string;
+}
+
+export type AppMode = 'upload' | 'generate';

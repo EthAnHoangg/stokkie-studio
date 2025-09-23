@@ -335,6 +335,11 @@ export const enhanceImage = async (base64Image: string, mimeType: string, userPr
 };
 
 export const inpaintImage = async (base64Image: string, mimeType: string, maskBase64: string, userPrompt: string): Promise<EnhancedImageData> => {
+    
+    // Validate that we have a proper mask
+    if (!maskBase64 || maskBase64.length < 100) {
+        throw new Error('Invalid or empty mask provided');
+    }
 
     // First, try the specialized inpainting approach
     try {
@@ -346,8 +351,17 @@ export const inpaintImage = async (base64Image: string, mimeType: string, maskBa
         },
     };
         
-        // Enhanced prompt for better inpainting results
-        const enhancedPrompt = `Please edit this image by modifying only the masked areas. ${userPrompt}. Keep the rest of the image unchanged and maintain the same style, lighting, and quality.`;
+        // Enhanced prompt for better inpainting results with strong mask emphasis
+        const enhancedPrompt = `CRITICAL: You are given an image and a mask. The mask shows white areas that should be edited and black areas that must remain completely unchanged. 
+
+INSTRUCTIONS:
+1. Only modify the WHITE areas in the mask
+2. Keep ALL BLACK areas in the mask exactly the same as the original
+3. Apply this change to the white areas: ${userPrompt}
+4. Maintain the same style, lighting, and quality
+5. The edited areas should blend seamlessly with the preserved areas
+
+IMPORTANT: Do not change anything outside the white masked areas. The black areas must be pixel-perfect identical to the original.`;
         const textPart = { text: enhancedPrompt };
 
     const response = await ai.models.generateContent({
@@ -387,20 +401,34 @@ export const inpaintImage = async (base64Image: string, mimeType: string, maskBa
     return { base64: inpaintedBase64, text: responseText, adjustments: { brightness: 100, contrast: 100, saturation: 100, hue: 0 } };
         
     } catch (error) {
-        console.log('Inpainting failed, attempting fallback:', error);
+        console.error('Inpainting failed:', error);
         
-        // Fallback: Use regular enhancement with a descriptive prompt
+        // Only use fallback for specific types of errors, not for API/processing issues
+        const errorMessage = error instanceof Error ? error.message : '';
+        
+        if (errorMessage.includes('CONTENT_BLOCKED') || errorMessage.includes('SAFETY')) {
+            // Don't use fallback for content safety issues
+            throw error;
+        }
+        
+        if (errorMessage.includes('Invalid or empty mask')) {
+            throw new Error('Please draw on the image to create a mask before applying edits.');
+        }
+        
+        console.log('Attempting fallback enhancement method');
+        
+        // Fallback: Use regular enhancement with a descriptive prompt, but warn user
         const fallbackPrompt = `Edit this image with the following changes: ${userPrompt}. Focus on making targeted improvements while maintaining the overall image quality and style.`;
         
         try {
             const enhancementResult = await enhanceImage(base64Image, mimeType, fallbackPrompt);
             return {
                 ...enhancementResult,
-                text: `Applied changes: ${userPrompt} (Note: Used enhancement method as fallback for inpainting)`
+                text: `⚠️ Note: Mask-based editing failed, so the entire image was enhanced instead. Result: ${userPrompt}`
             };
         } catch (fallbackError) {
             console.error('Inpainting and fallback failed:', fallbackError);
-            throw new Error(`Inpainting failed: ${error instanceof Error ? error.message : 'Unknown error'}. Fallback enhancement also failed: ${fallbackError instanceof Error ? fallbackError.message : 'Unknown error'}`);
+            throw new Error(`Mask-based editing failed: ${errorMessage}. Alternative enhancement also failed: ${fallbackError instanceof Error ? fallbackError.message : 'Unknown error'}`);
         }
     }
 };
@@ -421,4 +449,57 @@ export const generateEnhancementPromptFromFeedback = async (feedback: string): P
   });
 
   return response.text.trim();
+};
+
+export const generateImageFromText = async (prompt: string): Promise<string> => {
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash-image-preview',
+      contents: {
+        parts: [
+          { text: `Create a high-quality, professional stock photography image based on this description: ${prompt}. The image should be suitable for commercial use, well-composed, and visually appealing.` },
+        ],
+      },
+      config: {
+        responseModalities: [Modality.IMAGE],
+      },
+    });
+
+    // Log only critical response issues
+    logCriticalResponseInfo(response, 'Image Generation');
+    
+    // Check for prompt-level blocking first
+    if (response.promptFeedback && response.promptFeedback.blockReason) {
+      console.error('Image generation prompt blocked:', response.promptFeedback.blockReason);
+      throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+    }
+
+    // Check for safety filtering in generation
+    if (response.candidates && response.candidates.length > 0) {
+      const candidate = response.candidates[0];
+
+      if (candidate.finishReason === 'SAFETY') {
+        console.error('Image generation blocked by safety filters');
+        throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+      }
+    }
+
+    // Extract the generated image
+    for (const part of response.candidates[0].content.parts) {
+      if (part.inlineData) {
+        return part.inlineData.data;
+      }
+    }
+
+    throw new Error('Image generation failed to return an image.');
+    
+  } catch (error) {
+    console.error('Image generation failed:', error);
+    
+    if (error instanceof Error && (error.message.includes('safety') || error.message.includes('SAFETY'))) {
+      throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+    }
+    
+    throw error;
+  }
 };
