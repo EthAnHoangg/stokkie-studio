@@ -1,8 +1,8 @@
 
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import type { ImageFile, ImageMetadata, EnhancedImageData, EditorialInfo } from './types';
 import { analyzeImage, generateMetadata, enhanceImage, generateEditorialInfo, generateEnhancementPromptFromFeedback } from './services/geminiService';
-import { UploadIcon, SparklesIcon, CopyIcon, CheckIcon, ResetIcon, WarningIcon } from './components/icons';
+import { UploadIcon, SparklesIcon, CopyIcon, CheckIcon, ResetIcon, WarningIcon, ArrowsRightLeftIcon } from './components/icons';
 
 // --- Helper Function ---
 const fileToBase64 = (file: File): Promise<string> =>
@@ -79,7 +79,7 @@ interface ImageDisplayProps {
 }
 
 const ImageDisplay: React.FC<ImageDisplayProps> = ({ title, imageUrl, children }) => (
-  <div className="bg-slate-800/50 rounded-2xl p-4 flex flex-col h-full">
+  <div className="bg-slate-800 rounded-2xl p-4 flex flex-col h-full">
     <h3 className="text-lg font-semibold text-sky-400 mb-3 text-center">{title}</h3>
     <div className="flex-grow flex items-center justify-center overflow-hidden rounded-lg relative">
       <img src={imageUrl} alt={title} className="w-full h-full object-contain" />
@@ -87,6 +87,92 @@ const ImageDisplay: React.FC<ImageDisplayProps> = ({ title, imageUrl, children }
     {children}
   </div>
 );
+
+interface ImageComparisonSliderProps {
+    originalImageUrl: string;
+    enhancedImageUrl: string;
+    mimeType: string;
+}
+
+const ImageComparisonSlider: React.FC<ImageComparisonSliderProps> = ({ originalImageUrl, enhancedImageUrl, mimeType }) => {
+    const [sliderPosition, setSliderPosition] = useState(50);
+    const [isDragging, setIsDragging] = useState(false);
+    const containerRef = useRef<HTMLDivElement>(null);
+
+    const handleMove = useCallback((clientX: number) => {
+        if (!isDragging || !containerRef.current) return;
+        const rect = containerRef.current.getBoundingClientRect();
+        const x = clientX - rect.left;
+        let percentage = (x / rect.width) * 100;
+        if (percentage < 0) percentage = 0;
+        if (percentage > 100) percentage = 100;
+        setSliderPosition(percentage);
+    }, [isDragging]);
+
+    const handleMouseMove = useCallback((e: MouseEvent) => {
+        handleMove(e.clientX);
+    }, [handleMove]);
+
+    const handleTouchMove = useCallback((e: TouchEvent) => {
+        handleMove(e.touches[0].clientX);
+    }, [handleMove]);
+
+    const handleMouseUp = useCallback(() => setIsDragging(false), []);
+    const handleTouchEnd = useCallback(() => setIsDragging(false), []);
+
+    useEffect(() => {
+        if (isDragging) {
+            window.addEventListener('mousemove', handleMouseMove);
+            window.addEventListener('touchmove', handleTouchMove);
+            window.addEventListener('mouseup', handleMouseUp);
+            window.addEventListener('touchend', handleTouchEnd);
+        }
+        return () => {
+            window.removeEventListener('mousemove', handleMouseMove);
+            window.removeEventListener('touchmove', handleTouchMove);
+            window.removeEventListener('mouseup', handleMouseUp);
+            window.removeEventListener('touchend', handleTouchEnd);
+        };
+    }, [isDragging, handleMouseMove, handleTouchMove, handleMouseUp, handleTouchEnd]);
+
+    return (
+        <div className="w-full text-center">
+             <h3 className="text-lg font-semibold text-sky-400 mb-3">Before & After Comparison</h3>
+             <div
+                ref={containerRef}
+                className="relative w-full aspect-video select-none overflow-hidden rounded-lg group bg-slate-900/50"
+                onMouseDown={(e) => { e.preventDefault(); setIsDragging(true); }}
+                onTouchStart={(e) => { e.preventDefault(); setIsDragging(true); }}
+            >
+                <img
+                    src={originalImageUrl}
+                    alt="Original"
+                    className="absolute inset-0 w-full h-full object-contain"
+                    draggable="false"
+                />
+                <div
+                    className="absolute inset-0 w-full h-full overflow-hidden"
+                    style={{ clipPath: `inset(0 ${100 - sliderPosition}% 0 0)` }}
+                >
+                    <img
+                        src={`data:${mimeType};base64,${enhancedImageUrl}`}
+                        alt="Enhanced"
+                        className="absolute inset-0 w-full h-full object-contain"
+                        draggable="false"
+                    />
+                </div>
+                <div
+                    className="absolute top-0 bottom-0 w-1 bg-sky-400/80 cursor-ew-resize"
+                    style={{ left: `${sliderPosition}%`, transform: 'translateX(-50%)' }}
+                >
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-sky-400 text-slate-900 rounded-full p-2 shadow-lg transition-transform group-hover:scale-110">
+                        <ArrowsRightLeftIcon className="w-6 h-6" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
 
 interface MetadataDisplayProps {
   metadata: ImageMetadata | null;
@@ -112,7 +198,7 @@ const MetadataDisplay: React.FC<MetadataDisplayProps> = ({ metadata }) => {
   return (
     <div className="space-y-4">
         <div className="flex justify-between items-center">
-             <h4 className="text-md font-semibold text-slate-200">Generated Metadata</h4>
+             <h3 className="text-lg font-semibold text-slate-100">Generated Metadata</h3>
              <button onClick={copyAll} className="flex items-center text-sm bg-slate-700 px-3 py-1 rounded-md hover:bg-slate-600 transition-colors">
                 {copied === 'all' ? <CheckIcon className="w-4 h-4 mr-1 text-green-400"/> : <CopyIcon className="w-4 h-4 mr-1"/>}
                 Copy All
@@ -143,23 +229,41 @@ interface FeedbackDisplayProps {
 }
 
 const FeedbackDisplay: React.FC<FeedbackDisplayProps> = ({ feedback }) => {
-  const formattedFeedback = useMemo(() => {
-    if (!feedback) return null;
-    return feedback
-      .replace(/### (.*?)\n/g, '<h3 class="text-md font-semibold text-slate-200 mt-4 mb-2">$1</h3>')
-      .replace(/\*\*Strengths\*\*/g, '<strong class="text-green-400">Strengths</strong>')
-      .replace(/\*\*Weaknesses\*\*/g, '<strong class="text-amber-400">Weaknesses</strong>')
-      .replace(/\*\*Suggestions for Improvement\*\*/g, '<strong class="text-sky-400">Suggestions for Improvement</strong>')
-      .replace(/\* (.*?)\n/g, '<li class="ml-5 text-slate-300">$1</li>')
-      .replace(/<\/li>\s*<li/g, '</li><li');
-  }, [feedback]);
+    const formattedFeedback = useMemo(() => {
+        if (!feedback) return null;
+
+        // This chain of replacements correctly formats headings, bold text, and lists.
+        // The order is important to handle markdown within list items.
+        return feedback
+            // Process headings (e.g., ### Title)
+            .replace(/^### (.*)$/gm, '<h3 class="text-lg font-semibold text-slate-100 mt-4 mb-2">$1</h3>')
+            
+            // Process bolded keywords with specific colors
+            .replace(/\*\*Strengths\*\*/g, '<strong class="text-green-400">Strengths</strong>')
+            .replace(/\*\*Weaknesses\*\*/g, '<strong class="text-amber-400">Weaknesses</strong>')
+            .replace(/\*\*Suggestions for Improvement\*\*/g, '<strong class="text-sky-400">Suggestions for Improvement</strong>')
+            
+            // Process generic bold text (e.g., **Title:**) - THIS IS THE MAIN FIX
+            .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-slate-200">$1</strong>')
+
+            // Process list items. Find blocks of lines starting with '*'
+            // and wrap them in a <ul> for proper semantic HTML and styling.
+            .replace(/(?:^\* .*(?:\n|$))+/gm, (match) => {
+                const items = match.trim().split('\n').map(item =>
+                    // remove '* ' from the start and wrap in <li>
+                    `<li class="text-slate-300 leading-relaxed">${item.substring(2)}</li>`
+                ).join('');
+                return `<ul class="list-disc list-inside space-y-2 pl-2">${items}</ul>`;
+            });
+    }, [feedback]);
+
 
   if (!feedback) return null;
 
   return (
     <div>
-        <h4 className="text-md font-semibold text-slate-200 mb-2">AI Analysis & Feedback</h4>
-        <div className="prose prose-sm prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: formattedFeedback || '' }} />
+        <h3 className="text-lg font-semibold text-slate-100 mb-4">AI Analysis & Feedback</h3>
+        <div className="prose prose-sm prose-invert max-w-none text-slate-300" dangerouslySetInnerHTML={{ __html: formattedFeedback || '' }} />
     </div>
   );
 };
@@ -172,7 +276,7 @@ const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info }) => 
 
     return (
         <div className="space-y-4">
-            <h4 className="text-md font-semibold text-slate-200">Editorial Information</h4>
+            <h3 className="text-lg font-semibold text-slate-100">Editorial Information</h3>
             <div>
                 <label className="block text-sm font-medium text-sky-400 mb-2">Suggested Categories</label>
                 <div className="flex flex-wrap gap-2">
@@ -268,7 +372,6 @@ export default function App() {
 
       setIsEnhancing(true);
       setError(null);
-      setEnhancedImage(null);
       
       try {
         setLoadingMessage('Applying AI image enhancements...');
@@ -316,53 +419,58 @@ export default function App() {
           <ImageUploader onImageUpload={handleImageUpload} setIsLoading={setIsUploading} setError={setError} />
         ) : (
           <div className="flex flex-col gap-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-                <ImageDisplay title="Original Image" imageUrl={imageFile.previewUrl}>
-                    <div className="mt-4">
-                        <label htmlFor="enhancement-prompt" className="block text-sm font-medium text-sky-400 mb-2">AI Editing Instructions</label>
-                        <div className="flex gap-2">
-                             <input 
-                                id="enhancement-prompt"
-                                type="text"
-                                value={enhancementPrompt}
-                                onChange={(e) => setEnhancementPrompt(e.target.value)}
-                                placeholder="e.g., 'Make the sky more dramatic'"
-                                className="flex-grow bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none"
-                                disabled={isEnhancing}
-                            />
-                            <button
-                                onClick={handleEnhancement}
-                                className="flex items-center gap-2 bg-sky-600 text-white font-semibold px-4 py-2 rounded-md hover:bg-sky-500 transition-colors disabled:bg-slate-600 disabled:cursor-not-allowed"
-                                disabled={isEnhancing}
-                            >
-                                <SparklesIcon className="w-5 h-5"/> Enhance
-                            </button>
-                        </div>
-                    </div>
-                </ImageDisplay>
-                <div className="bg-slate-800/50 rounded-2xl p-4 flex flex-col h-full">
+            <div className="bg-slate-800/50 rounded-2xl p-6 flex flex-col items-center gap-6">
+                 <div className="w-full">
                     {enhancedImage ? (
-                        <ImageDisplay title="AI Enhanced Image" imageUrl={`data:${imageFile.mimeType};base64,${enhancedImage.base64}`} />
+                        <ImageComparisonSlider 
+                            originalImageUrl={imageFile.previewUrl}
+                            enhancedImageUrl={enhancedImage.base64}
+                            mimeType={imageFile.mimeType}
+                        />
                     ) : (
-                         <div className="flex flex-col items-center justify-center h-full text-center border-2 border-dashed border-slate-700 rounded-xl p-6">
-                            <SparklesIcon className="w-12 h-12 text-slate-500 mb-3" />
-                            <p className="text-slate-400">Your AI-enhanced image will appear here after you provide instructions and click 'Enhance'.</p>
+                        <div className="bg-slate-800 rounded-2xl p-4 flex flex-col h-full">
+                            <h3 className="text-lg font-semibold text-sky-400 mb-3 text-center">Original Image</h3>
+                            <div className="flex-grow flex items-center justify-center overflow-hidden rounded-lg relative">
+                                <img src={imageFile.previewUrl} alt="Original Image" className="w-full h-full object-contain" />
+                            </div>
                          </div>
                     )}
+                </div>
+                
+                <div className="w-full max-w-3xl">
+                    <label htmlFor="enhancement-prompt" className="block text-sm font-medium text-sky-400 mb-2">AI Editing Instructions</label>
+                    <div className="flex gap-2">
+                        <input 
+                            id="enhancement-prompt"
+                            type="text"
+                            value={enhancementPrompt}
+                            onChange={(e) => setEnhancementPrompt(e.target.value)}
+                            placeholder="e.g., 'Make the sky more dramatic'"
+                            className="flex-grow bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none"
+                            disabled={isEnhancing}
+                        />
+                        <button
+                            onClick={handleEnhancement}
+                            className="flex items-center gap-2 bg-sky-600 text-white font-semibold px-4 py-2 rounded-md hover:bg-sky-500 transition-colors disabled:bg-slate-600 disabled:cursor-not-allowed"
+                            disabled={isEnhancing || !enhancementPrompt}
+                        >
+                            <SparklesIcon className="w-5 h-5"/> Enhance
+                        </button>
+                    </div>
                 </div>
             </div>
             
             <div className="flex justify-center items-center gap-4 my-2">
                 <button 
                     onClick={handleAnalysis}
-                    className="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-500 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:scale-105 transform transition-all duration-300"
+                    className="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-500 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:scale-105 transform transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100"
                     disabled={isLoading}
                 >
                     Analyze & Generate Data
                 </button>
                 <button 
                     onClick={reset}
-                    className="flex items-center gap-2 bg-slate-700 text-slate-300 font-bold py-3 px-8 rounded-full hover:bg-slate-600 transition-colors duration-300"
+                    className="flex items-center gap-2 bg-slate-700 text-slate-300 font-bold py-3 px-8 rounded-full hover:bg-slate-600 transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
                     disabled={isLoading}
                 >
                     <ResetIcon className="w-5 h-5"/>
