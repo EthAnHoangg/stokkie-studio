@@ -1400,10 +1400,10 @@ export default function App() {
     <div className="min-h-screen text-slate-200 font-sans p-4 sm:p-6 lg:p-8 relative z-10">
       {isGlobalLoading && <LoadingOverlay message={globalLoadingMessage} />}
       <header className="text-center mb-8">
-        <h1 className="text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300" style={{ textShadow: '0 0 25px rgba(59, 130, 246, 0.5)'}}>
+        <h1 className="text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-cyan-300" style={{ textShadow: '0 0 25px rgba(20, 184, 166, 0.5)'}}>
           VisionCraft AI
         </h1>
-        <p className="mt-2 text-lg text-slate-400">Your AI toolkit for creating professional, sale-ready stock images.</p>
+        <p className="mt-2 text-lg text-slate-400">Craft Your Visual Success with AI - The complete platform for stock photography contributors.</p>
       </header>
 
       {/* Navigation Tabs */}
@@ -1957,7 +1957,7 @@ export default function App() {
         )}
       </main>
       <footer className="text-center mt-12 text-slate-500 text-sm">
-        <p>Powered by Google Gemini. Built for superior image quality and workflow efficiency.</p>
+        <p>VisionCraft AI. Craft your vision into profitable reality.</p>
       </footer>
     </div>
   );
