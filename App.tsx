@@ -1883,7 +1883,7 @@ export default function App() {
                                                                 {/* Main Action Button */}
                                                                 <button 
                                                                     onClick={handleEnhancement} 
-                                                                    className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold px-4 py-2.5 rounded-md shadow-md shadow-blue-500/20 hover:shadow-lg hover:shadow-blue-500/40 hover:from-blue-700 hover:to-cyan-600 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" 
+                                                                    className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold px-4 py-2.5 rounded-md shadow-md shadow-blue-500/20 hover:shadow-lg hover:shadow-blue-500/40 hover:from-blue-700 hover:to-cyan-600 transition-all disabled:from-slate-700 disabled:to-slate-800 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed disabled:opacity-60" 
                                                                     disabled={anyActionInProgress || !selectedImage.enhancementPrompt}
                                                                     title={currentEnhancedData ? "Enhance current version further" : "Create first enhancement"}
                                                                 >
@@ -1894,7 +1894,7 @@ export default function App() {
                                                                 {/* Inpaint Button */}
                                                                 <button 
                                                                     onClick={handleStartInpainting} 
-                                                                    className="flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold px-4 py-2.5 rounded-md shadow-md shadow-violet-500/20 hover:shadow-lg hover:shadow-violet-500/40 hover:from-violet-700 hover:to-purple-700 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed" 
+                                                                    className="flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold px-4 py-2.5 rounded-md shadow-md shadow-violet-500/20 hover:shadow-lg hover:shadow-violet-500/40 hover:from-violet-700 hover:to-purple-700 transition-all disabled:from-slate-700 disabled:to-slate-800 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed disabled:opacity-60" 
                                                                     disabled={anyActionInProgress}
                                                                 >
                                                                     <PaintBrushIcon className="w-4 h-4"/> Inpaint
