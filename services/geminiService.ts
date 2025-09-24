@@ -1,6 +1,6 @@
 
 import { GoogleGenAI, Type, Modality } from "@google/genai";
-import type { ImageMetadata, EnhancedImageData, EditorialInfo, ColorAdjustments } from '../types';
+import type { ImageMetadata, EnhancedImageData, EditorialInfo, ColorAdjustments, ChatMessage } from '../types';
 
 const API_KEY = process.env.API_KEY;
 
@@ -433,12 +433,65 @@ IMPORTANT: Do not change anything outside the white masked areas. The black area
     }
 };
 
-export const generateEnhancementPromptFromFeedback = async (feedback: string): Promise<string> => {
-  const prompt = `Based on the following image analysis feedback, create a concise, actionable instruction for an AI image editor. The instruction should be a single command summarizing the "Suggestions for Improvement". Do not add any conversational text or introductions.
+// Extract "Suggestions for Improvement" section from analysis feedback using rule-based parsing
+export const extractSuggestionsFromFeedback = (feedback: string): string => {
+  if (!feedback) return '';
+  
+  // Try to find "Suggestions for Improvement" section
+  const suggestionsPatterns = [
+    /## Suggestions for Improvement\s*\n([\s\S]*?)(?=\n##|$)/i,
+    /### Suggestions for Improvement\s*\n([\s\S]*?)(?=\n###|$)/i,
+    /\*\*Suggestions for Improvement\*\*\s*\n([\s\S]*?)(?=\n\*\*|$)/i,
+    /Suggestions for Improvement:?\s*\n([\s\S]*?)(?=\n[A-Z][^:]*:|$)/i,
+    /suggestions?\s*for\s*improvement:?\s*\n([\s\S]*?)(?=\n[A-Z][^:]*:|$)/i
+  ];
+  
+  for (const pattern of suggestionsPatterns) {
+    const match = feedback.match(pattern);
+    if (match && match[1]) {
+      return match[1].trim();
+    }
+  }
+  
+  // Fallback: Look for improvement-related content in bullet points or numbered lists
+  const improvementKeywords = ['improve', 'enhance', 'better', 'adjust', 'increase', 'decrease', 'add', 'remove', 'consider', 'try'];
+  const lines = feedback.split('\n');
+  const suggestionLines: string[] = [];
+  
+  for (const line of lines) {
+    const cleanLine = line.trim().toLowerCase();
+    if ((cleanLine.startsWith('- ') || cleanLine.startsWith('* ') || /^\d+\./.test(cleanLine)) &&
+        improvementKeywords.some(keyword => cleanLine.includes(keyword))) {
+      suggestionLines.push(line.trim());
+    }
+  }
+  
+  if (suggestionLines.length > 0) {
+    return suggestionLines.join('\n');
+  }
+  
+  // Last fallback: return last paragraph if it contains improvement keywords
+  const paragraphs = feedback.split('\n\n').filter(p => p.trim());
+  const lastParagraph = paragraphs[paragraphs.length - 1];
+  if (lastParagraph && improvementKeywords.some(keyword => lastParagraph.toLowerCase().includes(keyword))) {
+    return lastParagraph.trim();
+  }
+  
+  // If no suggestions found, return empty string to use fallback prompt
+  return '';
+};
 
-  Feedback:
+export const generateEnhancementPromptFromFeedback = async (suggestionsOnly: string): Promise<string> => {
+  if (!suggestionsOnly.trim()) {
+    // Fallback for when no suggestions are extracted
+    return 'Enhance this image for professional stock photography use with improved lighting, color balance, and visual appeal.';
+  }
+  
+  const prompt = `Based on the following specific improvement suggestions, create a single, concise, actionable instruction for an AI image editor. Combine all suggestions into one clear command. Do not add conversational text or introductions.
+
+  Improvement Suggestions:
   ---
-  ${feedback}
+  ${suggestionsOnly}
   ---
 
   AI Editor Instruction:`;
@@ -501,5 +554,121 @@ export const generateImageFromText = async (prompt: string): Promise<string> => 
     }
     
     throw error;
+  }
+};
+
+// Q&A Chat Functions
+export const answerQuestion = async (
+  question: string, 
+  chatHistory: ChatMessage[] = [],
+  imageContext?: { base64: string; mimeType: string; fileName: string }
+): Promise<string> => {
+  try {
+    // Build conversation context from chat history
+    let conversationContext = '';
+    if (chatHistory.length > 0) {
+      conversationContext = chatHistory
+        .slice(-10) // Keep last 10 messages for context
+        .map(msg => `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}`)
+        .join('\n');
+    }
+
+    // Create the system prompt based on context
+    const systemPrompt = `You are VisionCraft AI Assistant, an expert consultant for stock photography contributors. You specialize in helping photographers and content creators succeed on platforms like Adobe Stock, Shutterstock, Getty Images, and Unsplash.
+
+Your expertise includes:
+- Image composition, lighting, and technical quality assessment
+- SEO optimization for stock photography (titles, descriptions, keywords)
+- Legal requirements (model releases, property releases, licensing)
+- Market trends and commercial viability
+- Technical photography guidance (camera settings, editing techniques)
+- Platform-specific submission guidelines and best practices
+- Monetization strategies for stock photography
+- AI-assisted content creation and enhancement
+
+${conversationContext ? `\nConversation Context:\n${conversationContext}\n` : ''}
+
+IMPORTANT RESPONSE GUIDELINES:
+1. **Be Direct and Concise**: Answer the user's specific question directly without unnecessary elaboration
+2. **Match the Request**: If they ask for a simple caption, give 2-3 caption options, not a full analysis
+3. **Only Provide Extended Advice When Asked**: Don't give unsolicited SEO tips, keyword lists, or submission guidelines unless specifically requested
+4. **Ask Before Expanding**: If you think additional advice would be helpful, ask "Would you like me to provide more detailed SEO and submission advice for this image?"
+5. **Keep It Natural**: Respond conversationally, not like a manual or tutorial
+
+Examples:
+- Question: "Give me a caption for this image" → Answer: 2-3 caption options, then stop
+- Question: "How should I optimize this for stock sites?" → Answer: Full SEO and optimization advice
+- Question: "What's wrong with my composition?" → Answer: Specific composition feedback
+
+Please provide helpful, accurate responses that match the user's request level.`;
+
+    const parts: any[] = [{ text: systemPrompt }];
+
+    // Add image context if provided
+    if (imageContext) {
+      parts.unshift(fileToGenerativePart(imageContext.base64, imageContext.mimeType));
+      parts.push({ 
+        text: `User has shared an image (${imageContext.fileName}) and asks: ${question}` 
+      });
+    } else {
+      parts.push({ text: `User question: ${question}` });
+    }
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: { parts },
+    });
+
+    // Log only critical response issues
+    logCriticalResponseInfo(response, 'Q&A Response');
+    
+    // Check for prompt-level blocking
+    if (response.promptFeedback?.blockReason) {
+      console.error('Q&A prompt blocked:', response.promptFeedback.blockReason);
+      throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+    }
+
+    // Check for safety filtering
+    if (response.candidates && response.candidates.length > 0) {
+      const candidate = response.candidates[0];
+      
+      if (candidate.finishReason === 'SAFETY') {
+        console.warn('Q&A response blocked by safety filters');
+        throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+      }
+    }
+    
+    return response.text;
+    
+  } catch (error) {
+    console.error('Q&A response failed:', error);
+    
+    if (error instanceof Error && (error.message.includes('safety') || error.message.includes('SAFETY'))) {
+      throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+    }
+    
+    throw error;
+  }
+};
+
+export const generateSessionTitle = async (firstQuestion: string): Promise<string> => {
+  try {
+    const prompt = `Based on this first question from a stock photography contributor, generate a short, descriptive title (max 6 words) for their chat session. Focus on the main topic or need.
+
+Question: "${firstQuestion}"
+
+Generate only the title, no additional text.`;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: prompt,
+    });
+
+    return response.text.trim().replace(/['"]/g, '');
+    
+  } catch (error) {
+    console.error('Session title generation failed:', error);
+    // Fallback to a generic title
+    return 'Stock Photography Help';
   }
 };

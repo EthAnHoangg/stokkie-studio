@@ -1,9 +1,10 @@
 
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import type { ImageFile, ImageMetadata, EnhancedImageData, EditorialInfo, BatchImage, ColorAdjustments, Preset, GeneratedImage, AppMode } from './types';
-import { analyzeImage, generateMetadata, enhanceImage, generateEditorialInfo, generateEnhancementPromptFromFeedback, inpaintImage } from './services/geminiService';
+import { analyzeImage, generateMetadata, enhanceImage, generateEditorialInfo, generateEnhancementPromptFromFeedback, extractSuggestionsFromFeedback, inpaintImage } from './services/geminiService';
 import { ImageGenerationPlayground } from './components/ImageGenerationPlayground';
-import { UploadIcon, SparklesIcon, CopyIcon, CheckIcon, ResetIcon, WarningIcon, ArrowsRightLeftIcon, PhotoIcon, SunIcon, ContrastIcon, DropletIcon, PaletteIcon, MountainIcon, UserIcon, CircleHalfIcon, FilmIcon, PaintBrushIcon, EraserIcon, UndoIcon, RedoIcon } from './components/icons';
+import { QASupport } from './components/QASupport';
+import { UploadIcon, SparklesIcon, CopyIcon, CheckIcon, ResetIcon, WarningIcon, ArrowsRightLeftIcon, PhotoIcon, SunIcon, ContrastIcon, DropletIcon, PaletteIcon, MountainIcon, UserIcon, CircleHalfIcon, FilmIcon, PaintBrushIcon, EraserIcon, UndoIcon, RedoIcon, QuestionMarkCircleIcon } from './components/icons';
 
 // --- Helper Function ---
 const fileToBase64 = (file: File): Promise<string> =>
@@ -829,7 +830,11 @@ const runStreamingAnalysisForImage = async (
     // Wait for analysis to complete, then generate enhancement prompt
     const enhancementPromptPromise = analysisPromise.then(analysisResult => {
         if (analysisResult && !contentBlockingDetected) {
-            return generateEnhancementPromptFromFeedback(analysisResult)
+            // Step 1: Extract only the "Suggestions for Improvement" section using rule-based parsing
+            const suggestionsOnly = extractSuggestionsFromFeedback(analysisResult);
+            
+            // Step 2: Generate enhancement prompt from extracted suggestions (much fewer tokens)
+            return generateEnhancementPromptFromFeedback(suggestionsOnly)
                 .then(prompt => {
                     updateCallback({ enhancementPrompt: prompt });
                     enhancementPromptCompleted = true;
@@ -1417,7 +1422,7 @@ export default function App() {
                 : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
             }`}
           >
-            📁 Upload & Enhance
+            📁 Deep Analyse & Enhance
           </button>
           <button
             onClick={() => setAppMode('generate')}
@@ -1428,6 +1433,17 @@ export default function App() {
             }`}
           >
             🎨 AI Generator
+          </button>
+          <button
+            onClick={() => setAppMode('qa')}
+            className={`px-6 py-3 rounded-md font-medium transition-all flex items-center gap-2 ${
+              appMode === 'qa'
+                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-500/25'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+            }`}
+          >
+            <QuestionMarkCircleIcon className="w-5 h-5" />
+            AI Support
           </button>
         </div>
       </div>
@@ -1450,6 +1466,10 @@ export default function App() {
             isGenerating={isGenerating}
             setIsGenerating={setIsGenerating}
             setError={setError}
+          />
+        ) : appMode === 'qa' ? (
+          <QASupport
+            onError={setError}
           />
         ) : batch.length === 0 ? (
           <ImageUploader onImageUpload={handleImageUpload} setIsLoading={setIsUploading} setError={setError} />
