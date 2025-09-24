@@ -1585,22 +1585,13 @@ export default function App() {
                         <div className="w-full flex flex-col items-center gap-6">
                             {isInpaintingMode ? (
                                 <InpaintingCanvas ref={inpaintingCanvasRef} imageUrl={currentImageSourceForEditing} brushSize={brushSize} />
-                            ) : isColorAdjustmentMode && currentEnhancedData ? (
+                            ) : currentEnhancedData ? (
                                 <ImageComparisonSlider 
                                     originalImageUrl={sliderOriginalUrl}
                                     enhancedImageUrl={currentEnhancedData.base64}
                                     mimeType={selectedImage.file.mimeType}
                                     adjustments={currentEnhancedData.adjustments}
                                 />
-                            ) : currentEnhancedData && !isColorAdjustmentMode ? (
-                                <div className="w-full text-center">
-                                    <h3 className="text-lg font-semibold text-blue-300 mb-3" style={{ textShadow: '0 0 10px rgba(59, 130, 246, 0.4)'}}>Enhanced Image</h3>
-                                    <div className="w-full aspect-video bg-black/30 rounded-lg flex items-center justify-center overflow-hidden border border-slate-700/80">
-                                        <img src={`data:${selectedImage.file.mimeType};base64,${currentEnhancedData.base64}`} alt="Enhanced Image" className="max-w-full max-h-full object-contain" style={{
-                                            filter: `brightness(${currentEnhancedData.adjustments.brightness}%) contrast(${currentEnhancedData.adjustments.contrast}%) saturate(${currentEnhancedData.adjustments.saturation}%) hue-rotate(${currentEnhancedData.adjustments.hue}deg)`
-                                        }} />
-                                    </div>
-                                </div>
                             ) : (
                                 <div className="w-full text-center">
                                     <h3 className="text-lg font-semibold text-blue-300 mb-3" style={{ textShadow: '0 0 10px rgba(59, 130, 246, 0.4)'}}>Original Image</h3>
