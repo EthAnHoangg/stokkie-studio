@@ -1621,17 +1621,19 @@ export default function App() {
                                             <p className="text-slate-400">Choose your workflow to get started</p>
                                         </div>
                                         
-                                        <div className="grid md:grid-cols-2 gap-6">
+                                        <div className="grid md:grid-cols-2 gap-6 items-stretch">
                                             {/* Analysis Option */}
-                                            <div className="bg-gradient-to-br from-blue-500/15 to-cyan-500/15 backdrop-blur-sm border border-blue-500/30 rounded-lg p-6 hover:border-blue-400/50 hover:shadow-lg hover:shadow-blue-500/20 transition-all group">
-                                                <div className="text-center space-y-4">
-                                                    <div className="w-16 h-16 bg-blue-500/20 rounded-full flex items-center justify-center mx-auto group-hover:bg-blue-500/30 transition-colors">
-                                                        <SparklesIcon className="w-8 h-8 text-blue-400" />
+                                            <div className="bg-gradient-to-br from-blue-500/15 to-cyan-500/15 backdrop-blur-sm border border-blue-500/30 rounded-lg p-6 hover:border-blue-400/50 hover:shadow-lg hover:shadow-blue-500/20 transition-all group h-full">
+                                                <div className="text-center space-y-4 h-full flex flex-col justify-between">
+                                                    <div className="space-y-4">
+                                                        <div className="w-16 h-16 bg-blue-500/20 rounded-full flex items-center justify-center mx-auto group-hover:bg-blue-500/30 transition-colors">
+                                                            <SparklesIcon className="w-8 h-8 text-blue-400" />
+                                                        </div>
+                                                        <h4 className="text-xl font-semibold text-blue-300">📊 Analyze Image</h4>
+                                                        <p className="text-slate-400 text-sm leading-relaxed">
+                                                            Get professional feedback, SEO metadata, and editorial insights. Perfect for understanding your image's commercial potential.
+                                                        </p>
                                                     </div>
-                                                    <h4 className="text-xl font-semibold text-blue-300">📊 Analyze Image</h4>
-                                                    <p className="text-slate-400 text-sm leading-relaxed">
-                                                        Get professional feedback, SEO metadata, and editorial insights. Perfect for understanding your image's commercial potential.
-                                                    </p>
                                                     <button
                                                         onClick={handleStartAnalysis}
                                                         disabled={anyActionInProgress}
@@ -1643,15 +1645,17 @@ export default function App() {
                                             </div>
                                             
                                             {/* AI Editing Option */}
-                                            <div className="bg-gradient-to-br from-violet-500/15 to-purple-500/15 backdrop-blur-sm border border-violet-500/30 rounded-lg p-6 hover:border-violet-400/50 hover:shadow-lg hover:shadow-violet-500/20 transition-all group">
-                                                <div className="text-center space-y-4">
-                                                    <div className="w-16 h-16 bg-purple-500/20 rounded-full flex items-center justify-center mx-auto group-hover:bg-purple-500/30 transition-colors">
-                                                        <PaintBrushIcon className="w-8 h-8 text-purple-400" />
+                                            <div className="bg-gradient-to-br from-violet-500/15 to-purple-500/15 backdrop-blur-sm border border-violet-500/30 rounded-lg p-6 hover:border-violet-400/50 hover:shadow-lg hover:shadow-violet-500/20 transition-all group h-full">
+                                                <div className="text-center space-y-4 h-full flex flex-col justify-between">
+                                                    <div className="space-y-4">
+                                                        <div className="w-16 h-16 bg-purple-500/20 rounded-full flex items-center justify-center mx-auto group-hover:bg-purple-500/30 transition-colors">
+                                                            <PaintBrushIcon className="w-8 h-8 text-purple-400" />
+                                                        </div>
+                                                        <h4 className="text-xl font-semibold text-purple-300">🎨 Edit with AI</h4>
+                                                        <p className="text-slate-400 text-sm leading-relaxed">
+                                                            Enhance, inpaint, or adjust colors using AI. Transform your image to maximize its commercial appeal.
+                                                        </p>
                                                     </div>
-                                                    <h4 className="text-xl font-semibold text-purple-300">🎨 Edit with AI</h4>
-                                                    <p className="text-slate-400 text-sm leading-relaxed">
-                                                        Enhance, inpaint, or adjust colors using AI. Transform your image to maximize its commercial appeal.
-                                                    </p>
                                                     <button
                                                         onClick={handleStartAIEditing}
                                                         disabled={anyActionInProgress}
