@@ -74,18 +74,18 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, setIsLoadi
     return { validFiles, errors };
   };
 
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files: File[] = event.target.files ? Array.from(event.target.files) : [];
+  const handleFiles = useCallback((files: File[]) => {
     if (files.length > 0) {
       const { validFiles, errors } = validateImageFiles(files);
-      
+
       if (errors.length > 0) {
         setError(`Upload Issues:\n${errors.join('\n')}`);
-        return;
       }
-      
+
       if (validFiles.length === 0) {
-        setError('No valid image files selected. Please use JPEG, PNG, GIF, or WebP formats.');
+        if (errors.length === 0) {
+          setError('No valid image files selected. Please use JPEG, PNG, GIF, or WebP formats.');
+        }
         return;
       }
 
@@ -100,14 +100,50 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, setIsLoadi
         setIsLoading(false);
       }
     }
+  }, [onImageUpload, setIsLoading, setError]);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files: File[] = event.target.files ? Array.from(event.target.files) : [];
+    handleFiles(files);
   };
+
+  useEffect(() => {
+    const handlePaste = (event: ClipboardEvent) => {
+      const items = event.clipboardData?.items;
+      if (!items) return;
+
+      const files: File[] = [];
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].kind === 'file' && items[i].type.startsWith('image/')) {
+          const file = items[i].getAsFile();
+          if (file) {
+            // Give the pasted file a more descriptive name
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+            const fileExtension = file.type.split('/')[1] || 'png';
+            const renamedFile = new File([file], `pasted-image-${timestamp}.${fileExtension}`, { type: file.type });
+            files.push(renamedFile);
+          }
+        }
+      }
+
+      if (files.length > 0) {
+        event.preventDefault();
+        handleFiles(files);
+      }
+    };
+
+    document.addEventListener('paste', handlePaste);
+    return () => {
+      document.removeEventListener('paste', handlePaste);
+    };
+  }, [handleFiles]);
 
   return (
     <div className="w-full max-w-2xl mx-auto">
       <div className="flex flex-col items-center justify-center bg-black/25 backdrop-blur-lg border border-slate-600/60 rounded-2xl p-12 text-center transition-all duration-300 hover:border-slate-500/80 hover:bg-black/35 hover:shadow-xl hover:shadow-blue-500/10">
         <UploadIcon className="w-16 h-16 text-blue-400 mb-4 drop-shadow-lg" />
         <h2 className="text-2xl font-bold text-slate-100 mb-2">Upload Your Images</h2>
-        <p className="text-slate-400 mb-2">Drag & drop or click to select multiple files</p>
+        <p className="text-slate-400 mb-2">Paste an image, drag & drop, or click to select files</p>
         <p className="text-slate-400 text-sm mb-6">Supported formats: JPEG, PNG, GIF, WebP • Max size: 20MB per file</p>
         <label htmlFor="file-upload" className="cursor-pointer bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold px-6 py-3 rounded-lg shadow-lg shadow-blue-500/25 hover:from-blue-700 hover:to-cyan-600 hover:shadow-blue-500/40 transition-all duration-300 transform hover:scale-105">
           Select Images
@@ -1401,80 +1437,14 @@ export default function App() {
     }
   }, [selectedImageId]);
 
-  return (
-    <div className="min-h-screen text-slate-200 font-sans p-4 sm:p-6 lg:p-8 relative z-10">
-      {isGlobalLoading && <LoadingOverlay message={globalLoadingMessage} />}
-      <header className="text-center mb-8">
-        <h1 className="text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-cyan-300" style={{ textShadow: '0 0 25px rgba(20, 184, 166, 0.5)'}}>
-          VisionCraft AI
-        </h1>
-        <p className="mt-2 text-lg text-slate-400">Craft Your Visual Success with AI - The complete platform for stock photography contributors.</p>
-      </header>
-
-      {/* Navigation Tabs */}
-      <div className="flex justify-center mb-8">
-        <div className="bg-black/20 backdrop-blur-lg border border-slate-700/80 rounded-lg p-1 flex space-x-1">
-          <button
-            onClick={() => setAppMode('upload')}
-            className={`px-6 py-3 rounded-md font-medium transition-all ${
-              appMode === 'upload'
-                ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-lg shadow-blue-500/25'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-            }`}
-          >
-            📁 Deep Analyse & Enhance
-          </button>
-          <button
-            onClick={() => setAppMode('generate')}
-            className={`px-6 py-3 rounded-md font-medium transition-all ${
-              appMode === 'generate'
-                ? 'bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-lg shadow-violet-500/25'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-            }`}
-          >
-            🎨 AI Generator
-          </button>
-          <button
-            onClick={() => setAppMode('qa')}
-            className={`px-6 py-3 rounded-md font-medium transition-all flex items-center gap-2 ${
-              appMode === 'qa'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-500/25'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-            }`}
-          >
-            <QuestionMarkCircleIcon className="w-5 h-5" />
-            AI Support
-          </button>
-        </div>
-      </div>
-
-      <main className="container mx-auto max-w-7xl">
-        {error && (
-          <div className="bg-red-500/15 backdrop-blur-md border border-red-500/40 text-red-100 px-4 py-3 rounded-lg relative mb-6 shadow-lg shadow-red-500/20" role="alert">
-            <strong className="font-bold">Error: </strong>
-            <span className="block sm:inline">{error}</span>
-          </div>
-        )}
-
-        {appMode === 'generate' ? (
-          <ImageGenerationPlayground
-            generatedImages={generatedImages}
-            onImageGenerated={handleImageGenerated}
-            onImageUpdate={handleImageUpdate}
-            onImageDelete={handleImageDelete}
-            onEditWithAI={handleEditWithAI}
-            isGenerating={isGenerating}
-            setIsGenerating={setIsGenerating}
-            setError={setError}
-          />
-        ) : appMode === 'qa' ? (
-          <QASupport
-            onError={setError}
-          />
-        ) : batch.length === 0 ? (
+  const renderContent = () => {
+    switch (appMode) {
+      case 'upload':
+        return batch.length === 0 ? (
           <ImageUploader onImageUpload={handleImageUpload} setIsLoading={setIsUploading} setError={setError} />
         ) : (
-          <div className="flex flex-col gap-6">
+            // Upload/Enhance main workspace UI
+            <div className="flex flex-col gap-6">
             <div className="bg-black/20 backdrop-blur-lg border border-slate-700/80 rounded-2xl p-6">
               <div className="flex items-center gap-3 mb-4">
                   <PhotoIcon className="w-6 h-6 text-sky-400"/>
@@ -1974,7 +1944,83 @@ export default function App() {
               </>
             )}
           </div>
+        );
+      case 'generate':
+        return (
+          <ImageGenerationPlayground
+            generatedImages={generatedImages}
+            onImageGenerated={handleImageGenerated}
+            onImageUpdate={handleImageUpdate}
+            onImageDelete={handleImageDelete}
+            onEditWithAI={handleEditWithAI}
+            isGenerating={isGenerating}
+            setIsGenerating={setIsGenerating}
+            setError={setError}
+          />
+        );
+      case 'qa':
+        return <QASupport onError={setError} />;
+      default:
+        return null;
+    }
+  };
+
+
+  return (
+    <div className="min-h-screen text-slate-200 font-sans p-4 sm:p-6 lg:p-8 relative z-10">
+      {isGlobalLoading && <LoadingOverlay message={globalLoadingMessage} />}
+      <header className="text-center mb-8">
+        <h1 className="text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-cyan-300" style={{ textShadow: '0 0 25px rgba(20, 184, 166, 0.5)'}}>
+          VisionCraft AI
+        </h1>
+        <p className="mt-2 text-lg text-slate-400">Craft Your Visual Success with AI - The complete platform for stock photography contributors.</p>
+      </header>
+
+      {/* Navigation Tabs */}
+      <div className="flex justify-center mb-8">
+        <div className="bg-black/20 backdrop-blur-lg border border-slate-700/80 rounded-lg p-1 flex space-x-1">
+          <button
+            onClick={() => setAppMode('upload')}
+            className={`px-6 py-3 rounded-md font-medium transition-all ${
+              appMode === 'upload'
+                ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-lg shadow-blue-500/25'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+            }`}
+          >
+            📁 Deep Analyse & Enhance
+          </button>
+          <button
+            onClick={() => setAppMode('generate')}
+            className={`px-6 py-3 rounded-md font-medium transition-all ${
+              appMode === 'generate'
+                ? 'bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-lg shadow-violet-500/25'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+            }`}
+          >
+            🎨 AI Generator
+          </button>
+          <button
+            onClick={() => setAppMode('qa')}
+            className={`px-6 py-3 rounded-md font-medium transition-all flex items-center gap-2 ${
+              appMode === 'qa'
+                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-500/25'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+            }`}
+          >
+            <QuestionMarkCircleIcon className="w-5 h-5" />
+            AI Support
+          </button>
+        </div>
+      </div>
+
+      <main className="container mx-auto max-w-7xl">
+        {error && (
+          <div className="bg-red-500/15 backdrop-blur-md border border-red-500/40 text-red-100 px-4 py-3 rounded-lg relative mb-6 shadow-lg shadow-red-500/20" role="alert">
+            <strong className="font-bold">Error: </strong>
+            <span className="block sm:inline">{error}</span>
+          </div>
         )}
+        {renderContent()}
       </main>
       <footer className="text-center mt-12 text-slate-500 text-sm">
         <p>VisionCraft AI. Craft your vision into profitable reality.</p>
@@ -1982,4 +2028,3 @@ export default function App() {
     </div>
   );
 }
-

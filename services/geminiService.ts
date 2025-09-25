@@ -1,6 +1,6 @@
 
 import { GoogleGenAI, Type, Modality } from "@google/genai";
-import type { ImageMetadata, EnhancedImageData, EditorialInfo, ColorAdjustments, ChatMessage } from '../types';
+import type { ImageMetadata, EnhancedImageData, EditorialInfo, ColorAdjustments, ChatMessage, GenerationParams } from '../types';
 
 const API_KEY = process.env.API_KEY;
 
@@ -504,44 +504,27 @@ export const generateEnhancementPromptFromFeedback = async (suggestionsOnly: str
   return response.text.trim();
 };
 
-export const generateImageFromText = async (prompt: string): Promise<string> => {
+export const generateImageFromText = async (params: GenerationParams): Promise<string[]> => {
+  const { prompt, style, aspectRatio, quality, numberOfImages } = params;
+
+  const fullPrompt = `A ${quality || 'high quality'}, ${style || 'professional'} stock photography image of: ${prompt}.`;
+  
   try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash-image-preview',
-      contents: {
-        parts: [
-          { text: `Create a high-quality, professional stock photography image based on this description: ${prompt}. The image should be suitable for commercial use, well-composed, and visually appealing.` },
-        ],
-      },
-      config: {
-        responseModalities: [Modality.IMAGE],
-      },
+    const response = await ai.models.generateImages({
+        model: 'imagen-4.0-generate-001',
+        prompt: fullPrompt,
+        config: {
+          numberOfImages: numberOfImages || 1,
+          outputMimeType: 'image/png',
+          aspectRatio: aspectRatio === '16:9' ? '16:9' : 
+                       aspectRatio === '9:16' ? '9:16' : 
+                       aspectRatio === '4:3' ? '4:3' : 
+                       '1:1',
+        },
     });
 
-    // Log only critical response issues
-    logCriticalResponseInfo(response, 'Image Generation');
-    
-    // Check for prompt-level blocking first
-    if (response.promptFeedback && response.promptFeedback.blockReason) {
-      console.error('Image generation prompt blocked:', response.promptFeedback.blockReason);
-      throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
-    }
-
-    // Check for safety filtering in generation
-    if (response.candidates && response.candidates.length > 0) {
-      const candidate = response.candidates[0];
-
-      if (candidate.finishReason === 'SAFETY') {
-        console.error('Image generation blocked by safety filters');
-        throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
-      }
-    }
-
-    // Extract the generated image
-    for (const part of response.candidates[0].content.parts) {
-      if (part.inlineData) {
-        return part.inlineData.data;
-      }
+    if (response.generatedImages && response.generatedImages.length > 0) {
+      return response.generatedImages.map(img => img.image.imageBytes);
     }
 
     throw new Error('Image generation failed to return an image.');
@@ -555,6 +538,67 @@ export const generateImageFromText = async (prompt: string): Promise<string> => 
     
     throw error;
   }
+};
+
+export const generateImageVariation = async (base64Image: string, mimeType: string, userPrompt: string, numberOfImages: number = 1): Promise<(string | Error)[]> => {
+    const imagePart = fileToGenerativePart(base64Image, mimeType);
+    const prompt = `You are an expert AI image editor. Re-imagine and completely transform the provided source image based *only* on the following instructions, creating a new visual. Preserve the core composition and subjects if possible, but apply a new style, theme, and details as described. Instructions: "${userPrompt}"`;
+
+    const generateSingleVariation = async (): Promise<string> => {
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash-image-preview',
+            contents: {
+                parts: [
+                    imagePart,
+                    { text: prompt },
+                ],
+            },
+            config: {
+                responseModalities: [Modality.IMAGE, Modality.TEXT],
+            },
+        });
+
+        logCriticalResponseInfo(response, 'Image Variation');
+
+        if (response.promptFeedback?.blockReason) {
+            console.error('Image variation prompt blocked:', response.promptFeedback.blockReason);
+            throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+        }
+        if (response.candidates?.[0]?.finishReason === 'SAFETY') {
+            console.error('Image variation blocked by safety filters');
+            throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+        }
+
+        let newImageBase64 = '';
+        if (response.candidates && response.candidates[0] && response.candidates[0].content && response.candidates[0].content.parts) {
+            for (const part of response.candidates[0].content.parts) {
+                if (part.inlineData) {
+                    newImageBase64 = part.inlineData.data;
+                }
+            }
+        }
+
+        if (!newImageBase64) {
+            throw new Error('Image variation failed to return an image.');
+        }
+
+        return newImageBase64;
+    };
+    
+    const promises = Array(numberOfImages).fill(null).map(() => generateSingleVariation());
+    const results = await Promise.allSettled(promises);
+    
+    return results.map(result => {
+        if (result.status === 'fulfilled') {
+            return result.value;
+        }
+        console.error('A single image variation failed:', result.reason);
+        const error = result.reason instanceof Error ? result.reason : new Error(String(result.reason));
+        if (error.message.includes('safety') || error.message.includes('SAFETY')) {
+            return new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+        }
+        return error;
+    });
 };
 
 // Q&A Chat Functions
@@ -670,5 +714,85 @@ Generate only the title, no additional text.`;
     console.error('Session title generation failed:', error);
     // Fallback to a generic title
     return 'Stock Photography Help';
+  }
+};
+
+// --- Asset Generator Functions ---
+export const analyzeImageStyle = async (base64Image: string, mimeType: string): Promise<string> => {
+  const imagePart = fileToGenerativePart(base64Image, mimeType);
+  const prompt = `You are a senior art director and style expert. Analyze the provided image and describe its artistic style in meticulous detail. Your analysis will be used to generate new assets in the same style. Cover the following aspects:
+
+- **Artistic Medium**: (e.g., digital painting, 3D render, pixel art, watercolor, vector illustration)
+- **Genre/Theme**: (e.g., sci-fi, fantasy, cute, corporate, minimalist, retro)
+- **Color Palette**: Describe the dominant colors, their saturation, and the overall color harmony (e.g., pastel, vibrant, monochromatic).
+- **Lighting**: (e.g., soft and diffused, dramatic high-contrast, backlit, ambient occlusion)
+- **Mood/Aesthetic**: (e.g., whimsical, serious, futuristic, nostalgic, clean)
+- **Texture/Materials**: Describe the surface qualities (e.g., glossy, matte, painterly brushstrokes, metallic).
+- **Line Work**: If applicable, describe the lines (e.g., clean and sharp, sketchy, no outlines).
+- **Key Identifiers**: What makes this style unique? Mention any specific artistic influences if you can identify them.
+
+Provide a comprehensive but concise paragraph summarizing the style.`;
+
+  const response = await ai.models.generateContent({
+    model: 'gemini-2.5-flash',
+    contents: { parts: [imagePart, { text: prompt }] },
+  });
+
+  return response.text.trim();
+};
+
+export const createMasterPromptForAssetGeneration = async (styleDescription: string): Promise<string> => {
+  const prompt = `Based on the following detailed style description, create a single, powerful, and effective prompt for an AI image generator. This prompt will be used to create new assets that perfectly match this style.
+
+The prompt must:
+1. Be a single, coherent paragraph.
+2. Incorporate all key details from the style description.
+3. Include a placeholder, exactly as written: \`[OBJECT]\`, which will be replaced by the name of the asset to be generated.
+4. Explicitly instruct the AI to generate the asset isolated on a clean, simple, neutral, or transparent background, suitable for use in a game or design project.
+
+**Style Description:**
+---
+${styleDescription}
+---
+
+Now, generate the master prompt.`;
+
+  const response = await ai.models.generateContent({
+    model: 'gemini-2.5-flash',
+    contents: prompt,
+  });
+
+  return response.text.trim();
+};
+
+export const suggestRelatedObjects = async (base64Image: string, mimeType: string): Promise<string[]> => {
+  const imagePart = fileToGenerativePart(base64Image, mimeType);
+  const prompt = `Analyze the main subject in this image. Based on that subject, suggest a list of 5-7 other related objects or items that would exist in the same environment or context. For example, if the image contains a 'sword', suggest 'shield', 'helmet', 'armor', 'castle'. If it's a 'teacup', suggest 'saucer', 'teapot', 'spoon', 'biscuit'. Respond with a JSON object containing a single key "suggestions" which is an array of strings.`;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: { parts: [imagePart, { text: prompt }] },
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            suggestions: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+            },
+          },
+          required: ["suggestions"],
+        },
+      },
+    });
+
+    const jsonText = response.text.trim();
+    const result = JSON.parse(jsonText);
+    return result.suggestions || [];
+  } catch (error) {
+    console.error('Failed to suggest related objects:', error);
+    return []; // Return empty array on failure
   }
 };

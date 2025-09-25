@@ -65,6 +65,11 @@ export interface GeneratedImage {
     timestamp: Date;
     status: ProcessingStatus;
     error: string | null;
+    // New optional fields for asset generation
+    object?: string; // e.g. "a treasure chest"
+    styleReference?: string; // base64 of the reference image
+    // New optional field for image-to-image generation
+    sourceImage?: string; // base64 of the source image
 }
 
 export interface GenerationParams {
@@ -72,6 +77,7 @@ export interface GenerationParams {
     style?: string;
     aspectRatio?: string;
     quality?: string;
+    numberOfImages?: number;
 }
 
 // Q&A related interfaces
@@ -93,6 +99,13 @@ export interface QASession {
   messages: ChatMessage[];
   createdAt: Date;
   updatedAt: Date;
+}
+
+// Asset Generator interfaces
+export interface StyleAnalysis {
+  description: string;
+  masterPrompt: string;
+  suggestions?: string[];
 }
 
 export type AppMode = 'upload' | 'generate' | 'qa';
