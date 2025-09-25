@@ -111,10 +111,18 @@ export const generateMetadata = async (base64Image: string, mimeType: string): P
   return JSON.parse(jsonText) as ImageMetadata;
 };
 
-export const generateEditorialInfo = async (base64Image: string, mimeType: string): Promise<EditorialInfo> => {
+export const analyzeComplianceAndEditorialInfo = async (base64Image: string, mimeType: string): Promise<EditorialInfo> => {
 
   const imagePart = fileToGenerativePart(base64Image, mimeType);
-  const prompt = `You are a legal and editorial expert for a stock photo agency. Analyze this image and provide the following information:
+  const prompt = `You are a legal and editorial expert for a stock photo agency. Use the policy baseline below to analyze this image and provide a JSON response strictly matching the schema. Be decisive and concise in each field.
+
+POLICY BASELINE (from contributor guide):
+- No visible trademarks/logos; no copyrighted art; avoid identifiable products as primary subjects.
+- Model release required for any recognizable person; property release for recognizable private property/unique architecture/logos.
+- Prohibit celebrity names, public figures, artist names, and fictional characters; such cases are editorial-only.
+- Restricted subjects: currency, credit cards, IDs, passports, license plates as subject, government documents/symbols, restricted facilities.
+- AI content: disclose; photorealistic → Photo, stylized/fantasy → Illustration.
+- Technical rejects: focus/exposure/composition issues, artifacts/noise, color profile problems.
 
 1.  **categories**: Suggest 3-5 suitable categories from this list: People, Business, Technology, Health, Nature, Food, Travel, Lifestyle, Abstract, Education, Animals.
 
@@ -137,7 +145,47 @@ export const generateEditorialInfo = async (base64Image: string, mimeType: strin
    - Suggestive poses, partial nudity, or sexually suggestive content should be flagged as high risk
    - Violence, graphic content, or inappropriate gestures are not suitable
    - Consider cultural sensitivity and mainstream commercial acceptability
-   - Family-friendly content is preferred for commercial stock photography`;
+   - Family-friendly content is preferred for commercial stock photography
+
+7. **commercialSuitability**:
+   - **isCommerciallySuitable**: boolean
+   - **recommendedSubmissionType**: "commercial" | "editorial"
+   - **reasons**: array of short strings
+
+8. **intellectualProperty**:
+   - **trademarkOrLogoPresent**: boolean
+   - **copyrightedArtPresent**: boolean
+   - **identifiableProductsPrimarySubject**: boolean
+   - **governmentSymbolsOrDocuments**: boolean
+   - **currencyOrFinancialInstruments**: boolean
+   - **restrictedLocations**: string[]
+   - **notes**: short string
+
+9. **namesAndCharacters**:
+   - **realPersonNamesDetected**: string[]
+   - **celebrityOrPublicFigureReferences**: string[]
+   - **fictionalCharacterReferences**: string[]
+   - **artistNamesOrStyles**: string[]
+   - **requiresEditorialOnly**: boolean
+
+10. **aiDisclosure**:
+   - **likelyAIGenerated**: boolean
+   - **disclosureRecommended**: boolean
+   - **suggestedCategory**: "Photo" | "Illustration"
+
+11. **technicalFlags**:
+   - **focusIssues**: boolean
+   - **exposureIssues**: boolean
+   - **compositionIssues**: boolean
+   - **artifactsOrNoise**: boolean
+   - **colorProfileIssues**: boolean
+   - **explanation**: short string
+
+12. **recommendations**:
+   - **mustFixBeforeSubmission**: string[]
+   - **niceToImprove**: string[]
+   - **suggestedCategories**: string[]
+   - **keywordHints**: string[]`;
 
   try {
   const response = await ai.models.generateContent({
@@ -153,19 +201,84 @@ export const generateEditorialInfo = async (base64Image: string, mimeType: strin
           modelReleaseReason: { type: Type.STRING },
           propertyReleaseRequired: { type: Type.BOOLEAN },
           propertyReleaseReason: { type: Type.STRING },
-            contentSafety: {
-              type: Type.OBJECT,
-              properties: {
-                contentConcerns: { type: Type.ARRAY, items: { type: Type.STRING } },
-                riskLevel: { type: Type.STRING },
-                explanation: { type: Type.STRING },
-              },
-              required: ["contentConcerns", "riskLevel", "explanation"],
+          contentSafety: {
+            type: Type.OBJECT,
+            properties: {
+              contentConcerns: { type: Type.ARRAY, items: { type: Type.STRING } },
+              riskLevel: { type: Type.STRING },
+              explanation: { type: Type.STRING },
+            },
+            required: ["contentConcerns", "riskLevel", "explanation"],
+          },
+          commercialSuitability: {
+            type: Type.OBJECT,
+            properties: {
+              isCommerciallySuitable: { type: Type.BOOLEAN },
+              recommendedSubmissionType: { type: Type.STRING },
+              reasons: { type: Type.ARRAY, items: { type: Type.STRING } },
             },
           },
-          required: ["categories", "modelReleaseRequired", "modelReleaseReason", "propertyReleaseRequired", "propertyReleaseReason", "contentSafety"],
+          intellectualProperty: {
+            type: Type.OBJECT,
+            properties: {
+              trademarkOrLogoPresent: { type: Type.BOOLEAN },
+              copyrightedArtPresent: { type: Type.BOOLEAN },
+              identifiableProductsPrimarySubject: { type: Type.BOOLEAN },
+              governmentSymbolsOrDocuments: { type: Type.BOOLEAN },
+              currencyOrFinancialInstruments: { type: Type.BOOLEAN },
+              restrictedLocations: { type: Type.ARRAY, items: { type: Type.STRING } },
+              notes: { type: Type.STRING },
+            },
+          },
+          namesAndCharacters: {
+            type: Type.OBJECT,
+            properties: {
+              realPersonNamesDetected: { type: Type.ARRAY, items: { type: Type.STRING } },
+              celebrityOrPublicFigureReferences: { type: Type.ARRAY, items: { type: Type.STRING } },
+              fictionalCharacterReferences: { type: Type.ARRAY, items: { type: Type.STRING } },
+              artistNamesOrStyles: { type: Type.ARRAY, items: { type: Type.STRING } },
+              requiresEditorialOnly: { type: Type.BOOLEAN },
+            },
+          },
+          aiDisclosure: {
+            type: Type.OBJECT,
+            properties: {
+              likelyAIGenerated: { type: Type.BOOLEAN },
+              disclosureRecommended: { type: Type.BOOLEAN },
+              suggestedCategory: { type: Type.STRING },
+            },
+          },
+          technicalFlags: {
+            type: Type.OBJECT,
+            properties: {
+              focusIssues: { type: Type.BOOLEAN },
+              exposureIssues: { type: Type.BOOLEAN },
+              compositionIssues: { type: Type.BOOLEAN },
+              artifactsOrNoise: { type: Type.BOOLEAN },
+              colorProfileIssues: { type: Type.BOOLEAN },
+              explanation: { type: Type.STRING },
+            },
+          },
+          recommendations: {
+            type: Type.OBJECT,
+            properties: {
+              mustFixBeforeSubmission: { type: Type.ARRAY, items: { type: Type.STRING } },
+              niceToImprove: { type: Type.ARRAY, items: { type: Type.STRING } },
+              suggestedCategories: { type: Type.ARRAY, items: { type: Type.STRING } },
+              keywordHints: { type: Type.ARRAY, items: { type: Type.STRING } },
+            },
+          },
         },
+        required: [
+          "categories",
+          "modelReleaseRequired",
+          "modelReleaseReason",
+          "propertyReleaseRequired",
+          "propertyReleaseReason",
+          "contentSafety"
+        ],
       },
+    },
     });
 
     // Log only critical response issues
@@ -221,6 +334,46 @@ export const generateEditorialInfo = async (base64Image: string, mimeType: strin
               contentConcerns: ['Content blocked by safety filters'],
               riskLevel: 'high',
               explanation: 'This image was blocked by Gemini\'s safety filters, indicating potential sensitive content. Manual review is required to determine commercial viability.'
+            },
+            commercialSuitability: {
+              isCommerciallySuitable: false,
+              recommendedSubmissionType: 'editorial',
+              reasons: ['Blocked by AI safety filters']
+            },
+            intellectualProperty: {
+              trademarkOrLogoPresent: false,
+              copyrightedArtPresent: false,
+              identifiableProductsPrimarySubject: false,
+              governmentSymbolsOrDocuments: false,
+              currencyOrFinancialInstruments: false,
+              restrictedLocations: [],
+              notes: 'Analysis unavailable due to safety block'
+            },
+            namesAndCharacters: {
+              realPersonNamesDetected: [],
+              celebrityOrPublicFigureReferences: [],
+              fictionalCharacterReferences: [],
+              artistNamesOrStyles: [],
+              requiresEditorialOnly: true
+            },
+            aiDisclosure: {
+              likelyAIGenerated: false,
+              disclosureRecommended: false,
+              suggestedCategory: 'Photo'
+            },
+            technicalFlags: {
+              focusIssues: false,
+              exposureIssues: false,
+              compositionIssues: false,
+              artifactsOrNoise: false,
+              colorProfileIssues: false,
+              explanation: 'Technical assessment unavailable due to safety block'
+            },
+            recommendations: {
+              mustFixBeforeSubmission: ['Manual review required due to safety block'],
+              niceToImprove: [],
+              suggestedCategories: ['Editorial'],
+              keywordHints: []
             }
           };
         }
@@ -267,6 +420,46 @@ export const generateEditorialInfo = async (base64Image: string, mimeType: strin
             contentConcerns: ['Blocked by AI safety filters'],
             riskLevel: 'high',
             explanation: 'This image was automatically flagged and blocked by AI safety systems, indicating it likely contains sensitive or inappropriate content that is not suitable for commercial stock photography.'
+          },
+          commercialSuitability: {
+            isCommerciallySuitable: false,
+            recommendedSubmissionType: 'editorial',
+            reasons: ['Blocked by AI safety filters']
+          },
+          intellectualProperty: {
+            trademarkOrLogoPresent: false,
+            copyrightedArtPresent: false,
+            identifiableProductsPrimarySubject: false,
+            governmentSymbolsOrDocuments: false,
+            currencyOrFinancialInstruments: false,
+            restrictedLocations: [],
+            notes: 'Analysis unavailable due to safety block'
+          },
+          namesAndCharacters: {
+            realPersonNamesDetected: [],
+            celebrityOrPublicFigureReferences: [],
+            fictionalCharacterReferences: [],
+            artistNamesOrStyles: [],
+            requiresEditorialOnly: true
+          },
+          aiDisclosure: {
+            likelyAIGenerated: false,
+            disclosureRecommended: false,
+            suggestedCategory: 'Photo'
+          },
+          technicalFlags: {
+            focusIssues: false,
+            exposureIssues: false,
+            compositionIssues: false,
+            artifactsOrNoise: false,
+            colorProfileIssues: false,
+            explanation: 'Technical assessment unavailable due to safety block'
+          },
+          recommendations: {
+            mustFixBeforeSubmission: ['Manual review required due to safety block'],
+            niceToImprove: [],
+            suggestedCategories: ['Editorial'],
+            keywordHints: []
           }
         };
       }
@@ -353,10 +546,18 @@ export const inpaintImage = async (base64Image: string, mimeType: string, maskBa
     // First, try the specialized inpainting approach
     try {
     const originalImagePart = fileToGenerativePart(base64Image, mimeType);
+    // Support both raw base64 and data URLs for mask, detect mime type
+    let maskData = maskBase64;
+    let maskMimeType = 'image/png';
+    const dataUrlMatch = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/i.exec(maskBase64);
+    if (dataUrlMatch) {
+        maskMimeType = dataUrlMatch[1];
+        maskData = dataUrlMatch[2];
+    }
     const maskImagePart = {
         inlineData: {
-            data: maskBase64,
-            mimeType: 'image/png',
+            data: maskData,
+            mimeType: maskMimeType,
         },
     };
         
@@ -387,21 +588,38 @@ IMPORTANT: Do not change anything outside the white masked areas. The black area
         },
     });
 
+        // Safety checks similar to other image ops
+        logCriticalResponseInfo(response, 'Mask Inpainting');
+        if (response.promptFeedback && response.promptFeedback.blockReason) {
+            throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+        }
+        if (response.candidates && response.candidates[0] && response.candidates[0].finishReason === 'SAFETY') {
+            throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+        }
 
     let inpaintedBase64 = '';
     let responseText = 'Inpainting complete.';
 
-        if (response.candidates && response.candidates[0] && response.candidates[0].content && response.candidates[0].content.parts) {
-    for (const part of response.candidates[0].content.parts) {
-        if (part.inlineData) {
-            inpaintedBase64 = part.inlineData.data;
-        } else if (part.text) {
-            responseText = part.text;
+        // Search all candidates/parts; prefer the last/biggest inline image
+        if (response.candidates && response.candidates.length > 0) {
+            let bestImageData: string = '';
+            for (const cand of response.candidates) {
+                if (!cand?.content?.parts) continue;
+                for (const part of cand.content.parts) {
+                    if (part.inlineData && part.inlineData.data) {
+                        const data = part.inlineData.data as string;
+                        if (!bestImageData || data.length > bestImageData.length) {
+                            bestImageData = data;
+                        }
+                    } else if (part.text && typeof part.text === 'string') {
+                        responseText = part.text;
+                    }
                 }
-        }
+            }
+            inpaintedBase64 = bestImageData || '';
         } else {
             console.log('Unexpected inpainting response structure:', JSON.stringify(response, null, 2));
-    }
+        }
 
     if (!inpaintedBase64) {
             throw new Error('Inpainting did not return an image, trying fallback approach');

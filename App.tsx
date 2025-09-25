@@ -1,7 +1,7 @@
 
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import type { ImageFile, ImageMetadata, EnhancedImageData, EditorialInfo, BatchImage, ColorAdjustments, Preset, GeneratedImage, AppMode } from './types';
-import { analyzeImage, generateMetadata, enhanceImage, generateEditorialInfo, generateEnhancementPromptFromFeedback, extractSuggestionsFromFeedback, inpaintImage } from './services/geminiService';
+import { analyzeImage, generateMetadata, enhanceImage, analyzeComplianceAndEditorialInfo, generateEnhancementPromptFromFeedback, extractSuggestionsFromFeedback, inpaintImage } from './services/geminiService';
 import { ImageGenerationPlayground } from './components/ImageGenerationPlayground';
 import { QASupport } from './components/QASupport';
 import { UploadIcon, SparklesIcon, CopyIcon, CheckIcon, ResetIcon, WarningIcon, ArrowsRightLeftIcon, PhotoIcon, SunIcon, ContrastIcon, DropletIcon, PaletteIcon, MountainIcon, UserIcon, CircleHalfIcon, FilmIcon, PaintBrushIcon, EraserIcon, UndoIcon, RedoIcon, QuestionMarkCircleIcon } from './components/icons';
@@ -469,6 +469,189 @@ const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info }) => 
                     )}
                 </div>
             </div>
+
+            {info.commercialSuitability && (
+                <div>
+                    <label className="block text-sm font-medium text-sky-400 mb-2">Commercial Suitability</label>
+                    <div className={`p-3 rounded-lg flex items-start gap-3 ${info.commercialSuitability.isCommerciallySuitable ? 'bg-green-500/10 border border-green-500/20' : 'bg-amber-500/10 border border-amber-500/20'}`}>
+                        {info.commercialSuitability.isCommerciallySuitable ? <CheckIcon className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5"/> : <WarningIcon className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5"/>}
+                        <div className="space-y-2">
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <h5 className="font-semibold text-slate-200">Recommended Submission:</h5>
+                                <span className={`text-xs font-medium px-2.5 py-1 rounded-full border ${info.commercialSuitability.recommendedSubmissionType === 'commercial' ? 'bg-emerald-500/10 text-emerald-200 border-emerald-500/20' : 'bg-sky-500/10 text-sky-200 border-sky-500/20'}`}>
+                                    {info.commercialSuitability.recommendedSubmissionType === 'commercial' ? 'Commercial' : 'Editorial'}
+                                </span>
+                            </div>
+                            {info.commercialSuitability.reasons && info.commercialSuitability.reasons.length > 0 && (
+                                <ul className="list-disc list-inside text-sm text-slate-300 space-y-1">
+                                    {info.commercialSuitability.reasons.map((r, i) => (
+                                        <li key={i}>{r}</li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {info.intellectualProperty && (
+                <div>
+                    <label className="block text-sm font-medium text-sky-400 mb-2">Intellectual Property Checks</label>
+                    <div className="p-3 rounded-lg bg-slate-500/10 border border-slate-500/20 space-y-3">
+                        <div className="flex flex-wrap gap-2">
+                            {info.intellectualProperty.trademarkOrLogoPresent && (
+                                <span className="bg-red-500/10 text-red-200 text-xs font-medium px-2.5 py-1 rounded-full border border-red-500/20">Trademarks/Logos Present</span>
+                            )}
+                            {info.intellectualProperty.copyrightedArtPresent && (
+                                <span className="bg-red-500/10 text-red-200 text-xs font-medium px-2.5 py-1 rounded-full border border-red-500/20">Copyrighted Art Present</span>
+                            )}
+                            {info.intellectualProperty.identifiableProductsPrimarySubject && (
+                                <span className="bg-amber-500/10 text-amber-200 text-xs font-medium px-2.5 py-1 rounded-full border border-amber-500/20">Identifiable Product Subject</span>
+                            )}
+                            {info.intellectualProperty.governmentSymbolsOrDocuments && (
+                                <span className="bg-amber-500/10 text-amber-200 text-xs font-medium px-2.5 py-1 rounded-full border border-amber-500/20">Gov Symbols/Documents</span>
+                            )}
+                            {info.intellectualProperty.currencyOrFinancialInstruments && (
+                                <span className="bg-amber-500/10 text-amber-200 text-xs font-medium px-2.5 py-1 rounded-full border border-amber-500/20">Currency/Financial Instruments</span>
+                            )}
+                        </div>
+                        {info.intellectualProperty.restrictedLocations && info.intellectualProperty.restrictedLocations.length > 0 && (
+                            <div>
+                                <h5 className="font-semibold text-slate-300 mb-1">Restricted Locations</h5>
+                                <div className="flex flex-wrap gap-2">
+                                    {info.intellectualProperty.restrictedLocations.map((loc, i) => (
+                                        <span key={i} className="bg-slate-400/10 text-slate-200 text-xs font-medium px-2.5 py-1 rounded-full border border-slate-400/20">{loc}</span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                        {info.intellectualProperty.notes && (
+                            <p className="text-sm text-slate-300">{info.intellectualProperty.notes}</p>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {info.namesAndCharacters && (
+                <div>
+                    <label className="block text-sm font-medium text-sky-400 mb-2">Names & Characters</label>
+                    <div className="p-3 rounded-lg bg-slate-500/10 border border-slate-500/20 space-y-3">
+                        {info.namesAndCharacters.requiresEditorialOnly && (
+                            <div className="flex items-center gap-2">
+                                <WarningIcon className="w-5 h-5 text-amber-400"/>
+                                <span className="text-sm text-amber-200">Requires editorial-only due to detected names/characters</span>
+                            </div>
+                        )}
+                        <div className="flex flex-wrap gap-2">
+                            {info.namesAndCharacters.realPersonNamesDetected?.map((n, i) => (
+                                <span key={`real-${i}`} className="bg-slate-400/10 text-slate-200 text-xs font-medium px-2.5 py-1 rounded-full border border-slate-400/20">Real Name: {n}</span>
+                            ))}
+                            {info.namesAndCharacters.celebrityOrPublicFigureReferences?.map((n, i) => (
+                                <span key={`cel-${i}`} className="bg-red-500/10 text-red-200 text-xs font-medium px-2.5 py-1 rounded-full border border-red-500/20">Celebrity: {n}</span>
+                            ))}
+                            {info.namesAndCharacters.fictionalCharacterReferences?.map((n, i) => (
+                                <span key={`fic-${i}`} className="bg-red-500/10 text-red-200 text-xs font-medium px-2.5 py-1 rounded-full border border-red-500/20">Fictional: {n}</span>
+                            ))}
+                            {info.namesAndCharacters.artistNamesOrStyles?.map((n, i) => (
+                                <span key={`art-${i}`} className="bg-amber-500/10 text-amber-200 text-xs font-medium px-2.5 py-1 rounded-full border border-amber-500/20">Artist/Style: {n}</span>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {info.aiDisclosure && (
+                <div>
+                    <label className="block text-sm font-medium text-sky-400 mb-2">AI Disclosure</label>
+                    <div className="p-3 rounded-lg bg-slate-500/10 border border-slate-500/20 flex items-center gap-3 flex-wrap">
+                        {info.aiDisclosure.likelyAIGenerated ? (
+                            <span className="bg-indigo-500/10 text-indigo-200 text-xs font-medium px-2.5 py-1 rounded-full border border-indigo-500/20">Likely AI-generated</span>
+                        ) : (
+                            <span className="bg-slate-400/10 text-slate-200 text-xs font-medium px-2.5 py-1 rounded-full border border-slate-400/20">Not clearly AI-generated</span>
+                        )}
+                        {info.aiDisclosure.disclosureRecommended && (
+                            <span className="bg-amber-500/10 text-amber-200 text-xs font-medium px-2.5 py-1 rounded-full border border-amber-500/20">Disclosure Recommended</span>
+                        )}
+                        <span className="bg-sky-500/10 text-sky-200 text-xs font-medium px-2.5 py-1 rounded-full border border-sky-500/20">Category: {info.aiDisclosure.suggestedCategory}</span>
+                    </div>
+                </div>
+            )}
+
+            {info.technicalFlags && (
+                <div>
+                    <label className="block text-sm font-medium text-sky-400 mb-2">Technical Flags</label>
+                    <div className="p-3 rounded-lg bg-slate-500/10 border border-slate-500/20 space-y-3">
+                        <div className="flex flex-wrap gap-2">
+                            {info.technicalFlags.focusIssues && (
+                                <span className="bg-amber-500/10 text-amber-200 text-xs font-medium px-2.5 py-1 rounded-full border border-amber-500/20">Focus Issues</span>
+                            )}
+                            {info.technicalFlags.exposureIssues && (
+                                <span className="bg-amber-500/10 text-amber-200 text-xs font-medium px-2.5 py-1 rounded-full border border-amber-500/20">Exposure Issues</span>
+                            )}
+                            {info.technicalFlags.compositionIssues && (
+                                <span className="bg-amber-500/10 text-amber-200 text-xs font-medium px-2.5 py-1 rounded-full border border-amber-500/20">Composition Issues</span>
+                            )}
+                            {info.technicalFlags.artifactsOrNoise && (
+                                <span className="bg-amber-500/10 text-amber-200 text-xs font-medium px-2.5 py-1 rounded-full border border-amber-500/20">Artifacts/Noise</span>
+                            )}
+                            {info.technicalFlags.colorProfileIssues && (
+                                <span className="bg-amber-500/10 text-amber-200 text-xs font-medium px-2.5 py-1 rounded-full border border-amber-500/20">Color Profile</span>
+                            )}
+                        </div>
+                        {info.technicalFlags.explanation && (
+                            <p className="text-sm text-slate-300">{info.technicalFlags.explanation}</p>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {info.recommendations && (
+                <div>
+                    <label className="block text-sm font-medium text-sky-400 mb-2">Recommendations</label>
+                    <div className="space-y-3">
+                        {info.recommendations.mustFixBeforeSubmission && info.recommendations.mustFixBeforeSubmission.length > 0 && (
+                            <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20">
+                                <h5 className="font-semibold text-red-300 mb-1">Must Fix Before Submission</h5>
+                                <ul className="list-disc list-inside text-sm text-slate-300 space-y-1">
+                                    {info.recommendations.mustFixBeforeSubmission.map((r, i) => (
+                                        <li key={`mf-${i}`}>{r}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+                        {info.recommendations.niceToImprove && info.recommendations.niceToImprove.length > 0 && (
+                            <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                                <h5 className="font-semibold text-amber-300 mb-1">Nice To Improve</h5>
+                                <ul className="list-disc list-inside text-sm text-slate-300 space-y-1">
+                                    {info.recommendations.niceToImprove.map((r, i) => (
+                                        <li key={`ni-${i}`}>{r}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+                        {(info.recommendations.suggestedCategories && info.recommendations.suggestedCategories.length > 0) && (
+                            <div>
+                                <h5 className="font-semibold text-slate-300 mb-2">Additional Suggested Categories</h5>
+                                <div className="flex flex-wrap gap-2">
+                                    {info.recommendations.suggestedCategories.map((cat, i) => (
+                                        <span key={`sc-${i}`} className="bg-indigo-500/10 text-indigo-200 text-xs font-medium px-2.5 py-1 rounded-full border border-indigo-500/20">{cat}</span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                        {(info.recommendations.keywordHints && info.recommendations.keywordHints.length > 0) && (
+                            <div>
+                                <h5 className="font-semibold text-slate-300 mb-2">Keyword Hints</h5>
+                                <div className="flex flex-wrap gap-2">
+                                    {info.recommendations.keywordHints.map((k, i) => (
+                                        <span key={`kh-${i}`} className="bg-slate-400/10 text-slate-200 text-xs font-medium px-2.5 py-1 rounded-full border border-slate-400/20">{k}</span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
@@ -829,7 +1012,7 @@ const runStreamingAnalysisForImage = async (
             return null;
         });
     
-    const editorialPromise = generateEditorialInfo(base64, mimeType)
+    const editorialPromise = analyzeComplianceAndEditorialInfo(base64, mimeType)
         .then(result => {
             updateCallback({ editorialInfo: result });
             editorialCompleted = true;
