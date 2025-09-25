@@ -1,16 +1,11 @@
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { GeneratedImage, GenerationParams, ImageFile, StyleAnalysis } from '../types';
+import { NUMBER_OF_IMAGES_OPTIONS, EXAMPLE_PROMPTS, DEFAULT_ASPECT_RATIOS, DEFAULT_QUALITY_OPTIONS, DEFAULT_STYLE_OPTIONS, MAX_IMAGE_BYTES } from '../constants';
+import { fileToBase64, safeDownloadBase64Png } from '../utils';
 import { generateImageFromText, analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageVariation, suggestRelatedObjects } from '../services/geminiService';
-import { XMarkIcon, WandSparklesIcon, UploadIcon, ResetIcon, ClipboardDocumentIcon, ChevronDownIcon } from './icons';
+import { WandSparklesIcon, ResetIcon, ClipboardDocumentIcon, ChevronDownIcon } from './icons';
 
-// --- Helper Function ---
-const fileToBase64 = (file: File): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => resolve((reader.result as string).split(',')[1]);
-    reader.onerror = (error) => reject(error);
-  });
+// helpers centralized in utils.ts
 
 interface ImageGenerationPlaygroundProps {
   generatedImages: GeneratedImage[];
@@ -101,7 +96,7 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
   };
 
   const handleStyleImageUpload = useCallback(async (file: File) => {
-    if (!file.type.startsWith('image/') || file.size > 20 * 1024 * 1024) {
+    if (!file.type.startsWith('image/') || file.size > MAX_IMAGE_BYTES) {
       setError('Please upload a valid image file under 20MB.');
       return;
     }
@@ -194,7 +189,7 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
   };
 
   const handleSourceImageUpload = useCallback(async (file: File) => {
-    if (!file.type.startsWith('image/') || file.size > 20 * 1024 * 1024) {
+    if (!file.type.startsWith('image/') || file.size > MAX_IMAGE_BYTES) {
       setError('Please upload a valid image file under 20MB.');
       return;
     }
@@ -299,24 +294,17 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
 
   const handleDownloadImage = (image: GeneratedImage) => {
     if (!image.base64) return;
-    const link = document.createElement('a');
-    link.href = `data:image/png;base64,${image.base64}`;
-    link.download = `${(image.object || image.prompt).substring(0, 30).replace(/\s+/g, '_')}-${image.id}.png`;
-    link.click();
+    const filename = `${(image.object || image.prompt).substring(0, 30).replace(/\s+/g, '_')}-${image.id}.png`;
+    safeDownloadBase64Png(image.base64, filename);
   };
 
-  const examplePrompts = [
-    "A modern office workspace with natural lighting and plants",
-    "A diverse team of professionals collaborating around a conference table",
-    "Fresh vegetables and fruits arranged on a clean white background",
-    "A scenic mountain landscape during golden hour"
-  ];
+  const examplePrompts = EXAMPLE_PROMPTS;
 
   const NumberOfImagesSelector = () => (
     <div>
         <label className="block text-sm font-medium text-slate-300 mb-1">Number of Images</label>
         <div className="flex gap-1 bg-black/20 border border-slate-700/80 rounded-md p-1">
-            {([1, 2, 4] as const).map((num) =>
+            {(NUMBER_OF_IMAGES_OPTIONS).map((num) =>
                 <button
                     key={num}
                     onClick={() => setNumberOfImages(num)}
@@ -358,10 +346,9 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
                 className="w-full px-3 py-2 bg-black/20 border border-slate-700/80 rounded-md text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
                 disabled={anyProcessRunning}
               >
-                <option value="photorealistic">Photorealistic</option>
-                <option value="professional">Professional</option>
-                <option value="artistic">Artistic</option>
-                <option value="minimalist">Minimalist</option>
+                {DEFAULT_STYLE_OPTIONS.map((s) => (
+                  <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
+                ))}
               </select>
             </div>
 
@@ -373,10 +360,9 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
                 className="w-full px-3 py-2 bg-black/20 border border-slate-700/80 rounded-md text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
                 disabled={anyProcessRunning}
               >
-                <option value="1:1">Square (1:1)</option>
-                <option value="16:9">Landscape (16:9)</option>
-                <option value="9:16">Portrait (9:16)</option>
-                <option value="4:3">Standard (4:3)</option>
+                {DEFAULT_ASPECT_RATIOS.map((r) => (
+                  <option key={r} value={r}>{r === '1:1' ? 'Square (1:1)' : r === '16:9' ? 'Landscape (16:9)' : r === '9:16' ? 'Portrait (9:16)' : 'Standard (4:3)'}</option>
+                ))}
               </select>
             </div>
 
@@ -388,9 +374,11 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
                 className="w-full px-3 py-2 bg-black/20 border border-slate-700/80 rounded-md text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
                 disabled={anyProcessRunning}
               >
-                <option value="high">High Quality</option>
-                <option value="standard">Standard</option>
-                <option value="fast">Fast Generation</option>
+                {DEFAULT_QUALITY_OPTIONS.map((q) => (
+                  <option key={q} value={q}>
+                    {q === 'high' ? 'High Quality' : q === 'standard' ? 'Standard' : 'Fast Generation'}
+                  </option>
+                ))}
               </select>
             </div>
             <NumberOfImagesSelector />

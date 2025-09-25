@@ -1,17 +1,9 @@
 import React, { useState, useCallback } from 'react';
-// FIX: Changed GeneratedAsset to GeneratedImage, as GeneratedAsset is not an exported member of ../types.
 import { ImageFile, StyleAnalysis, GeneratedImage, GenerationParams } from '../types';
 import { analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageFromText } from '../services/geminiService';
-import { UploadIcon, WandSparklesIcon, XMarkIcon, ResetIcon } from './icons';
-
-// --- Helper Function ---
-const fileToBase64 = (file: File): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => resolve((reader.result as string).split(',')[1]);
-    reader.onerror = (error) => reject(error);
-  });
+import { WandSparklesIcon, XMarkIcon, ResetIcon } from './icons';
+import { fileToBase64, isValidImageFile, safeDownloadBase64Png } from '../utils';
+import { MAX_IMAGE_BYTES } from '../constants';
   
 // --- Sub-components ---
 
@@ -26,13 +18,9 @@ const AssetUploader: React.FC<AssetUploaderProps> = ({ onImageUpload, setIsLoadi
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      // Basic validation
-      if (!file.type.startsWith('image/')) {
-        setError('Please upload a valid image file.');
-        return;
-      }
-      if (file.size > 20 * 1024 * 1024) { // 20MB limit
-        setError('File is too large. Maximum size is 20MB.');
+      const valid = isValidImageFile(file);
+      if (valid !== true) {
+        setError(valid);
         return;
       }
       
@@ -158,12 +146,8 @@ export const AssetGenerator: React.FC<{ setError: (error: string | null) => void
   // FIX: Changed GeneratedAsset to GeneratedImage in function parameter to match the state type.
   const handleDownloadAsset = (asset: GeneratedImage) => {
     if (!asset.base64) return;
-    const link = document.createElement('a');
-    link.href = `data:image/png;base64,${asset.base64}`;
-    link.download = `${asset.object.replace(/\s+/g, '_')}-${asset.id}.png`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const filename = `${(asset.object || 'asset').replace(/\s+/g, '_')}-${asset.id}.png`;
+    safeDownloadBase64Png(asset.base64, filename);
   };
 
 

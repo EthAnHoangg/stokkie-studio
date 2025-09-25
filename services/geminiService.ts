@@ -98,6 +98,15 @@ export const generateMetadata = async (base64Image: string, mimeType: string): P
     },
   });
 
+  // Safety handling
+  logCriticalResponseInfo(response, 'Generate Metadata');
+  if (response.promptFeedback?.blockReason) {
+    throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+  }
+  if (response.candidates?.[0]?.finishReason === 'SAFETY') {
+    throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+  }
+
   const jsonText = response.text.trim();
   return JSON.parse(jsonText) as ImageMetadata;
 };
@@ -500,6 +509,13 @@ export const generateEnhancementPromptFromFeedback = async (suggestionsOnly: str
     model: 'gemini-2.5-flash',
     contents: prompt,
   });
+  logCriticalResponseInfo(response, 'Generate Enhancement Prompt');
+  if (response.promptFeedback?.blockReason) {
+    throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+  }
+  if (response.candidates?.[0]?.finishReason === 'SAFETY') {
+    throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+  }
 
   return response.text.trim();
 };
@@ -707,6 +723,13 @@ Generate only the title, no additional text.`;
       model: 'gemini-2.5-flash',
       contents: prompt,
     });
+    logCriticalResponseInfo(response, 'Generate Session Title');
+    if (response.promptFeedback?.blockReason) {
+      throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+    }
+    if (response.candidates?.[0]?.finishReason === 'SAFETY') {
+      throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+    }
 
     return response.text.trim().replace(/['"]/g, '');
     
@@ -737,6 +760,13 @@ Provide a comprehensive but concise paragraph summarizing the style.`;
     model: 'gemini-2.5-flash',
     contents: { parts: [imagePart, { text: prompt }] },
   });
+  logCriticalResponseInfo(response, 'Analyze Image Style');
+  if (response.promptFeedback?.blockReason) {
+    throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+  }
+  if (response.candidates?.[0]?.finishReason === 'SAFETY') {
+    throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+  }
 
   return response.text.trim();
 };
@@ -761,6 +791,13 @@ Now, generate the master prompt.`;
     model: 'gemini-2.5-flash',
     contents: prompt,
   });
+  logCriticalResponseInfo(response, 'Create Master Prompt');
+  if (response.promptFeedback?.blockReason) {
+    throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+  }
+  if (response.candidates?.[0]?.finishReason === 'SAFETY') {
+    throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+  }
 
   return response.text.trim();
 };
