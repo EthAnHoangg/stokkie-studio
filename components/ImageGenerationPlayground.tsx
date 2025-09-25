@@ -3,7 +3,7 @@ import { GeneratedImage, GenerationParams, ImageFile, StyleAnalysis } from '../t
 import { NUMBER_OF_IMAGES_OPTIONS, EXAMPLE_PROMPTS, DEFAULT_ASPECT_RATIOS, DEFAULT_QUALITY_OPTIONS, DEFAULT_STYLE_OPTIONS, MAX_IMAGE_BYTES } from '../constants';
 import { fileToBase64, safeDownloadBase64Png } from '../utils';
 import { generateImageFromText, analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageVariation, suggestRelatedObjects } from '../services/geminiService';
-import { WandSparklesIcon, ResetIcon, ClipboardDocumentIcon, ChevronDownIcon } from './icons';
+import { WandSparklesIcon, ResetIcon, ClipboardDocumentIcon, ChevronDownIcon, NewStyleIcon, ImageTextIcon } from './icons';
 
 // helpers centralized in utils.ts
 
@@ -117,7 +117,8 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
       const masterPrompt = await createMasterPromptForAssetGeneration(description);
       
       setStyleAnalysis({ description, masterPrompt, suggestions });
-      setIsAnalysisExpanded(true);
+      // Keep panel collapsed by default after analysis completes
+      setIsAnalysisExpanded(false);
     } catch (err) {
       console.error('Style analysis failed:', err);
       setError(err instanceof Error ? err.message : 'Failed to analyze image style.');
@@ -414,43 +415,15 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
         </div>
     ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Left: Reference & Analysis */}
+        {/* Left: Reference */}
         <div className="space-y-4">
           <div className="flex justify-between items-center">
             <h3 className="text-lg font-semibold text-slate-100">Style Reference</h3>
             <button onClick={resetStyleGenerator} disabled={anyProcessRunning} className="flex items-center gap-2 text-sm bg-white/10 text-slate-300 font-semibold py-1 px-3 rounded-md hover:bg-white/20 transition-colors border border-slate-700 disabled:opacity-50"><ResetIcon className="w-4 h-4"/> New Style</button>
           </div>
           <img src={referenceImage.previewUrl} alt="Style Reference" className="w-full aspect-square object-cover rounded-lg border-2 border-slate-700" />
-          <div className="bg-black/30 rounded-lg border border-slate-700">
-            <button 
-              onClick={() => setIsAnalysisExpanded(!isAnalysisExpanded)}
-              className="w-full flex justify-between items-center p-4 disabled:cursor-not-allowed"
-              disabled={isAnalyzing || !styleAnalysis}
-            >
-              <h4 className="text-md font-semibold text-teal-300">AI Style Analysis</h4>
-              {!isAnalyzing && styleAnalysis && (
-                <ChevronDownIcon className={`w-5 h-5 text-slate-400 transition-transform duration-300 ${isAnalysisExpanded ? 'rotate-180' : ''}`} />
-              )}
-            </button>
-            
-            {isAnalyzing ? (
-              <div className="p-4 border-t border-slate-700 flex items-center gap-3">
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-teal-400"></div>
-                <p className="text-sm text-slate-400">Analyzing style...</p>
-              </div>
-            ) : (
-                styleAnalysis && (
-                <div className={`transition-all duration-500 ease-in-out overflow-hidden ${isAnalysisExpanded ? 'max-h-96' : 'max-h-0'}`}>
-                    <div className="p-4 pt-0">
-                        <div className="border-t border-slate-700 pt-4">
-                            <p className="text-sm text-slate-300 leading-relaxed">{styleAnalysis.description}</p>
-                        </div>
-                    </div>
-                </div>
-            ))}
-          </div>
         </div>
-        {/* Right: Generation */}
+        {/* Right: Generation + Analysis */}
         <div className="space-y-4">
             <h3 className="text-lg font-semibold text-slate-100">Generate New Asset(s)</h3>
              <div className="flex flex-col gap-2">
@@ -491,6 +464,37 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
             >
                 {isGenerating ? 'Generating...' : `Generate ${objectCount > 1 ? `${objectCount} Assets` : 'Asset'}`}
             </button>
+
+            {/* Analysis Panel moved directly under generation block */}
+            <div className="bg-black/30 rounded-lg border border-slate-700">
+              <button 
+                onClick={() => setIsAnalysisExpanded(!isAnalysisExpanded)}
+                className="w-full flex justify-between items-center p-4 disabled:cursor-not-allowed"
+                disabled={isAnalyzing || !styleAnalysis}
+              >
+                <h4 className="text-md font-semibold text-teal-300">AI Style Analysis</h4>
+                {!isAnalyzing && styleAnalysis && (
+                  <ChevronDownIcon className={`w-5 h-5 text-slate-400 transition-transform duration-300 ${isAnalysisExpanded ? 'rotate-180' : ''}`} />
+                )}
+              </button>
+
+              {isAnalyzing ? (
+                <div className="p-4 border-t border-slate-700 flex items-center gap-3">
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-teal-400"></div>
+                  <p className="text-sm text-slate-400">Analyzing style...</p>
+                </div>
+              ) : (
+                styleAnalysis && (
+                  <div className={`transition-all duration-500 ease-in-out overflow-hidden ${isAnalysisExpanded ? 'max-h-96' : 'max-h-0'}`}>
+                    <div className="p-4 pt-0">
+                      <div className="border-t border-slate-700 pt-4">
+                        <p className="text-sm text-slate-300 leading-relaxed">{styleAnalysis.description}</p>
+                      </div>
+                    </div>
+                  </div>
+                )
+              )}
+            </div>
         </div>
       </div>
     )
@@ -555,10 +559,10 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
                 From Text
             </button>
             <button onClick={() => setGenerationMode('style')} className={`px-4 py-2 text-lg font-semibold transition-colors flex items-center gap-2 ${generationMode === 'style' ? 'text-teal-300 border-b-2 border-teal-400' : 'text-slate-400 hover:text-slate-200'}`}>
-                <WandSparklesIcon className="w-5 h-5" /> From Style
+                <NewStyleIcon className="w-5 h-5" /> From Style
             </button>
              <button onClick={() => setGenerationMode('image')} className={`px-4 py-2 text-lg font-semibold transition-colors flex items-center gap-2 ${generationMode === 'image' ? 'text-amber-300 border-b-2 border-amber-400' : 'text-slate-400 hover:text-slate-200'}`}>
-                <ClipboardDocumentIcon className="w-5 h-5" /> From Image + Text
+                <ImageTextIcon className="w-5 h-5" /> From Image + Text
             </button>
         </div>
         {generationMode === 'text' ? renderTextToImage() : generationMode === 'style' ? renderStyleToAsset() : renderImageToImage()}
