@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import type { ChatMessage, QASession } from '../types';
-import { answerQuestion, generateSessionTitle } from '../services/geminiService';
+import { answerQuestionWithContext, generateSessionTitle } from '../services/geminiService';
 import { 
   ChatBubbleIcon, 
   QuestionMarkCircleIcon, 
@@ -216,19 +216,20 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
         }
       }
 
-      // Get AI response
-      const response = await answerQuestion(
+      // Get AI response with retrieved context
+      const { answer, retrievedContext } = await answerQuestionWithContext(
         userMessage,
-        updatedMessages.slice(0, -1), // Don't include the current user message in history
+        updatedMessages.slice(0, -1),
         userChatMessage.imageContext
       );
 
-      // Create assistant message
+      // Create assistant message, include retrieved context
       const assistantMessage: ChatMessage = {
         id: `msg-${Date.now()}-ai`,
         role: 'assistant',
-        content: response,
-        timestamp: new Date()
+        content: answer,
+        timestamp: new Date(),
+        retrievedContext
       };
 
       // Add assistant message to session
@@ -477,7 +478,21 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
                     {/* Message content */}
                     <div className="space-y-1">
                       {message.role === 'assistant' ? (
-                        formatMessage(message.content)
+                        <>
+                          {formatMessage(message.content)}
+                          {message.retrievedContext && message.retrievedContext.length > 0 && (
+                            <details className="mt-3">
+                              <summary className="text-xs text-slate-400 cursor-pointer">Sources (retrieved context)</summary>
+                              <div className="mt-2 space-y-2">
+                                {message.retrievedContext.map((src, i) => (
+                                  <blockquote key={i} className="text-[12px] text-slate-300 bg-slate-900/60 border border-slate-700/60 rounded p-2">
+                                    <pre className="whitespace-pre-wrap text-[12px] leading-snug">{src}</pre>
+                                  </blockquote>
+                                ))}
+                              </div>
+                            </details>
+                          )}
+                        </>
                       ) : (
                         <p className="whitespace-pre-wrap">{message.content}</p>
                       )}

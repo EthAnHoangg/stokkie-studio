@@ -132,6 +132,8 @@ export interface ChatMessage {
     mimeType: string;
     fileName: string;
   };
+  // Optional retrieved knowledge snippets (RAG) shown for assistant replies
+  retrievedContext?: string[];
 }
 
 export interface QASession {

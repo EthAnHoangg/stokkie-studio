@@ -404,7 +404,7 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
     
     return !referenceImage ? (
         <div className="flex flex-col items-center justify-center bg-black/25 border border-slate-600/60 rounded-xl p-12 text-center transition-all duration-300 hover:border-slate-500/80 hover:bg-black/35 hover:shadow-xl hover:shadow-teal-500/10">
-            <WandSparklesIcon className="w-16 h-16 text-teal-400 mb-4 drop-shadow-lg" />
+            <NewStyleIcon className="w-16 h-16 text-teal-400 mb-4 drop-shadow-lg" />
             <h2 className="text-xl font-bold text-slate-100 mb-2">Upload a Style Reference Image</h2>
             <p className="text-slate-400 mb-2">The AI will analyze its style to generate new assets.</p>
             <p className="text-slate-500 text-sm mb-6">You can also paste an image from your clipboard.</p>
@@ -503,7 +503,7 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
   const renderImageToImage = () => (
     !sourceImage ? (
         <div className="flex flex-col items-center justify-center bg-black/25 border border-slate-600/60 rounded-xl p-12 text-center transition-all duration-300 hover:border-slate-500/80 hover:bg-black/35 hover:shadow-xl hover:shadow-amber-500/10">
-            <ClipboardDocumentIcon className="w-16 h-16 text-amber-400 mb-4 drop-shadow-lg" />
+            <ImageTextIcon className="w-16 h-16 text-amber-400 mb-4 drop-shadow-lg" />
             <h2 className="text-xl font-bold text-slate-100 mb-2">Upload a Source Image</h2>
             <p className="text-slate-400 mb-2">The AI will re-imagine this image based on your text prompt.</p>
             <p className="text-slate-500 text-sm mb-6">You can also paste an image from your clipboard.</p>

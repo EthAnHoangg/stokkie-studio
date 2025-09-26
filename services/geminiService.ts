@@ -1,5 +1,6 @@
 
 import { GoogleGenAI, Type, Modality } from "@google/genai";
+import { retrieveRelevantContext } from './rag';
 import type { ImageMetadata, EnhancedImageData, EditorialInfo, ColorAdjustments, ChatMessage, GenerationParams } from '../types';
 
 const API_KEY = process.env.API_KEY;
@@ -18,7 +19,7 @@ const fileToGenerativePart = (base64: string, mimeType: string) => {
     },
   };
 };
-
+ 
 // Utility function to log only critical response issues
 const logCriticalResponseInfo = (response: any, operation: string) => {
   // Only log if there are blocking or error conditions
@@ -842,6 +843,11 @@ export const answerQuestion = async (
   imageContext?: { base64: string; mimeType: string; fileName: string }
 ): Promise<string> => {
   try {
+    // Retrieve guide context (RAG)
+    const topContext = await retrieveRelevantContext(question, 5);
+    const ragContext = topContext && topContext.length > 0
+      ? `\nKnowledge Base Context (use for reference; do not quote verbatim):\n---\n${topContext.join('\n---\n')}\n---\n`
+      : '';
     // Build conversation context from chat history
     let conversationContext = '';
     if (chatHistory.length > 0) {
@@ -865,6 +871,7 @@ Your expertise includes:
 - AI-assisted content creation and enhancement
 
 ${conversationContext ? `\nConversation Context:\n${conversationContext}\n` : ''}
+${ragContext}
 
 IMPORTANT RESPONSE GUIDELINES:
 1. **Be Direct and Concise**: Answer the user's specific question directly without unnecessary elaboration
@@ -927,6 +934,51 @@ Please provide helpful, accurate responses that match the user's request level.`
     
     throw error;
   }
+};
+
+// RAG-enabled answering that returns both answer and retrieved context
+export const answerQuestionWithContext = async (
+  question: string,
+  chatHistory: ChatMessage[] = [],
+  imageContext?: { base64: string; mimeType: string; fileName: string }
+): Promise<{ answer: string; retrievedContext: string[] }> => {
+  const topContext = await retrieveRelevantContext(question, 5);
+  const ragContext = topContext && topContext.length > 0
+    ? `\nKnowledge Base Context (use for reference; do not quote verbatim):\n---\n${topContext.join('\n---\n')}\n---\n`
+    : '';
+
+  const parts: any[] = [];
+  let conversationContext = '';
+  if (chatHistory.length > 0) {
+    conversationContext = chatHistory
+      .slice(-10)
+      .map(msg => `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}`)
+      .join('\n');
+  }
+
+  const systemPrompt = `You are VisionCraft AI Assistant, an expert consultant for stock photography contributors. Be direct and concise.\n${conversationContext ? `\nConversation Context:\n${conversationContext}\n` : ''}${ragContext}`;
+
+  if (imageContext) {
+    parts.push(fileToGenerativePart(imageContext.base64, imageContext.mimeType));
+    parts.push({ text: systemPrompt });
+    parts.push({ text: `User has shared an image (${imageContext.fileName}) and asks: ${question}` });
+  } else {
+    parts.push({ text: systemPrompt });
+    parts.push({ text: `User question: ${question}` });
+  }
+
+  const response = await ai.models.generateContent({
+    model: 'gemini-2.5-flash',
+    contents: { parts },
+  });
+  logCriticalResponseInfo(response, 'Q&A With Context');
+  if (response.promptFeedback?.blockReason) {
+    throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+  }
+  if (response.candidates?.[0]?.finishReason === 'SAFETY') {
+    throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+  }
+  return { answer: response.text, retrievedContext: topContext };
 };
 
 export const generateSessionTitle = async (firstQuestion: string): Promise<string> => {
