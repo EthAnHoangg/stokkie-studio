@@ -739,6 +739,34 @@ export const generateEnhancementPromptFromFeedback = async (suggestionsOnly: str
   return response.text.trim();
 };
 
+// Enhance a user-authored generation prompt to be more vivid and specific
+export const enhancePrompt = async (userPrompt: string): Promise<string> => {
+  const trimmed = (userPrompt || '').trim();
+  if (!trimmed) return '';
+
+  const system = `You enhance image generation prompts.
+Rules:
+- Keep the user's core idea intact.
+- Add concise, concrete visual details (subject, setting, lighting, mood, lens/style, composition, color, time/weather) when missing.
+- Respect neutrality: avoid copyrighted characters, logos, or brand names.
+- Keep under 120 words. No lists. Output only the enhanced prompt text.`;
+
+  const prompt = `${system}\n\nUser prompt:\n${trimmed}\n\nEnhanced prompt:`;
+
+  const response = await ai.models.generateContent({
+    model: 'gemini-2.5-flash',
+    contents: prompt,
+  });
+  logCriticalResponseInfo(response, 'Enhance Prompt');
+  if (response.promptFeedback?.blockReason) {
+    throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+  }
+  if (response.candidates?.[0]?.finishReason === 'SAFETY') {
+    throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+  }
+  return response.text.trim();
+};
+
 export const generateImageFromText = async (params: GenerationParams): Promise<string[]> => {
   const { prompt, style, aspectRatio, quality, numberOfImages } = params;
 

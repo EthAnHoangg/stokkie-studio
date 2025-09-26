@@ -2,7 +2,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { GeneratedImage, GenerationParams, ImageFile, StyleAnalysis, ImageMetadata } from '../types';
 import { NUMBER_OF_IMAGES_OPTIONS, EXAMPLE_PROMPTS, DEFAULT_ASPECT_RATIOS, DEFAULT_QUALITY_OPTIONS, DEFAULT_STYLE_OPTIONS, MAX_IMAGE_BYTES } from '../constants';
 import { fileToBase64, safeDownloadBase64Png } from '../utils';
-import { generateImageFromText, analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageVariation, suggestRelatedObjects, generateMetadata } from '../services/geminiService';
+import { generateImageFromText, analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageVariation, suggestRelatedObjects, generateMetadata, enhancePrompt } from '../services/geminiService';
 import { WandSparklesIcon, ResetIcon, ClipboardDocumentIcon, ChevronDownIcon, NewStyleIcon, ImageTextIcon } from './icons';
 
 // helpers centralized in utils.ts
@@ -399,13 +399,31 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
         <label htmlFor="prompt" className="block text-sm font-medium text-sky-400 mb-2">
           Describe the image you want to create:
         </label>
-        <textarea
-          id="prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)}
-          placeholder="e.g., A photorealistic image of a red panda playing a tiny banjo in a forest..."
-          rows={3}
-          className="w-full px-3 py-2 bg-black/20 border border-slate-700/80 rounded-md text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 resize-none"
-          disabled={anyProcessRunning}
-        />
+        <div className="relative">
+          <textarea
+            id="prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)}
+            placeholder="e.g., A photorealistic image of a red panda playing a tiny banjo in a forest..."
+            rows={3}
+            className="w-full pr-28 px-3 py-2 bg-black/20 border border-slate-700/80 rounded-md text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 resize-none"
+            disabled={anyProcessRunning}
+          />
+          <button
+            type="button"
+            onClick={async () => {
+              if (!prompt.trim()) return;
+              try {
+                const enhanced = await enhancePrompt(prompt);
+                setPrompt(enhanced);
+              } catch (err) {
+                const msg = err instanceof Error ? err.message : 'Failed to enhance prompt.';
+                setError(msg);
+              }
+            }}
+            className="absolute right-2 top-2 h-8 px-3 rounded-md text-xs font-semibold text-slate-200 bg-white/10 hover:bg-white/20 border border-slate-600/60"
+            disabled={anyProcessRunning || !prompt.trim()}
+            title="Enhance prompt"
+          >✨ Enhance</button>
+        </div>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Param selects... */}
@@ -595,17 +613,35 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
         {/* Right: Generation */}
         <div className="space-y-4">
             <h3 className="text-lg font-semibold text-slate-100">Describe the Variation</h3>
-             <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2">
                 <label htmlFor="variation-prompt" className="block text-sm font-medium text-sky-400">
                     How do you want to transform the image?
                 </label>
+              <div className="relative">
                 <textarea
                     id="variation-prompt" value={variationPrompt} onChange={(e) => setVariationPrompt(e.target.value)}
                     placeholder="e.g., Turn this into a cyberpunk city at night, raining, with neon lights."
                     rows={4}
-                    className="w-full px-3 py-2 bg-black/20 border border-slate-700/80 rounded-md text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500/50 resize-none"
+                    className="w-full pr-28 px-3 py-2 bg-black/20 border border-slate-700/80 rounded-md text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500/50 resize-none"
                     disabled={anyProcessRunning}
                 />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!variationPrompt.trim()) return;
+                    try {
+                      const enhanced = await enhancePrompt(variationPrompt);
+                      setVariationPrompt(enhanced);
+                    } catch (err) {
+                      const msg = err instanceof Error ? err.message : 'Failed to enhance prompt.';
+                      setError(msg);
+                    }
+                  }}
+                  className="absolute right-2 top-2 h-8 px-3 rounded-md text-xs font-semibold text-slate-200 bg-white/10 hover:bg-white/20 border border-slate-600/60"
+                  disabled={anyProcessRunning || !variationPrompt.trim()}
+                  title="Enhance prompt"
+                >✨ Enhance</button>
+              </div>
             </div>
             <NumberOfImagesSelector />
             <button
