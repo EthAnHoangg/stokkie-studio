@@ -1,8 +1,8 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { GeneratedImage, GenerationParams, ImageFile, StyleAnalysis } from '../types';
+import { GeneratedImage, GenerationParams, ImageFile, StyleAnalysis, ImageMetadata } from '../types';
 import { NUMBER_OF_IMAGES_OPTIONS, EXAMPLE_PROMPTS, DEFAULT_ASPECT_RATIOS, DEFAULT_QUALITY_OPTIONS, DEFAULT_STYLE_OPTIONS, MAX_IMAGE_BYTES } from '../constants';
 import { fileToBase64, safeDownloadBase64Png } from '../utils';
-import { generateImageFromText, analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageVariation, suggestRelatedObjects } from '../services/geminiService';
+import { generateImageFromText, analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageVariation, suggestRelatedObjects, generateMetadata } from '../services/geminiService';
 import { WandSparklesIcon, ResetIcon, ClipboardDocumentIcon, ChevronDownIcon, NewStyleIcon, ImageTextIcon } from './icons';
 
 // helpers centralized in utils.ts
@@ -51,6 +51,12 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
   const [sourceImage, setSourceImage] = useState<ImageFile | null>(null);
   const [variationPrompt, setVariationPrompt] = useState('');
   const [isUploadingSource, setIsUploadingSource] = useState(false);
+  // Expanded image modal state
+  const [expandedImage, setExpandedImage] = useState<GeneratedImage | null>(null);
+  const [isGeneratingMetadata, setIsGeneratingMetadata] = useState(false);
+  const [expandedImageMetadata, setExpandedImageMetadata] = useState<ImageMetadata | null>(null);
+  const [metadataError, setMetadataError] = useState<string | null>(null);
+  const [metadataTab, setMetadataTab] = useState<'details' | 'keywords'>('details');
   
   const anyProcessRunning = isGenerating || isAnalyzing || isUploadingSource;
 
@@ -258,6 +264,24 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
   };
 
   useEffect(() => {
+    // Keyboard shortcuts for modal actions
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!expandedImage) return;
+      if (e.key === 'Escape') {
+        handleCloseExpanded();
+      } else if (e.key.toLowerCase() === 'd') {
+        handleDownloadImage(expandedImage);
+      } else if (e.key.toLowerCase() === 'e') {
+        onEditWithAI(expandedImage);
+      } else if (e.key.toLowerCase() === 'm') {
+        if (!isGeneratingMetadata) handleGenerateMetadata();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [expandedImage, isGeneratingMetadata, onEditWithAI]);
+
+  useEffect(() => {
     const handlePaste = async (event: ClipboardEvent) => {
       if (anyProcessRunning) return;
 
@@ -297,6 +321,52 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
     if (!image.base64) return;
     const filename = `${(image.object || image.prompt).substring(0, 30).replace(/\s+/g, '_')}-${image.id}.png`;
     safeDownloadBase64Png(image.base64, filename);
+  };
+
+  const handleOpenExpanded = (image: GeneratedImage) => {
+    setExpandedImage(image);
+    setExpandedImageMetadata(null);
+    setMetadataError(null);
+    setIsGeneratingMetadata(false);
+    setMetadataTab('details');
+  };
+
+  const handleCloseExpanded = () => {
+    setExpandedImage(null);
+    setExpandedImageMetadata(null);
+    setMetadataError(null);
+    setIsGeneratingMetadata(false);
+  };
+
+  const handleGenerateMetadata = async () => {
+    if (!expandedImage || !expandedImage.base64) return;
+    setIsGeneratingMetadata(true);
+    setMetadataError(null);
+    setExpandedImageMetadata(null);
+    try {
+      const meta = await generateMetadata(expandedImage.base64, 'image/png');
+      setExpandedImageMetadata(meta);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to generate metadata.';
+      // Normalize safety filter messaging similar to App.tsx
+      if (msg.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || msg.toLowerCase().includes('blocked') || msg.toLowerCase().includes('safety')) {
+        setMetadataError('🚫 Metadata Generation Blocked: Content violates safety policies.');
+      } else if (msg.includes('Unsupported MIME type')) {
+        setMetadataError('🚫 Unsupported Image Format: Please use JPEG, PNG, GIF, or WebP.');
+      } else {
+        setMetadataError(msg);
+      }
+    } finally {
+      setIsGeneratingMetadata(false);
+    }
+  };
+
+  const handleCopyText = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      // no-op; clipboard might be blocked
+    }
   };
 
   const examplePrompts = EXAMPLE_PROMPTS;
@@ -576,7 +646,16 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {generatedImages.map((image) => (
               <div key={image.id} className="bg-black/30 border border-slate-700/80 rounded-lg overflow-hidden backdrop-blur-sm relative group">
-                <div className="aspect-square bg-black/40 flex items-center justify-center">
+                <div
+                  className="aspect-square bg-black/40 flex items-center justify-center cursor-zoom-in outline-none"
+                  tabIndex={0}
+                  onClick={() => image.status === 'complete' && image.base64 && handleOpenExpanded(image)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && image.status === 'complete' && image.base64) {
+                      handleOpenExpanded(image);
+                    }
+                  }}
+                >
                   {image.status === 'processing' ? (
                     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-violet-500"></div>
                   ) : image.status === 'error' ? (
@@ -584,6 +663,28 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
                   ) : image.base64 ? (
                     <img src={`data:image/png;base64,${image.base64}`} alt={image.prompt} className="w-full h-full object-cover" />
                   ) : null}
+                  {image.status === 'complete' && image.base64 && (
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors">
+                      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-2 py-1 text-[11px] font-medium text-white/90 bg-black/50 rounded-full border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity">Click to expand</div>
+                      <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          title="Download"
+                          onClick={(e) => { e.stopPropagation(); handleDownloadImage(image); }}
+                          className="w-8 h-8 rounded-full bg-black/50 hover:bg-black/60 border border-white/10 text-slate-200 text-sm flex items-center justify-center"
+                        >⬇️</button>
+                        <button
+                          title="Edit"
+                          onClick={(e) => { e.stopPropagation(); onEditWithAI(image); }}
+                          className="w-8 h-8 rounded-full bg-black/50 hover:bg-black/60 border border-white/10 text-slate-200 text-sm flex items-center justify-center"
+                        >🎨</button>
+                        <button
+                          title="Expand"
+                          onClick={(e) => { e.stopPropagation(); handleOpenExpanded(image); }}
+                          className="w-8 h-8 rounded-full bg-black/50 hover:bg-black/60 border border-white/10 text-slate-200 text-sm flex items-center justify-center"
+                        >🔍</button>
+                      </div>
+                    </div>
+                  )}
                 </div>
                  {image.sourceImage ? (
                     <div className="absolute top-2 left-2 z-10 flex items-center gap-2 bg-black/60 backdrop-blur-sm p-1 pr-2 rounded-full border border-slate-600" title="Generated from a source image">
@@ -603,18 +704,89 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
                   <p className="text-xs text-slate-400 mb-3 line-clamp-2">
                     {image.sourceImage ? image.prompt : image.object ? `Style-based generation of "${image.object}"` : image.prompt}
                   </p>
-                  {image.status === 'complete' && image.base64 && (
-                    <div className="space-y-2">
-                      <button onClick={() => handleDownloadImage(image)} className="w-full bg-emerald-600/80 hover:bg-emerald-600 text-white px-3 py-2 rounded text-sm font-medium transition-all">Download</button>
-                      <button onClick={() => onEditWithAI(image)} className="w-full bg-violet-600/80 hover:bg-violet-600 text-white px-3 py-2 rounded text-sm font-medium transition-all">🎨 Edit with AI</button>
-                    </div>
-                  )}
+                  {false && image.status === 'complete' && image.base64}
                 </div>
               </div>
             ))}
           </div>
         )}
       </div>
+      {expandedImage && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/70" onClick={handleCloseExpanded}></div>
+          <div className="relative z-10 w-[90vw] max-w-5xl max-h-[90vh] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-700">
+              <div>
+                <p className="text-slate-200 text-sm font-semibold">{expandedImage.object ? expandedImage.object : (expandedImage.sourceImage ? 'Image Variation' : 'From Text Prompt')}</p>
+                <p className="text-slate-400 text-xs line-clamp-1">{expandedImage.prompt}</p>
+              </div>
+              <button onClick={handleCloseExpanded} className="text-slate-300 hover:text-white text-sm bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-md border border-slate-600">Close</button>
+            </div>
+            <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-0 overflow-hidden">
+              <div className="relative bg-black/40 flex items-center justify-center p-4">
+                <img src={`data:image/png;base64,${expandedImage.base64}`} alt={expandedImage.prompt} className="max-h-full max-w-full object-contain rounded" />
+              </div>
+              <div className="flex flex-col border-l border-slate-700 max-h-[60vh] md:max-h-none">
+                <div className="p-4 border-b border-slate-700">
+                  {!expandedImageMetadata && !isGeneratingMetadata && !metadataError && (
+                    <div className="text-sm text-slate-400">Generate metadata to get a title, description, and keywords.</div>
+                  )}
+                  {metadataError && (
+                    <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded p-2">{metadataError}</div>
+                  )}
+                </div>
+                <div className="p-0 overflow-auto flex-1 flex flex-col">
+                  {isGeneratingMetadata && (
+                    <div className="p-4 flex items-center gap-3 text-slate-300 text-sm"><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-sky-400"></div>Generating metadata...</div>
+                  )}
+                  {expandedImageMetadata && (
+                    <div className="flex-1 flex flex-col">
+                      <div className="px-4 pt-3">
+                        <div className="inline-flex items-center bg-black/30 border border-slate-700 rounded-lg p-1">
+                          <button onClick={() => setMetadataTab('details')} className={`px-3 py-1.5 text-xs rounded-md ${metadataTab === 'details' ? 'bg-slate-700 text-white' : 'text-slate-300 hover:text-white'}`}>Details</button>
+                          <button onClick={() => setMetadataTab('keywords')} className={`px-3 py-1.5 text-xs rounded-md ${metadataTab === 'keywords' ? 'bg-slate-700 text-white' : 'text-slate-300 hover:text-white'}`}>Keywords</button>
+                        </div>
+                      </div>
+                      {metadataTab === 'details' && (
+                        <div className="p-4 space-y-3">
+                          <div className="flex items-center justify-between">
+                            <h4 className="text-slate-200 text-sm font-semibold">Title</h4>
+                            <button onClick={() => expandedImageMetadata && handleCopyText(expandedImageMetadata.title)} className="text-xs text-slate-300 bg-white/10 hover:bg-white/20 border border-slate-600 px-2 py-1 rounded">Copy</button>
+                          </div>
+                          <p className="text-slate-300 text-sm">{expandedImageMetadata.title}</p>
+                          <div className="flex items-center justify-between pt-2">
+                            <h4 className="text-slate-200 text-sm font-semibold">Description</h4>
+                            <button onClick={() => expandedImageMetadata && handleCopyText(expandedImageMetadata.description)} className="text-xs text-slate-300 bg-white/10 hover:bg-white/20 border border-slate-600 px-2 py-1 rounded">Copy</button>
+                          </div>
+                          <p className="text-slate-300 text-sm leading-relaxed">{expandedImageMetadata.description}</p>
+                        </div>
+                      )}
+                      {metadataTab === 'keywords' && (
+                        <div className="p-4 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <h4 className="text-slate-200 text-sm font-semibold">Keywords</h4>
+                            <button onClick={() => expandedImageMetadata && handleCopyText(expandedImageMetadata.keywords.join(', '))} className="text-xs text-slate-300 bg-white/10 hover:bg-white/20 border border-slate-600 px-2 py-1 rounded">Copy All</button>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {expandedImageMetadata.keywords.map((k, i) => (
+                              <span key={`${k}-${i}`} className="text-[11px] text-slate-200 bg-white/5 border border-slate-600/60 px-2 py-1 rounded-full">{k}</span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <div className="sticky bottom-0 bg-slate-900 border-t border-slate-700 p-3 flex gap-2">
+                  <button onClick={() => onEditWithAI(expandedImage)} className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-semibold text-slate-200 bg-gradient-to-r from-violet-600/70 to-fuchsia-600/70 hover:from-violet-600 hover:to-fuchsia-600 border border-violet-500/40 shadow-md shadow-violet-900/30">🎨 Edit</button>
+                  <button onClick={handleGenerateMetadata} disabled={isGeneratingMetadata} className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-semibold text-white bg-sky-600/90 hover:bg-sky-600 disabled:bg-slate-600">{isGeneratingMetadata ? 'Generating…' : '📝 Generate Metadata'}</button>
+                  <button onClick={() => handleDownloadImage(expandedImage)} className="ml-auto inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium text-slate-200 bg-white/5 hover:bg-white/10 border border-slate-600/60">⬇️ Download</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
