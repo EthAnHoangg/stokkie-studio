@@ -151,4 +151,4 @@ export interface StyleAnalysis {
   suggestions?: string[];
 }
 
-export type AppMode = 'upload' | 'generate' | 'qa';
+export type AppMode = 'dashboard' | 'upload' | 'generate' | 'qa';

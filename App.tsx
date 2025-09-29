@@ -15,6 +15,7 @@ import { MetadataDisplay } from './components/MetadataDisplay';
 import { FeedbackDisplay } from './components/FeedbackDisplay';
 import { EditorialInfoDisplay as EditorialInfoDisplayComp } from './components/EditorialInfoDisplay';
 import { InpaintingCanvas, InpaintingCanvasHandles } from './components/InpaintingCanvas';
+import { Dashboard } from './components/Dashboard';
 
 // --- Helper Function ---
 
@@ -665,6 +666,10 @@ export default function App() {
 
   const renderContent = () => {
     switch (appMode) {
+      case 'dashboard':
+        return (
+          <Dashboard batch={batch} generatedImages={generatedImages} />
+        );
       case 'upload':
         return batch.length === 0 ? (
           <ImageUploader onImageUpload={handleImageUpload} setIsLoading={setIsUploading} setError={setError} />
@@ -1205,6 +1210,16 @@ export default function App() {
       {/* Navigation Tabs */}
       <div className="flex justify-center mb-8">
         <div className="bg-black/20 backdrop-blur-lg border border-slate-700/80 rounded-lg p-1 flex space-x-1">
+          <button
+            onClick={() => setAppMode('dashboard')}
+            className={`px-6 py-3 rounded-md font-medium transition-all ${
+              appMode === 'dashboard'
+                ? 'bg-gradient-to-r from-slate-600 to-slate-500 text-white shadow-lg shadow-slate-500/25'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+            }`}
+          >
+            🏠 Dashboard
+          </button>
           <button
             onClick={() => setAppMode('upload')}
             className={`px-6 py-3 rounded-md font-medium transition-all ${
