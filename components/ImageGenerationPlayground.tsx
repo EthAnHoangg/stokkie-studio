@@ -57,6 +57,8 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
   const [expandedImageMetadata, setExpandedImageMetadata] = useState<ImageMetadata | null>(null);
   const [metadataError, setMetadataError] = useState<string | null>(null);
   const [metadataTab, setMetadataTab] = useState<'details' | 'keywords'>('details');
+  const [isEnhancingTextPrompt, setIsEnhancingTextPrompt] = useState(false);
+  const [isEnhancingVariationPrompt, setIsEnhancingVariationPrompt] = useState(false);
   
   const anyProcessRunning = isGenerating || isAnalyzing || isUploadingSource;
 
@@ -411,18 +413,21 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
             type="button"
             onClick={async () => {
               if (!prompt.trim()) return;
+              setIsEnhancingTextPrompt(true);
               try {
                 const enhanced = await enhancePrompt(prompt);
                 setPrompt(enhanced);
               } catch (err) {
                 const msg = err instanceof Error ? err.message : 'Failed to enhance prompt.';
                 setError(msg);
+              } finally {
+                setIsEnhancingTextPrompt(false);
               }
             }}
             className="absolute right-2 top-2 h-8 px-3 rounded-md text-xs font-semibold text-slate-200 bg-white/10 hover:bg-white/20 border border-slate-600/60"
-            disabled={anyProcessRunning || !prompt.trim()}
+            disabled={anyProcessRunning || isEnhancingTextPrompt || !prompt.trim()}
             title="Enhance prompt"
-          >✨ Enhance</button>
+          >{isEnhancingTextPrompt ? 'Enhancing…' : '✨ Enhance'}</button>
         </div>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -629,18 +634,21 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
                   type="button"
                   onClick={async () => {
                     if (!variationPrompt.trim()) return;
+                    setIsEnhancingVariationPrompt(true);
                     try {
                       const enhanced = await enhancePrompt(variationPrompt);
                       setVariationPrompt(enhanced);
                     } catch (err) {
                       const msg = err instanceof Error ? err.message : 'Failed to enhance prompt.';
                       setError(msg);
+                    } finally {
+                      setIsEnhancingVariationPrompt(false);
                     }
                   }}
                   className="absolute right-2 top-2 h-8 px-3 rounded-md text-xs font-semibold text-slate-200 bg-white/10 hover:bg-white/20 border border-slate-600/60"
-                  disabled={anyProcessRunning || !variationPrompt.trim()}
+                  disabled={anyProcessRunning || isEnhancingVariationPrompt || !variationPrompt.trim()}
                   title="Enhance prompt"
-                >✨ Enhance</button>
+                >{isEnhancingVariationPrompt ? 'Enhancing…' : '✨ Enhance'}</button>
               </div>
             </div>
             <NumberOfImagesSelector />
