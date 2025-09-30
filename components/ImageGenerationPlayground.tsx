@@ -3,10 +3,7 @@ import { GeneratedImage, GenerationParams, ImageFile, StyleAnalysis, ImageMetada
 import { NUMBER_OF_IMAGES_OPTIONS, EXAMPLE_PROMPTS, DEFAULT_ASPECT_RATIOS, DEFAULT_QUALITY_OPTIONS, DEFAULT_STYLE_OPTIONS, MAX_IMAGE_BYTES } from '../constants';
 import { fileToBase64, safeDownloadBase64Png } from '../utils';
 import { generateImageFromText, analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageVariation, suggestRelatedObjects, generateMetadata, enhancePrompt } from '../services/geminiService';
-import { WandSparklesIcon, ResetIcon, ClipboardDocumentIcon, ChevronDownIcon, NewStyleIcon, ImageTextIcon } from './icons';
-
-// helpers centralized in utils.ts
-
+import { SparklesDiamondIcon, ResetIcon, ClipboardDocumentIcon, ChevronDownIcon, NewStyleIcon, ImageTextIcon, DownloadIcon, PaintBrushIcon, SearchIcon, TextToImageIcon, WarningIcon } from './icons';
 interface ImageGenerationPlaygroundProps {
   generatedImages: GeneratedImage[];
   onImageGenerated: (image: GeneratedImage) => void;
@@ -51,12 +48,15 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
   const [sourceImage, setSourceImage] = useState<ImageFile | null>(null);
   const [variationPrompt, setVariationPrompt] = useState('');
   const [isUploadingSource, setIsUploadingSource] = useState(false);
+  
   // Expanded image modal state
   const [expandedImage, setExpandedImage] = useState<GeneratedImage | null>(null);
   const [isGeneratingMetadata, setIsGeneratingMetadata] = useState(false);
   const [expandedImageMetadata, setExpandedImageMetadata] = useState<ImageMetadata | null>(null);
   const [metadataError, setMetadataError] = useState<string | null>(null);
   const [metadataTab, setMetadataTab] = useState<'details' | 'keywords'>('details');
+  const [isEnhancingTextPrompt, setIsEnhancingTextPrompt] = useState(false);
+  const [isEnhancingVariationPrompt, setIsEnhancingVariationPrompt] = useState(false);
   
   const anyProcessRunning = isGenerating || isAnalyzing || isUploadingSource;
 
@@ -114,16 +114,14 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
       const imageFile: ImageFile = { file, previewUrl: URL.createObjectURL(file), base64, mimeType: file.type };
       setReferenceImage(imageFile);
 
-      // Run analysis and suggestions in parallel
-      const descriptionPromise = analyzeImageStyle(base64, file.type);
-      const suggestionsPromise = suggestRelatedObjects(base64, file.type);
-
-      const [description, suggestions] = await Promise.all([descriptionPromise, suggestionsPromise]);
+      const [description, suggestions] = await Promise.all([
+        analyzeImageStyle(base64, file.type),
+        suggestRelatedObjects(base64, file.type)
+      ]);
       
       const masterPrompt = await createMasterPromptForAssetGeneration(description);
       
       setStyleAnalysis({ description, masterPrompt, suggestions });
-      // Keep panel collapsed by default after analysis completes
       setIsAnalysisExpanded(false);
     } catch (err) {
       console.error('Style analysis failed:', err);
@@ -155,7 +153,7 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
     }));
 
     newAssetPlaceholders.forEach(asset => onImageGenerated(asset));
-    setAssetInput(''); // Clear input after starting
+    setAssetInput('');
 
     let errorSet = false;
 
@@ -163,17 +161,15 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
       generateImageFromText({
         prompt: placeholder.prompt,
         aspectRatio: '1:1',
-        numberOfImages: 1, // Generate one image per object
+        numberOfImages: 1,
       })
       .then(results => {
         onImageUpdate(placeholder.id, { base64: results[0], status: 'complete' });
       })
       .catch(err => {
         const errorMessage = err instanceof Error ? err.message : 'Failed to generate asset.';
-        // FIX: Replaced undefined 'error' variable with a local flag 'errorSet' to ensure
-        // the global error is set only once for the first error in a batch operation.
         if (!errorSet) {
-          setError(errorMessage); // Show first error for the batch
+          setError(errorMessage);
           errorSet = true;
         }
         onImageUpdate(placeholder.id, { status: 'error', error: errorMessage });
@@ -181,7 +177,6 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
     );
 
     await Promise.all(generationPromises);
-
     setIsGenerating(false);
 
   }, [assetInput, styleAnalysis, referenceImage, setError, onImageGenerated, onImageUpdate]);
@@ -264,7 +259,6 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
   };
 
   useEffect(() => {
-    // Keyboard shortcuts for modal actions
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!expandedImage) return;
       if (e.key === 'Escape') {
@@ -348,7 +342,6 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
       setExpandedImageMetadata(meta);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to generate metadata.';
-      // Normalize safety filter messaging similar to App.tsx
       if (msg.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || msg.toLowerCase().includes('blocked') || msg.toLowerCase().includes('safety')) {
         setMetadataError('🚫 Metadata Generation Blocked: Content violates safety policies.');
       } else if (msg.includes('Unsupported MIME type')) {
@@ -373,116 +366,145 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
 
   const NumberOfImagesSelector = () => (
     <div>
-        <label className="block text-sm font-medium text-slate-300 mb-1">Number of Images</label>
-        <div className="flex gap-1 bg-black/20 border border-slate-700/80 rounded-md p-1">
-            {(NUMBER_OF_IMAGES_OPTIONS).map((num) =>
-                <button
-                    key={num}
-                    onClick={() => setNumberOfImages(num)}
-                    disabled={anyProcessRunning}
-                    className={`flex-1 px-3 py-1.5 rounded text-sm font-medium transition-colors ${
-                        numberOfImages === num
-                            ? 'bg-violet-600 text-white shadow-md'
-                            : 'bg-transparent text-slate-300 hover:bg-white/10'
-                    }`}
-                >
-                    {num}
-                </button>
-            )}
-        </div>
+      <label className="block text-sm font-medium text-slate-300 mb-2">Number of Images</label>
+      <div className="flex gap-2">
+        {(NUMBER_OF_IMAGES_OPTIONS).map((num) =>
+          <button
+            key={num}
+            onClick={() => setNumberOfImages(num)}
+            disabled={anyProcessRunning}
+            className={`flex-1 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all ${ 
+              numberOfImages === num
+                ? 'bg-indigo-600 text-white shadow-md'
+                : 'bg-slate-700/30 text-slate-300 hover:bg-slate-700/50 border border-slate-600/50'
+            }`}
+          >
+            {num}
+          </button>
+        )}
+      </div>
     </div>
   );
 
   const renderTextToImage = () => (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div>
-        <label htmlFor="prompt" className="block text-sm font-medium text-sky-400 mb-2">
-          Describe the image you want to create:
+        <label htmlFor="prompt" className="block text-sm font-medium text-slate-300 mb-3">
+          Describe Your Image
         </label>
         <div className="relative">
           <textarea
-            id="prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)}
-            placeholder="e.g., A photorealistic image of a red panda playing a tiny banjo in a forest..."
-            rows={3}
-            className="w-full pr-28 px-3 py-2 bg-black/20 border border-slate-700/80 rounded-md text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 resize-none"
+            id="prompt" 
+            value={prompt} 
+            onChange={(e) => setPrompt(e.target.value)}
+            placeholder="A serene mountain lake at sunset, with dramatic clouds reflecting on still water, photorealistic style..."
+            rows={4}
+            className="w-full pr-24 px-4 py-3 bg-slate-900/50 border border-slate-700/50 rounded-lg text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 resize-none transition-all"
             disabled={anyProcessRunning}
           />
           <button
             type="button"
             onClick={async () => {
               if (!prompt.trim()) return;
+              setIsEnhancingTextPrompt(true);
               try {
                 const enhanced = await enhancePrompt(prompt);
                 setPrompt(enhanced);
               } catch (err) {
                 const msg = err instanceof Error ? err.message : 'Failed to enhance prompt.';
                 setError(msg);
+              } finally {
+                setIsEnhancingTextPrompt(false);
               }
             }}
-            className="absolute right-2 top-2 h-8 px-3 rounded-md text-xs font-semibold text-slate-200 bg-white/10 hover:bg-white/20 border border-slate-600/60"
-            disabled={anyProcessRunning || !prompt.trim()}
-            title="Enhance prompt"
-          >✨ Enhance</button>
+            className="absolute right-3 top-3 px-3 py-1.5 rounded-md text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 border border-indigo-500/50 transition-all shadow-sm"
+            disabled={anyProcessRunning || isEnhancingTextPrompt || !prompt.trim()}
+            title="Enhance prompt with AI"
+          >
+            {isEnhancingTextPrompt ? 'Enhancing...' : '✨ Enhance'}
+          </button>
         </div>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Param selects... */}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">Style</label>
-              <select
-                value={generationParams.style}
-                onChange={(e) => setGenerationParams(prev => ({ ...prev, style: e.target.value }))}
-                className="w-full px-3 py-2 bg-black/20 border border-slate-700/80 rounded-md text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
-                disabled={anyProcessRunning}
-              >
-                {DEFAULT_STYLE_OPTIONS.map((s) => (
-                  <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
-                ))}
-              </select>
-            </div>
+          <label className="block text-sm font-medium text-slate-300 mb-2">Style</label>
+          <select
+            value={generationParams.style}
+            onChange={(e) => setGenerationParams(prev => ({ ...prev, style: e.target.value }))}
+            className="w-full px-4 py-2.5 bg-slate-900/50 border border-slate-700/50 rounded-lg text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
+            disabled={anyProcessRunning}
+          >
+            {DEFAULT_STYLE_OPTIONS.map((s) => (
+              <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
+            ))}
+          </select>
+        </div>
 
-            <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">Aspect Ratio</label>
-              <select
-                value={generationParams.aspectRatio}
-                onChange={(e) => setGenerationParams(prev => ({ ...prev, aspectRatio: e.target.value }))}
-                className="w-full px-3 py-2 bg-black/20 border border-slate-700/80 rounded-md text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
-                disabled={anyProcessRunning}
-              >
-                {DEFAULT_ASPECT_RATIOS.map((r) => (
-                  <option key={r} value={r}>{r === '1:1' ? 'Square (1:1)' : r === '16:9' ? 'Landscape (16:9)' : r === '9:16' ? 'Portrait (9:16)' : 'Standard (4:3)'}</option>
-                ))}
-              </select>
-            </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-300 mb-2">Aspect Ratio</label>
+          <select
+            value={generationParams.aspectRatio}
+            onChange={(e) => setGenerationParams(prev => ({ ...prev, aspectRatio: e.target.value }))}
+            className="w-full px-4 py-2.5 bg-slate-900/50 border border-slate-700/50 rounded-lg text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
+            disabled={anyProcessRunning}
+          >
+            {DEFAULT_ASPECT_RATIOS.map((r) => (
+              <option key={r} value={r}>
+                {r === '1:1' ? 'Square (1:1)' : r === '16:9' ? 'Landscape (16:9)' : r === '9:16' ? 'Portrait (9:16)' : 'Standard (4:3)'}
+              </option>
+            ))}
+          </select>
+        </div>
 
-            <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">Quality</label>
-              <select
-                value={generationParams.quality}
-                onChange={(e) => setGenerationParams(prev => ({ ...prev, quality: e.target.value }))}
-                className="w-full px-3 py-2 bg-black/20 border border-slate-700/80 rounded-md text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
-                disabled={anyProcessRunning}
-              >
-                {DEFAULT_QUALITY_OPTIONS.map((q) => (
-                  <option key={q} value={q}>
-                    {q === 'high' ? 'High Quality' : q === 'standard' ? 'Standard' : 'Fast Generation'}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <NumberOfImagesSelector />
+        <div>
+          <label className="block text-sm font-medium text-slate-300 mb-2">Quality</label>
+          <select
+            value={generationParams.quality}
+            onChange={(e) => setGenerationParams(prev => ({ ...prev, quality: e.target.value }))}
+            className="w-full px-4 py-2.5 bg-slate-900/50 border border-slate-700/50 rounded-lg text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
+            disabled={anyProcessRunning}
+          >
+            {DEFAULT_QUALITY_OPTIONS.map((q) => (
+              <option key={q} value={q}>
+                {q === 'high' ? 'High Quality' : q === 'standard' ? 'Standard' : 'Fast'}
+              </option>
+            ))}
+          </select>
+        </div>
+        
+        <NumberOfImagesSelector />
       </div>
+
       <button
-        onClick={handleGenerateFromText} disabled={anyProcessRunning || !prompt.trim()}
-        className="w-full bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold px-6 py-3 rounded-md shadow-md shadow-violet-500/20 hover:shadow-lg hover:shadow-violet-500/40 hover:from-violet-700 hover:to-purple-700 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed"
+        onClick={handleGenerateFromText} 
+        disabled={anyProcessRunning || !prompt.trim()}
+        className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-3 rounded-lg shadow-lg hover:shadow-xl transition-all disabled:bg-slate-700 disabled:cursor-not-allowed disabled:shadow-none"
       >
-        {isGenerating ? "Generating..." : `Generate ${numberOfImages > 1 ? `${numberOfImages} Images` : 'Image'}`}
+        {isGenerating ? (
+          <span className="flex items-center justify-center gap-2">
+            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+            Generating...
+          </span>
+        ) : (
+          `Generate ${numberOfImages > 1 ? `${numberOfImages} Images` : 'Image'}`
+        )}
       </button>
-      <div className="mt-4">
-          <h3 className="text-sm font-medium text-slate-300 mb-2">Example prompts to try:</h3>
-          <div className="flex flex-wrap gap-2">
-            {examplePrompts.map((p, i) => <button key={i} onClick={() => setPrompt(p)} disabled={anyProcessRunning} className="text-xs bg-white/10 hover:bg-white/20 text-slate-300 px-3 py-1 rounded-full transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-slate-600/60">{p}</button>)}
-          </div>
+
+      <div className="pt-2">
+        <h4 className="text-xs font-medium text-slate-400 mb-3 uppercase tracking-wider">Example Prompts</h4>
+        <div className="flex flex-wrap gap-2">
+          {examplePrompts.map((p, i) => (
+            <button 
+              key={i} 
+              onClick={() => setPrompt(p)} 
+              disabled={anyProcessRunning} 
+              className="text-xs bg-slate-700/30 hover:bg-slate-700/50 text-slate-300 hover:text-white px-3 py-1.5 rounded-full transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-slate-600/50 hover:border-slate-500"
+            >
+              {p}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -491,98 +513,120 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
     const objectCount = assetInput.trim() ? assetInput.trim().split('\n').filter(Boolean).length : 0;
     
     return !referenceImage ? (
-        <div className="flex flex-col items-center justify-center bg-black/25 border border-slate-600/60 rounded-xl p-12 text-center transition-all duration-300 hover:border-slate-500/80 hover:bg-black/35 hover:shadow-xl hover:shadow-teal-500/10">
-            <NewStyleIcon className="w-16 h-16 text-teal-400 mb-4 drop-shadow-lg" />
-            <h2 className="text-xl font-bold text-slate-100 mb-2">Upload a Style Reference Image</h2>
-            <p className="text-slate-400 mb-2">The AI will analyze its style to generate new assets.</p>
-            <p className="text-slate-500 text-sm mb-6">You can also paste an image from your clipboard.</p>
-            <label htmlFor="asset-file-upload" className="cursor-pointer bg-gradient-to-r from-teal-600 to-green-500 text-white font-semibold px-6 py-3 rounded-lg shadow-lg shadow-teal-500/25 hover:from-teal-700 hover:to-green-600 hover:shadow-teal-500/40 transition-all duration-300 transform hover:scale-105">
-                Select Image
-            </label>
-            <input id="asset-file-upload" type="file" className="hidden" accept="image/jpeg,image/png,image/webp" onChange={(e) => e.target.files && handleStyleImageUpload(e.target.files[0])} />
+      <div className="flex flex-col items-center justify-center bg-slate-800/30 border-2 border-dashed border-slate-600/50 rounded-xl p-16 text-center transition-all duration-300 hover:border-indigo-500/50 hover:bg-slate-800/50 group">
+        <div className="w-20 h-20 rounded-full bg-indigo-600/20 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+          <NewStyleIcon className="w-10 h-10 text-indigo-400" />
         </div>
+        <h2 className="text-xl font-bold text-slate-100 mb-2">Upload a Style Reference</h2>
+        <p className="text-slate-300 mb-2">AI will analyze its visual style to generate matching assets</p>
+        <p className="text-slate-500 text-sm mb-8">Paste from clipboard or click to browse</p>
+        <label htmlFor="asset-file-upload" className="cursor-pointer inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-8 py-3 rounded-lg shadow-lg hover:shadow-xl transition-all transform hover:scale-105">
+          <UploadIcon className="w-5 h-5" />
+          Select Image
+        </label>
+        <input id="asset-file-upload" type="file" className="hidden" accept="image/jpeg,image/png,image/webp" onChange={(e) => e.target.files && handleStyleImageUpload(e.target.files[0])} />
+      </div>
     ) : (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left: Reference */}
         <div className="space-y-4">
           <div className="flex justify-between items-center">
             <h3 className="text-lg font-semibold text-slate-100">Style Reference</h3>
-            <button onClick={resetStyleGenerator} disabled={anyProcessRunning} className="flex items-center gap-2 text-sm bg-white/10 text-slate-300 font-semibold py-1 px-3 rounded-md hover:bg-white/20 transition-colors border border-slate-700 disabled:opacity-50"><ResetIcon className="w-4 h-4"/> New Style</button>
-          </div>
-          <img src={referenceImage.previewUrl} alt="Style Reference" className="w-full aspect-square object-cover rounded-lg border-2 border-slate-700" />
-        </div>
-        {/* Right: Generation + Analysis */}
-        <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-slate-100">Generate New Asset(s)</h3>
-             <div className="flex flex-col gap-2">
-                <label htmlFor="asset-object" className="block text-sm font-medium text-sky-400">
-                    What asset(s) do you want to create? (one per line)
-                </label>
-                <textarea
-                    id="asset-object"
-                    value={assetInput}
-                    onChange={(e) => setAssetInput(e.target.value)}
-                    placeholder="a treasure chest&#10;a health potion&#10;a shield"
-                    rows={4}
-                    className="w-full bg-black/30 border border-slate-600 rounded-md px-4 py-3 text-slate-200 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none placeholder-slate-500 resize-none"
-                    disabled={anyProcessRunning || !styleAnalysis}
-                />
-            </div>
-             {styleAnalysis?.suggestions && styleAnalysis.suggestions.length > 0 && !isAnalyzing && (
-              <div className="pt-2">
-                <h4 className="text-sm font-medium text-slate-300 mb-2">💡 Suggestions:</h4>
-                <div className="flex flex-wrap gap-2">
-                  {styleAnalysis.suggestions.map((suggestion, i) => (
-                    <button
-                      key={i}
-                      onClick={() => setAssetInput(prev => prev ? `${prev}\n${suggestion}`.trim() : suggestion)}
-                      disabled={anyProcessRunning}
-                      className="text-xs bg-teal-500/10 hover:bg-teal-500/20 text-teal-200 px-3 py-1.5 rounded-full transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-teal-500/20"
-                    >
-                      {suggestion}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            <button
-                onClick={handleGenerateAsset}
-                disabled={anyProcessRunning || !assetInput.trim() || !styleAnalysis}
-                className="w-full bg-gradient-to-r from-teal-600 to-green-500 text-white font-semibold px-6 py-3 rounded-md shadow-md shadow-teal-500/20 hover:shadow-lg hover:shadow-teal-500/40 hover:from-teal-700 hover:to-green-600 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed"
+            <button 
+              onClick={resetStyleGenerator} 
+              disabled={anyProcessRunning} 
+              className="flex items-center gap-2 text-sm bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 font-medium py-2 px-3 rounded-lg transition-all border border-slate-600/50 disabled:opacity-50"
             >
-                {isGenerating ? 'Generating...' : `Generate ${objectCount > 1 ? `${objectCount} Assets` : 'Asset'}`}
+              <ResetIcon className="w-4 h-4"/> 
+              Change
+            </button>
+          </div>
+          <div className="relative rounded-lg overflow-hidden border-2 border-slate-700/50">
+            <img src={referenceImage.previewUrl} alt="Style Reference" className="w-full aspect-square object-cover" />
+          </div>
+          
+          {/* Analysis Panel */}
+          <div className="bg-slate-900/50 rounded-lg border border-slate-700/50">
+            <button 
+              onClick={() => setIsAnalysisExpanded(!isAnalysisExpanded)}
+              className="w-full flex justify-between items-center p-4 hover:bg-slate-800/50 transition-all rounded-lg"
+              disabled={isAnalyzing || !styleAnalysis}
+            >
+              <h4 className="text-sm font-semibold text-slate-200">AI Style Analysis</h4>
+              {!isAnalyzing && styleAnalysis && (
+                <ChevronDownIcon className={`w-5 h-5 text-slate-400 transition-transform duration-300 ${isAnalysisExpanded ? 'rotate-180' : ''}`} />
+              )}
             </button>
 
-            {/* Analysis Panel moved directly under generation block */}
-            <div className="bg-black/30 rounded-lg border border-slate-700">
-              <button 
-                onClick={() => setIsAnalysisExpanded(!isAnalysisExpanded)}
-                className="w-full flex justify-between items-center p-4 disabled:cursor-not-allowed"
-                disabled={isAnalyzing || !styleAnalysis}
-              >
-                <h4 className="text-md font-semibold text-teal-300">AI Style Analysis</h4>
-                {!isAnalyzing && styleAnalysis && (
-                  <ChevronDownIcon className={`w-5 h-5 text-slate-400 transition-transform duration-300 ${isAnalysisExpanded ? 'rotate-180' : ''}`} />
-                )}
-              </button>
-
-              {isAnalyzing ? (
-                <div className="p-4 border-t border-slate-700 flex items-center gap-3">
-                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-teal-400"></div>
-                  <p className="text-sm text-slate-400">Analyzing style...</p>
-                </div>
-              ) : (
-                styleAnalysis && (
-                  <div className={`transition-all duration-500 ease-in-out overflow-hidden ${isAnalysisExpanded ? 'max-h-96' : 'max-h-0'}`}>
-                    <div className="p-4 pt-0">
-                      <div className="border-t border-slate-700 pt-4">
-                        <p className="text-sm text-slate-300 leading-relaxed">{styleAnalysis.description}</p>
-                      </div>
+            {isAnalyzing ? (
+              <div className="px-4 pb-4 flex items-center gap-3">
+                <div className="animate-spin rounded-full h-5 w-5 border-2 border-indigo-400 border-t-transparent"></div>
+                <p className="text-sm text-slate-400">Analyzing visual style...</p>
+              </div>
+            ) : (
+              styleAnalysis && (
+                <div className={`transition-all duration-300 ease-in-out overflow-hidden ${isAnalysisExpanded ? 'max-h-96' : 'max-h-0'}`}>
+                  <div className="px-4 pb-4">
+                    <div className="border-t border-slate-700/50 pt-4">
+                      <p className="text-sm text-slate-300 leading-relaxed">{styleAnalysis.description}</p>
                     </div>
                   </div>
-                )
-              )}
+                </div>
+              )
+            )}
+          </div>
+        </div>
+
+        {/* Right: Generation */}
+        <div className="space-y-4">
+          <h3 className="text-lg font-semibold text-slate-100">Generate New Assets</h3>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="asset-object" className="block text-sm font-medium text-slate-300">
+              What assets do you want to create? (one per line)
+            </label>
+            <textarea
+              id="asset-object"
+              value={assetInput}
+              onChange={(e) => setAssetInput(e.target.value)}
+              placeholder="magical sword&#10;health potion&#10;treasure chest&#10;shield"
+              rows={5}
+              className="w-full bg-slate-900/50 border border-slate-700/50 rounded-lg px-4 py-3 text-slate-200 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 outline-none placeholder-slate-500 resize-none transition-all"
+              disabled={anyProcessRunning || !styleAnalysis}
+            />
+          </div>
+          
+          {styleAnalysis?.suggestions && styleAnalysis.suggestions.length > 0 && !isAnalyzing && (
+            <div>
+              <h4 className="text-xs font-medium text-slate-400 mb-2 uppercase tracking-wider">Suggestions</h4>
+              <div className="flex flex-wrap gap-2">
+                {styleAnalysis.suggestions.map((suggestion, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setAssetInput(prev => prev ? `${prev}\n${suggestion}`.trim() : suggestion)}
+                    disabled={anyProcessRunning}
+                    className="text-xs bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 px-3 py-1.5 rounded-full transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-indigo-500/20"
+                  >
+                    + {suggestion}
+                  </button>
+                ))}
+              </div>
             </div>
+          )}
+          
+          <button
+            onClick={handleGenerateAsset}
+            disabled={anyProcessRunning || !assetInput.trim() || !styleAnalysis}
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-3 rounded-lg shadow-lg hover:shadow-xl transition-all disabled:bg-slate-700 disabled:cursor-not-allowed disabled:shadow-none"
+          >
+            {isGenerating ? (
+              <span className="flex items-center justify-center gap-2">
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                Generating...
+              </span>
+            ) : (
+              `Generate ${objectCount > 1 ? `${objectCount} Assets` : 'Asset'}`
+            )}
+          </button>
         </div>
       </div>
     )
@@ -590,222 +634,440 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
 
   const renderImageToImage = () => (
     !sourceImage ? (
-        <div className="flex flex-col items-center justify-center bg-black/25 border border-slate-600/60 rounded-xl p-12 text-center transition-all duration-300 hover:border-slate-500/80 hover:bg-black/35 hover:shadow-xl hover:shadow-amber-500/10">
-            <ImageTextIcon className="w-16 h-16 text-amber-400 mb-4 drop-shadow-lg" />
-            <h2 className="text-xl font-bold text-slate-100 mb-2">Upload a Source Image</h2>
-            <p className="text-slate-400 mb-2">The AI will re-imagine this image based on your text prompt.</p>
-            <p className="text-slate-500 text-sm mb-6">You can also paste an image from your clipboard.</p>
-            <label htmlFor="source-file-upload" className="cursor-pointer bg-gradient-to-r from-amber-600 to-orange-500 text-white font-semibold px-6 py-3 rounded-lg shadow-lg shadow-amber-500/25 hover:from-amber-700 hover:to-orange-600 hover:shadow-amber-500/40 transition-all duration-300 transform hover:scale-105">
-                Select Image
-            </label>
-            <input id="source-file-upload" type="file" className="hidden" accept="image/jpeg,image/png,image/webp" onChange={(e) => e.target.files && handleSourceImageUpload(e.target.files[0])} />
+      <div className="flex flex-col items-center justify-center bg-slate-800/30 border-2 border-dashed border-slate-600/50 rounded-xl p-16 text-center transition-all duration-300 hover:border-indigo-500/50 hover:bg-slate-800/50 group">
+        <div className="w-20 h-20 rounded-full bg-indigo-600/20 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+          <ImageTextIcon className="w-10 h-10 text-indigo-400" />
         </div>
+        <h2 className="text-xl font-bold text-slate-100 mb-2">Upload a Source Image</h2>
+        <p className="text-slate-300 mb-2">AI will create variations based on your description</p>
+        <p className="text-slate-500 text-sm mb-8">Paste from clipboard or click to browse</p>
+        <label htmlFor="source-file-upload" className="cursor-pointer inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-8 py-3 rounded-lg shadow-lg hover:shadow-xl transition-all transform hover:scale-105">
+          <UploadIcon className="w-5 h-5" />
+          Select Image
+        </label>
+        <input id="source-file-upload" type="file" className="hidden" accept="image/jpeg,image/png,image/webp" onChange={(e) => e.target.files && handleSourceImageUpload(e.target.files[0])} />
+      </div>
     ) : (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left: Source Image */}
         <div className="space-y-4">
           <div className="flex justify-between items-center">
             <h3 className="text-lg font-semibold text-slate-100">Source Image</h3>
-            <button onClick={resetVariationGenerator} disabled={anyProcessRunning} className="flex items-center gap-2 text-sm bg-white/10 text-slate-300 font-semibold py-1 px-3 rounded-md hover:bg-white/20 transition-colors border border-slate-700 disabled:opacity-50"><ResetIcon className="w-4 h-4"/> New Image</button>
+            <button 
+              onClick={resetVariationGenerator} 
+              disabled={anyProcessRunning} 
+              className="flex items-center gap-2 text-sm bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 font-medium py-2 px-3 rounded-lg transition-all border border-slate-600/50 disabled:opacity-50"
+            >
+              <ResetIcon className="w-4 h-4"/> 
+              Change
+            </button>
           </div>
-          <img src={sourceImage.previewUrl} alt="Source for variation" className="w-full aspect-square object-cover rounded-lg border-2 border-slate-700" />
+          <div className="relative rounded-lg overflow-hidden border-2 border-slate-700/50">
+            <img src={sourceImage.previewUrl} alt="Source" className="w-full aspect-square object-cover" />
+          </div>
         </div>
+
         {/* Right: Generation */}
         <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-slate-100">Describe the Variation</h3>
-            <div className="flex flex-col gap-2">
-                <label htmlFor="variation-prompt" className="block text-sm font-medium text-sky-400">
-                    How do you want to transform the image?
-                </label>
-              <div className="relative">
-                <textarea
-                    id="variation-prompt" value={variationPrompt} onChange={(e) => setVariationPrompt(e.target.value)}
-                    placeholder="e.g., Turn this into a cyberpunk city at night, raining, with neon lights."
-                    rows={4}
-                    className="w-full pr-28 px-3 py-2 bg-black/20 border border-slate-700/80 rounded-md text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500/50 resize-none"
-                    disabled={anyProcessRunning}
-                />
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (!variationPrompt.trim()) return;
-                    try {
-                      const enhanced = await enhancePrompt(variationPrompt);
-                      setVariationPrompt(enhanced);
-                    } catch (err) {
-                      const msg = err instanceof Error ? err.message : 'Failed to enhance prompt.';
-                      setError(msg);
-                    }
-                  }}
-                  className="absolute right-2 top-2 h-8 px-3 rounded-md text-xs font-semibold text-slate-200 bg-white/10 hover:bg-white/20 border border-slate-600/60"
-                  disabled={anyProcessRunning || !variationPrompt.trim()}
-                  title="Enhance prompt"
-                >✨ Enhance</button>
-              </div>
+          <h3 className="text-lg font-semibold text-slate-100">Describe the Variation</h3>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="variation-prompt" className="block text-sm font-medium text-slate-300">
+              How should AI transform this image?
+            </label>
+            <div className="relative">
+              <textarea
+                id="variation-prompt" 
+                value={variationPrompt} 
+                onChange={(e) => setVariationPrompt(e.target.value)}
+                placeholder="Transform into a cyberpunk city at night with neon lights and rain..."
+                rows={5}
+                className="w-full pr-24 px-4 py-3 bg-slate-900/50 border border-slate-700/50 rounded-lg text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 resize-none transition-all"
+                disabled={anyProcessRunning}
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!variationPrompt.trim()) return;
+                  setIsEnhancingVariationPrompt(true);
+                  try {
+                    const enhanced = await enhancePrompt(variationPrompt);
+                    setVariationPrompt(enhanced);
+                  } catch (err) {
+                    const msg = err instanceof Error ? err.message : 'Failed to enhance prompt.';
+                    setError(msg);
+                  } finally {
+                    setIsEnhancingVariationPrompt(false);
+                  }
+                }}
+                className="absolute right-3 top-3 px-3 py-1.5 rounded-md text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 border border-indigo-500/50 transition-all shadow-sm"
+                disabled={anyProcessRunning || isEnhancingVariationPrompt || !variationPrompt.trim()}
+                title="Enhance prompt with AI"
+              >
+                {isEnhancingVariationPrompt ? 'Enhancing...' : '✨ Enhance'}
+              </button>
             </div>
-            <NumberOfImagesSelector />
-            <button
-                onClick={handleGenerateVariation}
-                disabled={anyProcessRunning || !variationPrompt.trim()}
-                className="w-full bg-gradient-to-r from-amber-600 to-orange-500 text-white font-semibold px-6 py-3 rounded-md shadow-md shadow-amber-500/20 hover:shadow-lg hover:shadow-amber-500/40 hover:from-amber-700 hover:to-orange-600 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed"
-            >
-                {isGenerating ? 'Generating...' : `Generate ${numberOfImages > 1 ? `${numberOfImages} Variations` : 'Variation'}`}
-            </button>
+          </div>
+          
+          <NumberOfImagesSelector />
+          
+          <button
+            onClick={handleGenerateVariation}
+            disabled={anyProcessRunning || !variationPrompt.trim()}
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-3 rounded-lg shadow-lg hover:shadow-xl transition-all disabled:bg-slate-700 disabled:cursor-not-allowed disabled:shadow-none"
+          >
+            {isGenerating ? (
+              <span className="flex items-center justify-center gap-2">
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                Generating...
+              </span>
+            ) : (
+              `Generate ${numberOfImages > 1 ? `${numberOfImages} Variations` : 'Variation'}`
+            )}
+          </button>
         </div>
       </div>
     )
   );
 
+  // Add UploadIcon if not imported
+  const UploadIcon: React.FC<{className?: string}> = ({className}) => (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+    </svg>
+  );
 
   return (
     <div className="w-full max-w-7xl mx-auto space-y-6">
-      <div className="bg-black/20 backdrop-blur-lg border border-slate-700/80 rounded-2xl p-6 shadow-xl shadow-black/20">
-        <div className="flex border-b border-slate-700 mb-4">
-            <button onClick={() => setGenerationMode('text')} className={`px-4 py-2 text-lg font-semibold transition-colors ${generationMode === 'text' ? 'text-violet-300 border-b-2 border-violet-400' : 'text-slate-400 hover:text-slate-200'}`}>
-                From Text
+      {/* Generation Controls */}
+      <div className="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl shadow-lg overflow-hidden">
+        {/* Modern Tab Navigation */}
+        <div className="border-b border-slate-700/50 bg-slate-900/30">
+          <div className="flex">
+            <button 
+              onClick={() => setGenerationMode('text')} 
+              className={`flex-1 px-6 py-4 text-base font-semibold transition-all relative ${
+                generationMode === 'text' 
+                  ? 'text-white bg-slate-800/50' 
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/30'
+              }`}
+            >
+              <span className="flex items-center justify-center gap-2">
+                <TextToImageIcon className="w-[30px] h-[30px]" />
+                Text to Image
+              </span>
+              {generationMode === 'text' && (
+                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-500"></div>
+              )}
             </button>
-            <button onClick={() => setGenerationMode('style')} className={`px-4 py-2 text-lg font-semibold transition-colors flex items-center gap-2 ${generationMode === 'style' ? 'text-teal-300 border-b-2 border-teal-400' : 'text-slate-400 hover:text-slate-200'}`}>
-                <NewStyleIcon className="w-5 h-5" /> From Style
+            <button 
+              onClick={() => setGenerationMode('style')} 
+              className={`flex-1 px-6 py-4 text-base font-semibold transition-all relative ${
+                generationMode === 'style' 
+                  ? 'text-white bg-slate-800/50' 
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/30'
+              }`}
+            >
+              <span className="flex items-center justify-center gap-2">
+                <NewStyleIcon className="w-5 h-5" />
+                Style Generator
+              </span>
+              {generationMode === 'style' && (
+                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-500"></div>
+              )}
             </button>
-             <button onClick={() => setGenerationMode('image')} className={`px-4 py-2 text-lg font-semibold transition-colors flex items-center gap-2 ${generationMode === 'image' ? 'text-amber-300 border-b-2 border-amber-400' : 'text-slate-400 hover:text-slate-200'}`}>
-                <ImageTextIcon className="w-5 h-5" /> From Image + Text
+            <button 
+              onClick={() => setGenerationMode('image')} 
+              className={`flex-1 px-6 py-4 text-base font-semibold transition-all relative ${
+                generationMode === 'image' 
+                  ? 'text-white bg-slate-800/50' 
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/30'
+              }`}
+            >
+              <span className="flex items-center justify-center gap-2">
+                <ImageTextIcon className="w-5 h-5" />
+                Image Variation
+              </span>
+              {generationMode === 'image' && (
+                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-500"></div>
+              )}
             </button>
+          </div>
         </div>
-        {generationMode === 'text' ? renderTextToImage() : generationMode === 'style' ? renderStyleToAsset() : renderImageToImage()}
+        
+        {/* Content Area */}
+        <div className="p-6">
+          {generationMode === 'text' && renderTextToImage()}
+          {generationMode === 'style' && renderStyleToAsset()}
+          {generationMode === 'image' && renderImageToImage()}
+        </div>
       </div>
 
-      <div className="bg-black/20 backdrop-blur-lg border border-slate-700/80 rounded-2xl p-6 shadow-xl shadow-black/20">
-        <h3 className="text-xl font-bold text-slate-100 mb-4">Generated Images ({generatedImages.length})</h3>
+      {/* Generated Images Gallery */}
+      <div className="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl shadow-lg p-6">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-indigo-600/20 flex items-center justify-center">
+              <SparklesDiamondIcon className="w-5 h-5 text-indigo-400" />
+            </div>
+            <div>
+              <h3 className="text-xl font-bold text-slate-100">Generated Images</h3>
+              <p className="text-sm text-slate-400">{generatedImages.length} {generatedImages.length === 1 ? 'image' : 'images'} created</p>
+            </div>
+          </div>
+          {generatedImages.length > 0 && (
+            <button
+              onClick={() => {
+                if (window.confirm(`Are you sure you want to clear all ${generatedImages.length} generated images?`)) {
+                  generatedImages.forEach(img => onImageDelete(img.id));
+                }
+              }}
+              className="text-sm text-slate-400 hover:text-red-400 font-medium transition-colors"
+            >
+              Clear All
+            </button>
+          )}
+        </div>
+        
         {generatedImages.length === 0 ? (
-          <div className="text-center py-12 text-slate-400"><p>Your generated images will appear here.</p></div>
+          <div className="text-center py-16">
+            <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-slate-700/30 flex items-center justify-center">
+              <SparklesDiamondIcon className="w-10 h-10 text-slate-500" />
+            </div>
+            <p className="text-slate-400 text-lg font-medium mb-2">No images generated yet</p>
+            <p className="text-slate-500 text-sm">Create your first AI-generated image above</p>
+          </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {generatedImages.map((image) => (
-              <div key={image.id} className="bg-black/30 border border-slate-700/80 rounded-lg overflow-hidden backdrop-blur-sm relative group">
+              <div key={image.id} className="bg-slate-900/50 border border-slate-700/50 rounded-lg overflow-hidden hover:border-slate-600 transition-all group">
+                {/* Image Container */}
                 <div
-                  className="aspect-square bg-black/40 flex items-center justify-center cursor-zoom-in outline-none"
-                  tabIndex={0}
+                  className="aspect-square bg-slate-900/80 flex items-center justify-center cursor-pointer relative"
                   onClick={() => image.status === 'complete' && image.base64 && handleOpenExpanded(image)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && image.status === 'complete' && image.base64) {
-                      handleOpenExpanded(image);
-                    }
-                  }}
                 >
                   {image.status === 'processing' ? (
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-violet-500"></div>
+                    <div className="flex flex-col items-center gap-3">
+                      <div className="animate-spin rounded-full h-10 w-10 border-3 border-indigo-500 border-t-transparent"></div>
+                      <p className="text-xs text-slate-400">Generating...</p>
+                    </div>
                   ) : image.status === 'error' ? (
-                    <div className="text-center text-red-400 p-4"><div className="text-3xl mb-2">❌</div><p className="text-sm">{image.error}</p></div>
-                  ) : image.base64 ? (
-                    <img src={`data:image/png;base64,${image.base64}`} alt={image.prompt} className="w-full h-full object-cover" />
-                  ) : null}
-                  {image.status === 'complete' && image.base64 && (
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors">
-                      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-2 py-1 text-[11px] font-medium text-white/90 bg-black/50 rounded-full border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity">Click to expand</div>
-                      <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button
-                          title="Download"
-                          onClick={(e) => { e.stopPropagation(); handleDownloadImage(image); }}
-                          className="w-8 h-8 rounded-full bg-black/50 hover:bg-black/60 border border-white/10 text-slate-200 text-sm flex items-center justify-center"
-                        >⬇️</button>
-                        <button
-                          title="Edit"
-                          onClick={(e) => { e.stopPropagation(); onEditWithAI(image); }}
-                          className="w-8 h-8 rounded-full bg-black/50 hover:bg-black/60 border border-white/10 text-slate-200 text-sm flex items-center justify-center"
-                        >🎨</button>
-                        <button
-                          title="Expand"
-                          onClick={(e) => { e.stopPropagation(); handleOpenExpanded(image); }}
-                          className="w-8 h-8 rounded-full bg-black/50 hover:bg-black/60 border border-white/10 text-slate-200 text-sm flex items-center justify-center"
-                        >🔍</button>
+                    <div className="text-center text-red-400 p-4">
+                      <div className="w-12 h-12 mx-auto mb-2 rounded-full bg-red-500/10 flex items-center justify-center">
+                        <WarningIcon className="w-6 h-6" />
                       </div>
+                      <p className="text-xs">{image.error}</p>
                     </div>
-                  )}
+                  ) : image.base64 ? (
+                    <>
+                      <img src={`data:image/png;base64,${image.base64}`} alt={image.prompt} className="w-full h-full object-cover" />
+                      
+                      {/* Hover Overlay */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-200">
+                        {/* Action Buttons */}
+                        <div className="absolute top-3 right-3 flex gap-2">
+                          <button
+                            title="Download"
+                            onClick={(e) => { e.stopPropagation(); handleDownloadImage(image); }}
+                            className="w-9 h-9 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600/50 text-slate-200 flex items-center justify-center transition-all shadow-lg backdrop-blur-sm"
+                          >
+                            <DownloadIcon className="w-4 h-4" />
+                          </button>
+                          <button
+                            title="Edit with AI"
+                            onClick={(e) => { e.stopPropagation(); onEditWithAI(image); }}
+                            className="w-9 h-9 rounded-lg bg-indigo-600/90 hover:bg-indigo-600 border border-indigo-500/50 text-white flex items-center justify-center transition-all shadow-lg backdrop-blur-sm"
+                          >
+                            <PaintBrushIcon className="w-4 h-4" />
+                          </button>
+                        </div>
+                        
+                        {/* Expand Hint */}
+                        <div className="absolute bottom-3 left-1/2 -translate-x-1/2">
+                          <div className="px-3 py-1.5 text-xs font-medium text-white bg-slate-900/90 rounded-full border border-slate-600/50 backdrop-blur-sm flex items-center gap-2">
+                            <SearchIcon className="w-3 h-3" />
+                            Click to expand
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Source Indicator Badge */}
+                      {image.sourceImage ? (
+                        <div className="absolute top-3 left-3 flex items-center gap-2 bg-slate-900/90 backdrop-blur-sm px-2 py-1 rounded-full border border-slate-600/50" title="From source image">
+                          <img src={`data:image/png;base64,${image.sourceImage}`} alt="source" className="w-5 h-5 rounded-full object-cover border border-slate-600" />
+                          <span className="text-xs text-slate-300 font-medium pr-1">Variation</span>
+                        </div>
+                      ) : image.styleReference && (
+                        <div className="absolute top-3 left-3 flex items-center gap-2 bg-slate-900/90 backdrop-blur-sm px-2 py-1 rounded-full border border-slate-600/50" title="From style reference">
+                          <img src={`data:image/png;base64,${image.styleReference}`} alt="style" className="w-5 h-5 rounded-full object-cover border border-slate-600" />
+                          <span className="text-xs text-slate-300 font-medium pr-1">Style</span>
+                        </div>
+                      )}
+                    </>
+                  ) : null}
                 </div>
-                 {image.sourceImage ? (
-                    <div className="absolute top-2 left-2 z-10 flex items-center gap-2 bg-black/60 backdrop-blur-sm p-1 pr-2 rounded-full border border-slate-600" title="Generated from a source image">
-                        <img src={`data:image/png;base64,${image.sourceImage}`} alt="source" className="w-6 h-6 rounded-full object-cover" />
-                        <ClipboardDocumentIcon className="w-3 h-3 text-amber-300" />
-                    </div>
-                ) : image.styleReference && (
-                    <div className="absolute top-2 left-2 z-10 flex items-center gap-2 bg-black/60 backdrop-blur-sm p-1 pr-2 rounded-full border border-slate-600" title="Generated from a style reference">
-                      <img src={`data:image/png;base64,${image.styleReference}`} alt="style ref" className="w-6 h-6 rounded-full object-cover" />
-                      <WandSparklesIcon className="w-3 h-3 text-teal-300" />
-                    </div>
-                )}
-                <div className="p-4">
-                  <p className="text-sm text-slate-200 mb-2 line-clamp-2 font-semibold">
-                    {image.sourceImage ? "Image Variation" : image.object ? image.object : "From Text Prompt"}
+
+                {/* Image Info */}
+                <div className="p-4 space-y-2">
+                  <h4 className="text-sm font-semibold text-slate-200 line-clamp-1">
+                    {image.object || 'Generated Image'}
+                  </h4>
+                  <p className="text-xs text-slate-400 line-clamp-2">
+                    {image.prompt}
                   </p>
-                  <p className="text-xs text-slate-400 mb-3 line-clamp-2">
-                    {image.sourceImage ? image.prompt : image.object ? `Style-based generation of "${image.object}"` : image.prompt}
-                  </p>
-                  {false && image.status === 'complete' && image.base64}
+                  <div className="flex items-center gap-2 text-xs text-slate-500">
+                    <span>{new Date(image.timestamp).toLocaleTimeString()}</span>
+                  </div>
                 </div>
               </div>
             ))}
           </div>
         )}
       </div>
+
+      {/* Expanded Image Modal */}
       {expandedImage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/70" onClick={handleCloseExpanded}></div>
-          <div className="relative z-10 w-[90vw] max-w-5xl max-h-[90vh] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-700">
-              <div>
-                <p className="text-slate-200 text-sm font-semibold">{expandedImage.object ? expandedImage.object : (expandedImage.sourceImage ? 'Image Variation' : 'From Text Prompt')}</p>
-                <p className="text-slate-400 text-xs line-clamp-1">{expandedImage.prompt}</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
+          {/* Backdrop */}
+          <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={handleCloseExpanded}></div>
+          
+          {/* Modal */}
+          <div className="relative z-10 w-full max-w-6xl max-h-[90vh] bg-slate-900 border border-slate-700/50 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/50 bg-slate-900/50 backdrop-blur-sm">
+              <div className="flex-1 min-w-0">
+                <h3 className="text-lg font-semibold text-slate-100 truncate">
+                  {expandedImage.object || 'Generated Image'}
+                </h3>
+                <p className="text-sm text-slate-400 truncate mt-0.5">{expandedImage.prompt}</p>
               </div>
-              <button onClick={handleCloseExpanded} className="text-slate-300 hover:text-white text-sm bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-md border border-slate-600">Close</button>
+              <button 
+                onClick={handleCloseExpanded} 
+                className="flex-shrink-0 ml-4 px-4 py-2 text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-600/50 transition-all"
+              >
+                Close
+              </button>
             </div>
-            <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-0 overflow-hidden">
-              <div className="relative bg-black/40 flex items-center justify-center p-4">
-                <img src={`data:image/png;base64,${expandedImage.base64}`} alt={expandedImage.prompt} className="max-h-full max-w-full object-contain rounded" />
+
+            {/* Content Grid */}
+            <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 overflow-hidden">
+              {/* Left: Image Preview */}
+              <div className="relative bg-slate-950/50 flex items-center justify-center p-8">
+                <img 
+                  src={`data:image/png;base64,${expandedImage.base64}`} 
+                  alt={expandedImage.prompt} 
+                  className="max-h-full max-w-full object-contain rounded-lg shadow-2xl" 
+                />
               </div>
-              <div className="flex flex-col border-l border-slate-700 max-h-[60vh] md:max-h-none">
-                <div className="p-4 border-b border-slate-700">
+
+              {/* Right: Metadata & Actions */}
+              <div className="flex flex-col border-l border-slate-700/50 bg-slate-900/30 max-h-[calc(90vh-5rem)]">
+                {/* Metadata Header */}
+                <div className="px-6 py-4 border-b border-slate-700/50">
                   {!expandedImageMetadata && !isGeneratingMetadata && !metadataError && (
-                    <div className="text-sm text-slate-400">Generate metadata to get a title, description, and keywords.</div>
+                    <div className="flex items-center gap-3 text-sm text-slate-400">
+                      <div className="w-8 h-8 rounded-lg bg-slate-700/30 flex items-center justify-center">
+                        <ClipboardDocumentIcon className="w-4 h-4" />
+                      </div>
+                      <span>Generate SEO metadata for stock platforms</span>
+                    </div>
                   )}
                   {metadataError && (
-                    <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded p-2">{metadataError}</div>
+                    <div className="flex items-center gap-2 text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-3">
+                      <WarningIcon className="w-4 h-4" />
+                      {metadataError}
+                    </div>
                   )}
                 </div>
-                <div className="p-0 overflow-auto flex-1 flex flex-col">
+
+                {/* Metadata Content */}
+                <div className="flex-1 overflow-y-auto">
                   {isGeneratingMetadata && (
-                    <div className="p-4 flex items-center gap-3 text-slate-300 text-sm"><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-sky-400"></div>Generating metadata...</div>
+                    <div className="p-6 flex items-center gap-3 text-slate-300">
+                      <div className="animate-spin rounded-full h-5 w-5 border-2 border-indigo-400 border-t-transparent"></div>
+                      <span className="text-sm">Generating metadata...</span>
+                    </div>
                   )}
+                  
                   {expandedImageMetadata && (
-                    <div className="flex-1 flex flex-col">
-                      <div className="px-4 pt-3">
-                        <div className="inline-flex items-center bg-black/30 border border-slate-700 rounded-lg p-1">
-                          <button onClick={() => setMetadataTab('details')} className={`px-3 py-1.5 text-xs rounded-md ${metadataTab === 'details' ? 'bg-slate-700 text-white' : 'text-slate-300 hover:text-white'}`}>Details</button>
-                          <button onClick={() => setMetadataTab('keywords')} className={`px-3 py-1.5 text-xs rounded-md ${metadataTab === 'keywords' ? 'bg-slate-700 text-white' : 'text-slate-300 hover:text-white'}`}>Keywords</button>
+                    <div className="flex flex-col h-full">
+                      {/* Tabs */}
+                      <div className="px-6 pt-4 pb-3">
+                        <div className="inline-flex items-center bg-slate-800/50 border border-slate-700/50 rounded-lg p-1">
+                          <button 
+                            onClick={() => setMetadataTab('details')} 
+                            className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${
+                              metadataTab === 'details' 
+                                ? 'bg-indigo-600 text-white shadow-sm' 
+                                : 'text-slate-400 hover:text-slate-200'
+                            }`}
+                          >
+                            Details
+                          </button>
+                          <button 
+                            onClick={() => setMetadataTab('keywords')} 
+                            className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${
+                              metadataTab === 'keywords' 
+                                ? 'bg-indigo-600 text-white shadow-sm' 
+                                : 'text-slate-400 hover:text-slate-200'
+                            }`}
+                          >
+                            Keywords
+                          </button>
                         </div>
                       </div>
+
+                      {/* Tab Content */}
                       {metadataTab === 'details' && (
-                        <div className="p-4 space-y-3">
-                          <div className="flex items-center justify-between">
-                            <h4 className="text-slate-200 text-sm font-semibold">Title</h4>
-                            <button onClick={() => expandedImageMetadata && handleCopyText(expandedImageMetadata.title)} className="text-xs text-slate-300 bg-white/10 hover:bg-white/20 border border-slate-600 px-2 py-1 rounded">Copy</button>
+                        <div className="px-6 pb-6 space-y-4">
+                          <div>
+                            <div className="flex items-center justify-between mb-2">
+                              <h4 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Title</h4>
+                              <button 
+                                onClick={() => expandedImageMetadata && handleCopyText(expandedImageMetadata.title)} 
+                                className="text-xs text-slate-400 hover:text-slate-200 bg-slate-700/30 hover:bg-slate-700/50 border border-slate-600/50 px-3 py-1 rounded-md transition-all"
+                              >
+                                Copy
+                              </button>
+                            </div>
+                            <p className="text-base text-slate-100 leading-relaxed">{expandedImageMetadata.title}</p>
                           </div>
-                          <p className="text-slate-300 text-sm">{expandedImageMetadata.title}</p>
-                          <div className="flex items-center justify-between pt-2">
-                            <h4 className="text-slate-200 text-sm font-semibold">Description</h4>
-                            <button onClick={() => expandedImageMetadata && handleCopyText(expandedImageMetadata.description)} className="text-xs text-slate-300 bg-white/10 hover:bg-white/20 border border-slate-600 px-2 py-1 rounded">Copy</button>
+                          
+                          <div className="pt-2">
+                            <div className="flex items-center justify-between mb-2">
+                              <h4 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">Description</h4>
+                              <button 
+                                onClick={() => expandedImageMetadata && handleCopyText(expandedImageMetadata.description)} 
+                                className="text-xs text-slate-400 hover:text-slate-200 bg-slate-700/30 hover:bg-slate-700/50 border border-slate-600/50 px-3 py-1 rounded-md transition-all"
+                              >
+                                Copy
+                              </button>
+                            </div>
+                            <p className="text-sm text-slate-300 leading-relaxed">{expandedImageMetadata.description}</p>
                           </div>
-                          <p className="text-slate-300 text-sm leading-relaxed">{expandedImageMetadata.description}</p>
                         </div>
                       )}
+                      
                       {metadataTab === 'keywords' && (
-                        <div className="p-4 space-y-2">
+                        <div className="px-6 pb-6 space-y-3">
                           <div className="flex items-center justify-between">
-                            <h4 className="text-slate-200 text-sm font-semibold">Keywords</h4>
-                            <button onClick={() => expandedImageMetadata && handleCopyText(expandedImageMetadata.keywords.join(', '))} className="text-xs text-slate-300 bg-white/10 hover:bg-white/20 border border-slate-600 px-2 py-1 rounded">Copy All</button>
+                            <h4 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">
+                              Keywords ({expandedImageMetadata.keywords.length})
+                            </h4>
+                            <button 
+                              onClick={() => expandedImageMetadata && handleCopyText(expandedImageMetadata.keywords.join(', '))} 
+                              className="text-xs text-slate-400 hover:text-slate-200 bg-slate-700/30 hover:bg-slate-700/50 border border-slate-600/50 px-3 py-1 rounded-md transition-all"
+                            >
+                              Copy All
+                            </button>
                           </div>
-                          <div className="flex flex-wrap gap-1.5">
+                          <div className="flex flex-wrap gap-2">
                             {expandedImageMetadata.keywords.map((k, i) => (
-                              <span key={`${k}-${i}`} className="text-[11px] text-slate-200 bg-white/5 border border-slate-600/60 px-2 py-1 rounded-full">{k}</span>
+                              <span 
+                                key={`${k}-${i}`} 
+                                className="inline-flex items-center text-xs text-slate-200 bg-indigo-500/10 border border-indigo-500/20 px-3 py-1 rounded-full"
+                              >
+                                {k}
+                              </span>
                             ))}
                           </div>
                         </div>
@@ -813,10 +1075,31 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
                     </div>
                   )}
                 </div>
-                <div className="sticky bottom-0 bg-slate-900 border-t border-slate-700 p-3 flex gap-2">
-                  <button onClick={() => onEditWithAI(expandedImage)} className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-semibold text-slate-200 bg-gradient-to-r from-violet-600/70 to-fuchsia-600/70 hover:from-violet-600 hover:to-fuchsia-600 border border-violet-500/40 shadow-md shadow-violet-900/30">🎨 Edit</button>
-                  <button onClick={handleGenerateMetadata} disabled={isGeneratingMetadata} className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-semibold text-white bg-sky-600/90 hover:bg-sky-600 disabled:bg-slate-600">{isGeneratingMetadata ? 'Generating…' : '📝 Generate Metadata'}</button>
-                  <button onClick={() => handleDownloadImage(expandedImage)} className="ml-auto inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium text-slate-200 bg-white/5 hover:bg-white/10 border border-slate-600/60">⬇️ Download</button>
+
+                {/* Modal Actions */}
+                <div className="border-t border-slate-700/50 p-4 bg-slate-900/50 backdrop-blur-sm flex gap-3">
+                  <button 
+                    onClick={() => onEditWithAI(expandedImage)} 
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-all shadow-md"
+                  >
+                    <PaintBrushIcon className="w-4 h-4" />
+                    Edit with AI
+                  </button>
+                  <button 
+                    onClick={handleGenerateMetadata} 
+                    disabled={isGeneratingMetadata} 
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-purple-600 hover:bg-purple-700 disabled:bg-slate-700 disabled:cursor-not-allowed transition-all shadow-md"
+                  >
+                    <ClipboardDocumentIcon className="w-4 h-4" />
+                    {isGeneratingMetadata ? 'Generating...' : 'Generate Metadata'}
+                  </button>
+                  <button 
+                    onClick={() => handleDownloadImage(expandedImage)} 
+                    className="ml-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-slate-300 bg-slate-700/50 hover:bg-slate-700 border border-slate-600/50 transition-all"
+                  >
+                    <DownloadIcon className="w-4 h-4" />
+                    Download
+                  </button>
                 </div>
               </div>
             </div>
@@ -826,3 +1109,4 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
     </div>
   );
 };
+

@@ -5,7 +5,9 @@ export const MAX_IMAGE_BYTES = MAX_IMAGE_MB * 1024 * 1024;
 
 export const ACCEPT_IMAGE_MIME_TYPES = [
   'image/jpeg',
+  'image/jpg',
   'image/png',
+  'image/gif',
   'image/webp',
 ];
 
@@ -38,4 +40,12 @@ export const EXAMPLE_PROMPTS = [
   'A scenic mountain landscape during golden hour',
 ];
 
+
+// Image editing defaults
+export const DEFAULT_ADJUSTMENTS = {
+  brightness: 100,
+  contrast: 100,
+  saturation: 100,
+  hue: 0,
+} as const;
 
