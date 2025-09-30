@@ -3,8 +3,7 @@ import { GeneratedImage, GenerationParams, ImageFile, StyleAnalysis, ImageMetada
 import { NUMBER_OF_IMAGES_OPTIONS, EXAMPLE_PROMPTS, DEFAULT_ASPECT_RATIOS, DEFAULT_QUALITY_OPTIONS, DEFAULT_STYLE_OPTIONS, MAX_IMAGE_BYTES } from '../constants';
 import { fileToBase64, safeDownloadBase64Png } from '../utils';
 import { generateImageFromText, analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageVariation, suggestRelatedObjects, generateMetadata, enhancePrompt } from '../services/geminiService';
-import { WandSparklesIcon, ResetIcon, ClipboardDocumentIcon, ChevronDownIcon, NewStyleIcon, ImageTextIcon, DownloadIcon, PaintBrushIcon, SearchIcon } from './icons';
-
+import { SparklesDiamondIcon, ResetIcon, ClipboardDocumentIcon, ChevronDownIcon, NewStyleIcon, ImageTextIcon, DownloadIcon, PaintBrushIcon, SearchIcon, TextToImageIcon, WarningIcon } from './icons';
 interface ImageGenerationPlaygroundProps {
   generatedImages: GeneratedImage[];
   onImageGenerated: (image: GeneratedImage) => void;
@@ -753,7 +752,7 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
               }`}
             >
               <span className="flex items-center justify-center gap-2">
-                <WandSparklesIcon className="w-5 h-5" />
+                <TextToImageIcon className="w-[30px] h-[30px]" />
                 Text to Image
               </span>
               {generationMode === 'text' && (
@@ -808,7 +807,7 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-indigo-600/20 flex items-center justify-center">
-              <SparklesIcon className="w-5 h-5 text-indigo-400" />
+              <SparklesDiamondIcon className="w-5 h-5 text-indigo-400" />
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-100">Generated Images</h3>
@@ -832,7 +831,7 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
         {generatedImages.length === 0 ? (
           <div className="text-center py-16">
             <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-slate-700/30 flex items-center justify-center">
-              <SparklesIcon className="w-10 h-10 text-slate-500" />
+              <SparklesDiamondIcon className="w-10 h-10 text-slate-500" />
             </div>
             <p className="text-slate-400 text-lg font-medium mb-2">No images generated yet</p>
             <p className="text-slate-500 text-sm">Create your first AI-generated image above</p>
@@ -1111,15 +1110,3 @@ export const ImageGenerationPlayground: React.FC<ImageGenerationPlaygroundProps>
   );
 };
 
-// Helper icons if not imported
-const WarningIcon: React.FC<{className?: string}> = ({className}) => (
-  <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-  </svg>
-);
-
-const SparklesIcon: React.FC<{className?: string}> = ({className}) => (
-  <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M12 0L14.59 8.41L23 11L14.59 13.59L12 22L9.41 13.59L1 11L9.41 8.41L12 0Z" />
-  </svg>
-);
