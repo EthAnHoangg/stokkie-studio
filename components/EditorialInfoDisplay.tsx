@@ -66,7 +66,7 @@ export const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info
           </div>
 
           {info.contentSafety.contentConcerns.length > 0 && (
-            <div className="p-3 rounded-lg bg-slate-500/10 border border-[var(--border-hover)]/20">
+            <div className="p-3 rounded-lg bg-slate-500/10 border-0">
               <h5 className="font-semibold text-[var(--text-secondary)] mb-2">Content Concerns</h5>
               <div className="flex flex-wrap gap-2">
                 {info.contentSafety.contentConcerns.map((concern, i) => (
@@ -107,7 +107,7 @@ export const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info
       {info.intellectualProperty && (
         <div>
           <label className="block text-sm font-medium text-sky-400 mb-2">Intellectual Property Checks</label>
-          <div className="p-3 rounded-lg bg-slate-500/10 border border-[var(--border-hover)]/20 space-y-3">
+          <div className="p-3 rounded-lg bg-slate-500/10 border-0 space-y-3">
             <div className="flex flex-wrap gap-2">
               {info.intellectualProperty.trademarkOrLogoPresent && (
                 <span className="bg-red-500/10 text-red-200 text-xs font-medium px-2.5 py-1 rounded-full border border-red-500/20">Trademarks/Logos Present</span>
@@ -145,7 +145,7 @@ export const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info
       {info.namesAndCharacters && (
         <div>
           <label className="block text-sm font-medium text-sky-400 mb-2">Names & Characters</label>
-          <div className="p-3 rounded-lg bg-slate-500/10 border border-[var(--border-hover)]/20 space-y-3">
+          <div className="p-3 rounded-lg bg-slate-500/10 border-0 space-y-3">
             {info.namesAndCharacters.requiresEditorialOnly && (
               <div className="flex items-center gap-2">
                 <WarningIcon className="w-5 h-5 text-amber-400"/>
@@ -173,7 +173,7 @@ export const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info
       {info.aiDisclosure && (
         <div>
           <label className="block text-sm font-medium text-sky-400 mb-2">AI Disclosure</label>
-          <div className="p-3 rounded-lg bg-slate-500/10 border border-[var(--border-hover)]/20 flex items-center gap-3 flex-wrap">
+          <div className="p-3 rounded-lg bg-slate-500/10 border-0 flex items-center gap-3 flex-wrap">
             {info.aiDisclosure.likelyAIGenerated ? (
               <span className="bg-indigo-500/10 text-indigo-200 text-xs font-medium px-2.5 py-1 rounded-full border border-indigo-500/20">Likely AI-generated</span>
             ) : (
@@ -190,7 +190,7 @@ export const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info
       {info.technicalFlags && (
         <div>
           <label className="block text-sm font-medium text-sky-400 mb-2">Technical Flags</label>
-          <div className="p-3 rounded-lg bg-slate-500/10 border border-[var(--border-hover)]/20 space-y-3">
+          <div className="p-3 rounded-lg bg-slate-500/10 border-0 space-y-3">
             <div className="flex flex-wrap gap-2">
               {info.technicalFlags.focusIssues && (
                 <span className="bg-amber-500/10 text-amber-200 text-xs font-medium px-2.5 py-1 rounded-full border border-amber-500/20">Focus Issues</span>
