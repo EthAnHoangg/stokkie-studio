@@ -101,16 +101,60 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, set
   }, [handleFiles]);
 
   return (
-    <div className="w-full max-w-2xl mx-auto">
-      <div className="flex flex-col items-center justify-center bg-black/25 backdrop-blur-lg border border-slate-600/60 rounded-2xl p-12 text-center transition-all duration-300 hover:border-slate-500/80 hover:bg-black/35 hover:shadow-xl hover:shadow-blue-500/10">
-        <UploadIcon className="w-16 h-16 text-blue-400 mb-4 drop-shadow-lg" />
-        <h2 className="text-2xl font-bold text-slate-100 mb-2">Upload Your Images</h2>
-        <p className="text-slate-400 mb-2">Paste an image, drag & drop, or click to select files</p>
-        <p className="text-slate-400 text-sm mb-6">Supported formats: JPEG, PNG, GIF, WebP • Max size: 20MB per file</p>
-        <label htmlFor="file-upload" className="cursor-pointer bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold px-6 py-3 rounded-lg shadow-lg shadow-blue-500/25 hover:from-blue-700 hover:to-cyan-600 hover:shadow-blue-500/40 transition-all duration-300 transform hover:scale-105">
-          Select Images
-        </label>
-        <input id="file-upload" type="file" className="hidden" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" onChange={handleFileChange} multiple />
+    <div className="w-full max-w-3xl mx-auto">
+      <div className="relative group">
+        {/* Main Upload Area */}
+        <div className="flex flex-col items-center justify-center bg-slate-800/30 backdrop-blur-sm border-2 border-dashed border-slate-600/50 rounded-2xl p-16 text-center transition-all duration-300 hover:border-indigo-500/50 hover:bg-slate-800/50 group-hover:shadow-2xl group-hover:shadow-indigo-500/10">
+          <div className="w-20 h-20 rounded-full bg-indigo-600/20 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
+            <UploadIcon className="w-10 h-10 text-indigo-400 group-hover:text-indigo-300 transition-colors" />
+          </div>
+          
+          <h2 className="text-2xl font-bold text-slate-100 mb-3">Upload Your Images</h2>
+          <p className="text-slate-300 mb-2 text-lg">Drag & drop, paste, or click to browse</p>
+          <p className="text-slate-500 text-sm mb-8">
+            Supported: JPEG, PNG, GIF, WebP • Max 20MB per file
+          </p>
+          
+          <label htmlFor="file-upload" className="cursor-pointer inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-8 py-3 rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105">
+            <UploadIcon className="w-5 h-5\" />
+            Select Images
+          </label>
+          <input 
+            id="file-upload" 
+            type="file" 
+            className="hidden" 
+            accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" 
+            onChange={handleFileChange} 
+            multiple 
+          />
+          
+          {/* Keyboard Shortcut Hint */}
+          <div className="mt-6 flex items-center gap-2 text-xs text-slate-500">
+            <kbd className="px-2 py-1 bg-slate-700/50 rounded border border-slate-600/50 font-mono">Ctrl</kbd>
+            <span>+</span>
+            <kbd className="px-2 py-1 bg-slate-700/50 rounded border border-slate-600/50 font-mono">V</kbd>
+            <span>to paste from clipboard</span>
+          </div>
+        </div>
+        
+        {/* Features Grid */}
+        <div className="grid grid-cols-3 gap-4 mt-8\">
+          <div className="bg-slate-800/30 border border-slate-700/50 rounded-lg p-4 text-center">
+            <div className="text-2xl mb-2\">⚡</div>
+            <h3 className="text-sm font-semibold text-slate-200 mb-1">Fast Analysis</h3>
+            <p className="text-xs text-slate-400\">AI-powered in seconds</p>
+          </div>
+          <div className="bg-slate-800/30 border border-slate-700/50 rounded-lg p-4 text-center">
+            <div className="text-2xl mb-2\">🎯</div>
+            <h3 className="text-sm font-semibold text-slate-200 mb-1">Smart Feedback</h3>
+            <p className="text-xs text-slate-400\">Professional insights</p>
+          </div>
+          <div className="bg-slate-800/30 border border-slate-700/50 rounded-lg p-4 text-center">
+            <div className="text-2xl mb-2\">✨</div>
+            <h3 className="text-sm font-semibold text-slate-200 mb-1">Auto Enhance</h3>
+            <p className="text-xs text-slate-400\">One-click improvements</p>
+          </div>
+        </div>
       </div>
     </div>
   );

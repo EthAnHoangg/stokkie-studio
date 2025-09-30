@@ -1,18 +1,17 @@
-
 <!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>VisionCraft AI - Craft Your Visual Success</title>
+    <title>VisionCraft AI - Professional Stock Photography Platform</title>
     <meta name="description" content="VisionCraft AI: The complete AI-powered platform for stock photography contributors. Analyze, enhance, generate metadata, and optimize your visual content for maximum earnings." />
     <meta name="keywords" content="stock photography, AI image analysis, photo enhancement, metadata generation, visual content optimization, photography business" />
-    <meta property="og:title" content="VisionCraft AI - Craft Your Visual Success" />
+    <meta property="og:title" content="VisionCraft AI - Professional Stock Photography Platform" />
     <meta property="og:description" content="Transform your photography into profitable stock content with AI-powered analysis, enhancement, and optimization tools." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="VisionCraft AI - Craft Your Visual Success" />
+    <meta name="twitter:title" content="VisionCraft AI - Professional Stock Photography Platform" />
     <meta name="twitter:description" content="AI-powered platform for stock photography success. Analyze, enhance, and optimize your visual content." />
     <script src="https://cdn.tailwindcss.com"></script>
     <script type="importmap">
@@ -26,40 +25,48 @@
       }
     </script>
     <style>
-      @keyframes move-blob-1 {
-        0%, 100% { transform: translate(0, 0) scale(1); }
-        25% { transform: translate(40vw, -30vh) scale(1.2); }
-        50% { transform: translate(20vw, 20vh) scale(0.9); }
-        75% { transform: translate(-30vw, -10vh) scale(1.1); }
+      /* Modern gradient background */
+      body {
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+        background-attachment: fixed;
       }
-      @keyframes move-blob-2 {
-        0%, 100% { transform: translate(0, 0) scale(1); }
-        25% { transform: translate(-35vw, 20vh) scale(1.1); }
-        50% { transform: translate(10vw, -40vh) scale(0.9); }
-        75% { transform: translate(25vw, 10vh) scale(1.2); }
+      
+      /* Subtle animated gradient overlay */
+      @keyframes gradient-shift {
+        0%, 100% { opacity: 0.05; }
+        50% { opacity: 0.15; }
       }
-      @keyframes move-blob-3 {
-        0%, 100% { transform: translate(0, 0) scale(1); }
-        25% { transform: translate(20vw, 35vh) scale(0.9); }
-        50% { transform: translate(-40vw, -10vh) scale(1.2); }
-        75% { transform: translate(15vw, -25vh) scale(1.0); }
+      
+      .gradient-overlay {
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.1) 0%, transparent 70%);
+        animation: gradient-shift 10s ease-in-out infinite;
+        pointer-events: none;
       }
-      .blob {
-        position: absolute;
-        border-radius: 50%;
-        filter: blur(100px);
-        opacity: 0.3;
-        will-change: transform;
-        mix-blend-mode: multiply;
+      
+      /* Custom scrollbar */
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      
+      ::-webkit-scrollbar-track {
+        background: rgba(15, 23, 42, 0.5);
+      }
+      
+      ::-webkit-scrollbar-thumb {
+        background: rgba(99, 102, 241, 0.5);
+        border-radius: 4px;
+      }
+      
+      ::-webkit-scrollbar-thumb:hover {
+        background: rgba(99, 102, 241, 0.7);
       }
     </style>
   </head>
-  <body class="bg-slate-950 overflow-x-hidden">
-    <div class="fixed inset-0 z-[-1] overflow-hidden">
-      <div class="blob w-96 h-96 bg-gradient-to-br from-cyan-500 to-blue-600 top-1/4 left-1/4" style="animation: move-blob-1 30s ease-in-out infinite alternate;"></div>
-      <div class="blob w-80 h-80 bg-gradient-to-br from-violet-500 to-purple-600 top-1/2 left-3/4" style="animation: move-blob-2 35s ease-in-out infinite alternate;"></div>
-      <div class="blob w-72 h-72 bg-gradient-to-br from-blue-500 to-cyan-500 bottom-1/4 right-1/2" style="animation: move-blob-3 25s ease-in-out infinite alternate;"></div>
-    </div>
+  <body class="antialiased">
+    <div class="gradient-overlay"></div>
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
   </body>

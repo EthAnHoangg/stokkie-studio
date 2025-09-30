@@ -13,6 +13,8 @@ import {
 
 interface QASupportProps {
   onError: (error: string | null) => void;
+  sessions?: QASession[];
+  onSessionsChange?: (sessions: QASession[]) => void;
 }
 
 interface FileDropAreaProps {
@@ -70,10 +72,10 @@ const FileDropArea: React.FC<FileDropAreaProps> = ({ onFileUpload, disabled }) =
         disabled={disabled}
         className={`
           p-2 rounded-lg cursor-pointer transition-all border
-          ${isDragOver ? 'border-blue-400 bg-blue-500/10' : 'border-slate-600 bg-slate-800/50'}
-          ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-blue-500 hover:bg-blue-500/10'}
+          ${isDragOver ? 'border-indigo-400 bg-indigo-500/10' : 'border-slate-600/50 bg-slate-800/50'}
+          ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-indigo-500 hover:bg-indigo-500/10'}
         `}
-        title={isDragOver ? 'Drop image here' : 'Click to attach image'}
+        title={isDragOver ? 'Drop image here' : 'Attach image'}
       >
         <PhotoIcon className="w-5 h-5 text-slate-400" />
       </button>
@@ -81,9 +83,45 @@ const FileDropArea: React.FC<FileDropAreaProps> = ({ onFileUpload, disabled }) =
   );
 };
 
-export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
-  const [sessions, setSessions] = useState<QASession[]>([]);
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externalSessions, onSessionsChange }) => {
+  // Use local state if external state is not provided (for backward compatibility)
+  const [internalSessions, setInternalSessions] = useState<QASession[]>(() => {
+    // Try to load from localStorage on mount
+    if (!externalSessions) {
+      try {
+        const saved = localStorage.getItem('visioncraft-qa-sessions');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          // Convert date strings back to Date objects
+          return parsed.map((session: any) => ({
+            ...session,
+            createdAt: new Date(session.createdAt),
+            updatedAt: new Date(session.updatedAt),
+            messages: session.messages.map((msg: any) => ({
+              ...msg,
+              timestamp: new Date(msg.timestamp)
+            }))
+          }));
+        }
+      } catch (error) {
+        console.error('Failed to load sessions from localStorage:', error);
+      }
+    }
+    return [];
+  });
+  
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(() => {
+    // Try to load active session ID from localStorage
+    if (!externalSessions) {
+      try {
+        return localStorage.getItem('visioncraft-qa-active-session');
+      } catch (error) {
+        console.error('Failed to load active session ID:', error);
+      }
+    }
+    return null;
+  });
+  
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [attachedImage, setAttachedImage] = useState<{
@@ -94,16 +132,58 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  
+  // Use external sessions if provided, otherwise use internal state
+  const sessions = externalSessions || internalSessions;
+  
+  // Create a unified setSessions function that handles both direct values and updater functions
+  const setSessions = useCallback((update: QASession[] | ((prev: QASession[]) => QASession[])) => {
+    const newSessions = typeof update === 'function' ? update(sessions) : update;
+    if (onSessionsChange) {
+      onSessionsChange(newSessions);
+    } else {
+      setInternalSessions(newSessions);
+    }
+  }, [sessions, onSessionsChange]);
+
+  // Save to localStorage whenever sessions change (only if using internal state)
+  useEffect(() => {
+    if (!externalSessions && internalSessions.length > 0) {
+      try {
+        localStorage.setItem('visioncraft-qa-sessions', JSON.stringify(internalSessions));
+      } catch (error) {
+        console.error('Failed to save sessions to localStorage:', error);
+      }
+    }
+  }, [internalSessions, externalSessions]);
+  
+  // Save active session ID to localStorage
+  useEffect(() => {
+    if (!externalSessions && activeSessionId) {
+      try {
+        localStorage.setItem('visioncraft-qa-active-session', activeSessionId);
+      } catch (error) {
+        console.error('Failed to save active session ID:', error);
+      }
+    }
+  }, [activeSessionId, externalSessions]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  // Only scroll when messages change, not when sessions array reference changes
+  const activeSession = sessions.find(s => s.id === activeSessionId);
+  const messageCount = activeSession?.messages.length || 0;
+  
   useEffect(() => {
-    scrollToBottom();
-  }, [sessions, activeSessionId]);
+    // Use a timeout to ensure the DOM has updated before scrolling
+    const timer = setTimeout(() => {
+      scrollToBottom();
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [messageCount]);
 
-  // Helper function to convert file to base64
   const fileToBase64 = (file: File): Promise<string> =>
     new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -151,7 +231,6 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
   const deleteSession = (sessionId: string) => {
     setSessions(prev => prev.filter(session => session.id !== sessionId));
     
-    // If we're deleting the active session, switch to another one or clear
     if (activeSessionId === sessionId) {
       const remainingSessions = sessions.filter(session => session.id !== sessionId);
       setActiveSessionId(remainingSessions.length > 0 ? remainingSessions[0].id : null);
@@ -176,14 +255,12 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
     const userMessage = inputMessage.trim();
     let session = getActiveSession();
 
-    // Create new session if none exists
     if (!session) {
       createNewSession();
       session = getActiveSession();
       if (!session) return;
     }
 
-    // Create user message
     const userChatMessage: ChatMessage = {
       id: `msg-${Date.now()}`,
       role: 'user',
@@ -196,17 +273,14 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
       } : undefined
     };
 
-    // Add user message to session
     const updatedMessages = [...session.messages, userChatMessage];
     updateActiveSession({ messages: updatedMessages });
 
-    // Clear input and attachment
     setInputMessage('');
     removeAttachedImage();
     setIsLoading(true);
 
     try {
-      // Generate session title if this is the first message
       if (session.messages.length === 0) {
         try {
           const title = await generateSessionTitle(userMessage);
@@ -216,14 +290,12 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
         }
       }
 
-      // Get AI response with retrieved context
       const { answer, retrievedContext } = await answerQuestionWithContext(
         userMessage,
         updatedMessages.slice(0, -1),
         userChatMessage.imageContext
       );
 
-      // Create assistant message, include retrieved context
       const assistantMessage: ChatMessage = {
         id: `msg-${Date.now()}-ai`,
         role: 'assistant',
@@ -232,7 +304,6 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
         retrievedContext
       };
 
-      // Add assistant message to session
       updateActiveSession({ 
         messages: [...updatedMessages, assistantMessage] 
       });
@@ -248,7 +319,6 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
         }
       }
 
-      // Add error message as assistant response
       const errorAssistantMessage: ChatMessage = {
         id: `msg-${Date.now()}-error`,
         role: 'assistant',
@@ -260,7 +330,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
         messages: [...updatedMessages, errorAssistantMessage] 
       });
 
-      onError(null); // Clear any existing errors
+      onError(null);
     } finally {
       setIsLoading(false);
     }
@@ -282,7 +352,6 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
   };
 
   const formatMessage = (content: string) => {
-    // Process the content line by line for proper markdown rendering
     const lines = content.split('\n');
     const elements: React.ReactElement[] = [];
     let listItems: string[] = [];
@@ -303,18 +372,16 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
     lines.forEach((line, index) => {
       const trimmedLine = line.trim();
       
-      // Handle empty lines
       if (trimmedLine === '') {
         flushListItems();
         elements.push(<div key={`br-${index}`} className="h-3" />);
         return;
       }
       
-      // Handle headers
       if (trimmedLine.startsWith('## ')) {
         flushListItems();
         elements.push(
-          <h3 key={index} className="text-lg font-semibold text-cyan-300 mt-4 mb-2">
+          <h3 key={index} className="text-lg font-semibold text-indigo-300 mt-4 mb-2">
             {trimmedLine.slice(3)}
           </h3>
         );
@@ -324,25 +391,21 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
       if (trimmedLine.startsWith('### ')) {
         flushListItems();
         elements.push(
-          <h4 key={index} className="text-md font-medium text-blue-300 mt-3 mb-1">
+          <h4 key={index} className="text-base font-medium text-indigo-200 mt-3 mb-1">
             {trimmedLine.slice(4)}
           </h4>
         );
         return;
       }
       
-      // Handle list items
       if (trimmedLine.startsWith('- ')) {
         listItems.push(trimmedLine.slice(2));
         return;
       }
       
-      // Flush any pending list items before adding other content
       flushListItems();
       
-      // Handle bold text and inline formatting
       const formatInlineText = (text: string) => {
-        // Handle **bold** text
         const boldRegex = /\*\*(.*?)\*\*/g;
         const parts = text.split(boldRegex);
         
@@ -354,7 +417,6 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
         });
       };
       
-      // Regular paragraph
       elements.push(
         <p key={index} className="text-slate-200 mb-1 leading-relaxed">
           {formatInlineText(trimmedLine)}
@@ -362,75 +424,78 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
       );
     });
     
-    // Flush any remaining list items
     flushListItems();
     
     return <div className="space-y-1">{elements}</div>;
   };
 
   return (
-    <div className="flex h-[calc(100vh-180px)] min-h-[600px] bg-black/20 backdrop-blur-lg border border-slate-700/80 rounded-lg overflow-hidden">
+    <div className="flex h-[calc(100vh-200px)] min-h-[600px] bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl overflow-hidden shadow-lg">
       {/* Sidebar - Session List */}
-      <div className="w-80 min-w-[320px] bg-slate-900/50 border-r border-slate-700/80 flex flex-col">
+      <div className="w-80 min-w-[280px] bg-slate-900/50 border-r border-slate-700/50 flex flex-col">
         {/* Header */}
-        <div className="p-4 border-b border-slate-700/80">
+        <div className="p-5 border-b border-slate-700/50 bg-slate-900/30">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-semibold text-slate-200 flex items-center gap-2">
-              <QuestionMarkCircleIcon className="w-5 h-5 text-cyan-400" />
+            <h2 className="text-lg font-semibold text-slate-100 flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-indigo-600/20 flex items-center justify-center">
+                <QuestionMarkCircleIcon className="w-4 h-4 text-indigo-400" />
+              </div>
               AI Support
             </h2>
             <button
               onClick={createNewSession}
-              className="p-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+              className="p-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-all shadow-md hover:shadow-lg"
               title="New Conversation"
             >
               <PlusIcon className="w-4 h-4" />
             </button>
           </div>
           <p className="text-sm text-slate-400">
-            Get expert help with stock photography, SEO, legal requirements, and more.
+            Expert guidance on stock photography, SEO, legal requirements, and more.
           </p>
         </div>
 
         {/* Session List */}
-        <div className="flex-1 overflow-y-auto p-2 max-h-[calc(100vh-300px)]">
+        <div className="flex-1 overflow-y-auto p-3 space-y-2">
           {sessions.length === 0 ? (
-            <div className="text-center py-8">
-              <ChatBubbleIcon className="w-12 h-12 mx-auto mb-3 text-slate-500" />
-              <p className="text-slate-400 text-sm">No conversations yet</p>
-              <p className="text-slate-500 text-xs mt-1">Start a new chat to get help</p>
+            <div className="text-center py-12">
+              <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-slate-700/30 flex items-center justify-center">
+                <ChatBubbleIcon className="w-8 h-8 text-slate-500" />
+              </div>
+              <p className="text-slate-400 text-sm font-medium mb-1">No conversations yet</p>
+              <p className="text-slate-500 text-xs">Click + to start chatting</p>
             </div>
           ) : (
             sessions.map(session => (
               <div
                 key={session.id}
-                className={`relative group rounded-lg mb-2 transition-all ${
+                className={`relative group rounded-lg transition-all ${
                   session.id === activeSessionId
-                    ? 'bg-blue-600/20 border border-blue-500/50'
-                    : 'bg-slate-800/50 hover:bg-slate-700/50 border border-transparent'
+                    ? 'bg-indigo-600/20 border-2 border-indigo-500/50 shadow-md'
+                    : 'bg-slate-800/30 hover:bg-slate-800/50 border border-slate-700/30'
                 }`}
               >
                 <button
                   onClick={() => setActiveSessionId(session.id)}
-                  className="w-full text-left p-3 pr-10"
+                  className="w-full text-left p-3 pr-10 rounded-lg"
                 >
-                  <h3 className="font-medium text-slate-200 text-sm truncate">
+                  <h3 className="font-medium text-slate-200 text-sm truncate mb-1">
                     {session.title}
                   </h3>
-                  <p className="text-xs text-slate-400 mt-1">
-                    {session.messages.length} messages
-                  </p>
-                  <p className="text-xs text-slate-500 mt-1">
-                    {session.updatedAt.toLocaleDateString()}
-                  </p>
+                  <div className="flex items-center gap-3 text-xs text-slate-400">
+                    <span>{session.messages.length} messages</span>
+                    <span>•</span>
+                    <span>{session.updatedAt.toLocaleDateString()}</span>
+                  </div>
                 </button>
-                {/* Delete button */}
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    deleteSession(session.id);
+                    if (window.confirm('Delete this conversation?')) {
+                      deleteSession(session.id);
+                    }
                   }}
-                  className="absolute right-2 top-1/2 transform -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-red-500/20 rounded text-slate-400 hover:text-red-400"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 hover:bg-red-500/20 rounded-md text-slate-400 hover:text-red-400"
                   title="Delete conversation"
                 >
                   <XMarkIcon className="w-4 h-4" />
@@ -442,34 +507,34 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
       </div>
 
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col bg-slate-900/30">
         {activeSessionId ? (
           <>
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 min-h-0">
+            <div className="flex-1 overflow-y-auto px-6 pt-6 pb-4 space-y-4">
               {getActiveSession()?.messages.map(message => (
                 <div
                   key={message.id}
                   className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[85%] rounded-lg p-4 ${
+                    className={`max-w-[80%] rounded-2xl p-4 shadow-md ${
                       message.role === 'user'
-                        ? 'bg-blue-600 text-white'
+                        ? 'bg-indigo-600 text-white'
                         : 'bg-slate-800/80 text-slate-200 border border-slate-700/50'
                     }`}
                   >
                     {/* Image attachment preview */}
                     {message.imageContext && (
                       <div className="mb-3">
-                        <div className="flex items-center gap-2 text-xs text-slate-300 mb-2">
+                        <div className="flex items-center gap-2 text-xs mb-2 opacity-80">
                           <PhotoIcon className="w-4 h-4" />
-                          {message.imageContext.fileName}
+                          <span className="font-medium">{message.imageContext.fileName}</span>
                         </div>
                         <img
                           src={`data:${message.imageContext.mimeType};base64,${message.imageContext.base64}`}
                           alt="Attached"
-                          className="max-w-full h-auto rounded border border-slate-600"
+                          className="max-w-full h-auto rounded-lg border-2 border-white/10"
                           style={{ maxHeight: '200px' }}
                         />
                       </div>
@@ -482,12 +547,14 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
                           {formatMessage(message.content)}
                           {message.retrievedContext && message.retrievedContext.length > 0 && (
                             <details className="mt-3">
-                              <summary className="text-xs text-slate-400 cursor-pointer">Sources (retrieved context)</summary>
-                              <div className="mt-2 space-y-2">
+                              <summary className="text-xs text-slate-400 cursor-pointer hover:text-slate-300 transition-colors">
+                                View sources ({message.retrievedContext.length})
+                              </summary>
+                              <div className="mt-3 space-y-2">
                                 {message.retrievedContext.map((src, i) => (
-                                  <blockquote key={i} className="text-[12px] text-slate-300 bg-slate-900/60 border border-slate-700/60 rounded p-2">
-                                    <pre className="whitespace-pre-wrap text-[12px] leading-snug">{src}</pre>
-                                  </blockquote>
+                                  <div key={i} className="text-xs text-slate-300 bg-slate-900/60 border border-slate-700/50 rounded-lg p-3">
+                                    <pre className="whitespace-pre-wrap text-xs leading-relaxed font-mono">{src}</pre>
+                                  </div>
                                 ))}
                               </div>
                             </details>
@@ -498,15 +565,15 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
                       )}
                     </div>
 
-                    {/* Message actions */}
-                    <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-600/50">
-                      <span className="text-xs text-slate-400">
+                    {/* Message footer */}
+                    <div className="flex items-center justify-between mt-3 pt-2 border-t border-white/10">
+                      <span className="text-xs opacity-60">
                         {message.timestamp.toLocaleTimeString()}
                       </span>
                       {message.role === 'assistant' && (
                         <button
                           onClick={() => copyToClipboard(message.content)}
-                          className="text-xs text-slate-400 hover:text-slate-200 flex items-center gap-1"
+                          className="text-xs hover:opacity-100 opacity-60 flex items-center gap-1 transition-opacity"
                           title="Copy response"
                         >
                           <ClipboardDocumentIcon className="w-3 h-3" />
@@ -521,10 +588,10 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
               {/* Loading indicator */}
               {isLoading && (
                 <div className="flex justify-start">
-                  <div className="bg-slate-800/80 border border-slate-700/50 rounded-lg p-4 max-w-[80%]">
-                    <div className="flex items-center gap-2 text-slate-400">
-                      <div className="animate-spin w-4 h-4 border-2 border-cyan-400 border-t-transparent rounded-full"></div>
-                      Thinking...
+                  <div className="bg-slate-800/80 border border-slate-700/50 rounded-2xl p-4 shadow-md">
+                    <div className="flex items-center gap-3 text-slate-300">
+                      <div className="animate-spin w-5 h-5 border-2 border-indigo-400 border-t-transparent rounded-full"></div>
+                      <span className="text-sm">AI is thinking...</span>
                     </div>
                   </div>
                 </div>
@@ -534,18 +601,18 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
             </div>
 
             {/* Input Area */}
-            <div className="border-t border-slate-700/80 p-4">
+            <div className="border-t border-slate-700/50 px-6 py-4 bg-slate-900/50 backdrop-blur-sm">
               {/* Image attachment preview */}
               {attachedImage && (
-                <div className="mb-3 p-3 bg-slate-800/50 rounded-lg border border-slate-600/50">
+                <div className="mb-4 p-3 bg-slate-800/50 rounded-lg border border-slate-700/50">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2 text-sm text-slate-300">
                       <PhotoIcon className="w-4 h-4" />
-                      {attachedImage.file.name}
+                      <span className="font-medium">{attachedImage.file.name}</span>
                     </div>
                     <button
                       onClick={removeAttachedImage}
-                      className="text-slate-400 hover:text-slate-200"
+                      className="text-slate-400 hover:text-slate-200 p-1 hover:bg-slate-700/50 rounded transition-all"
                     >
                       <XMarkIcon className="w-4 h-4" />
                     </button>
@@ -553,24 +620,20 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
                   <img
                     src={attachedImage.previewUrl}
                     alt="Preview"
-                    className="max-h-20 rounded border border-slate-600"
+                    className="max-h-24 rounded-lg border border-slate-700/50"
                   />
                 </div>
               )}
 
-              {/* Removed standalone upload area; using compact icon inside input pill */}
-
-              {/* Message input (Gemini-like pill UI) */}
-              <div className="flex items-center gap-2 bg-slate-900/60 border border-slate-700 rounded-full px-3 py-2">
-                {/* Left: Attach (small icon) */}
-                <div className="shrink-0">
+              {/* Message input */}
+              <div className="flex items-center gap-3 bg-slate-800/50 border border-slate-700/50 rounded-xl px-4 py-3 focus-within:border-indigo-500/50 focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all">
+                <div className="flex items-center">
                   <FileDropArea 
                     onFileUpload={handleFileUpload}
                     disabled={isLoading}
                   />
                 </div>
-                {/* Removed Tools label per design update */}
-                {/* Input */}
+                
                 <textarea
                   ref={inputRef}
                   value={inputMessage}
@@ -581,51 +644,55 @@ export const QASupport: React.FC<QASupportProps> = ({ onError }) => {
                     inputRef.current.style.height = 'auto';
                     inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 120)}px`;
                   }}
-                  placeholder="Ask a question..."
-                  className="flex-1 bg-transparent border-0 text-slate-200 placeholder-slate-500 resize-none focus:outline-none px-2 leading-6 max-h-[120px]"
+                  placeholder="Ask me anything about stock photography..."
+                  className="flex-1 bg-transparent border-0 text-slate-200 placeholder-slate-500 resize-none focus:outline-none leading-6 max-h-[120px] py-0.5"
                   rows={1}
                   disabled={isLoading}
                 />
-                {/* Right: Send (circular) */}
-                <button
-                  onClick={handleSendMessage}
-                  disabled={!inputMessage.trim() || isLoading}
-                  className="h-10 w-10 rounded-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-700 disabled:cursor-not-allowed text-white flex items-center justify-center transition-colors"
-                  title="Send"
-                >
-                  <PaperAirplaneIcon className="w-4 h-4" />
-                </button>
+                
+                <div className="flex items-center">
+                  <button
+                    onClick={handleSendMessage}
+                    disabled={!inputMessage.trim() || isLoading}
+                    className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-700 disabled:cursor-not-allowed text-white flex items-center justify-center transition-all shadow-md hover:shadow-lg"
+                    title="Send message"
+                  >
+                    <PaperAirplaneIcon className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
               {/* Helper text */}
-              <p className="text-[11px] text-slate-500 mt-2 text-center sm:text-left">
-                AI can make mistakes, so double‑check it
+              <p className="text-xs text-slate-500 mt-3 text-center">
+                AI can make mistakes. Double-check important information.
               </p>
             </div>
-          </>
-        ) : (
-          /* Welcome Screen */
-          <div className="flex-1 flex items-center justify-center p-8">
-            <div className="text-center max-w-md">
-              <QuestionMarkCircleIcon className="w-16 h-16 mx-auto mb-4 text-cyan-400" />
-              <h3 className="text-xl font-semibold text-slate-200 mb-2">
-                VisionCraft AI Assistant
-              </h3>
-              <p className="text-slate-400 mb-6">
-                Get expert guidance on stock photography success. Ask about image composition, 
-                SEO optimization, legal requirements, market trends, and technical techniques.
-              </p>
-              <button
-                onClick={createNewSession}
-                className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors flex items-center gap-2 mx-auto"
-              >
-                <ChatBubbleIcon className="w-5 h-5" />
-                Start New Conversation
-              </button>
+            </>
+          ) : (
+            // Welcome Screen
+            <div className="flex-1 flex items-center justify-center p-8">
+              <div className="text-center max-w-lg">
+                <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-indigo-600/20 flex items-center justify-center">
+                  <QuestionMarkCircleIcon className="w-10 h-10 text-indigo-400" />
+                </div>
+                <h3 className="text-2xl font-bold text-slate-100 mb-3">
+                  VisionCraft AI Assistant
+                </h3>
+                <p className="text-slate-300 mb-6 leading-relaxed">
+                  Get expert guidance on stock photography success. Ask about image composition, 
+                  SEO optimization, legal requirements, market trends, and technical techniques.
+                </p>
+                <button
+                  onClick={createNewSession}
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg transition-all shadow-lg hover:shadow-xl"
+                >
+                  <ChatBubbleIcon className="w-5 h-5" />
+                  Start New Conversation
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
-    </div>
   );
 };
