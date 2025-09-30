@@ -39,10 +39,10 @@ const AssetUploader: React.FC<AssetUploaderProps> = ({ onImageUpload, setIsLoadi
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="flex flex-col items-center justify-center bg-black/25 backdrop-blur-lg border border-slate-600/60 rounded-2xl p-12 text-center transition-all duration-300 hover:border-slate-500/80 hover:bg-black/35 hover:shadow-xl hover:shadow-teal-500/10">
+      <div className="flex flex-col items-center justify-center bg-black/25 backdrop-blur-lg border border-[var(--border-secondary)]/60 rounded-2xl p-12 text-center transition-all duration-300 hover:border-[var(--border-hover)]/80 hover:bg-black/35 hover:shadow-xl hover:shadow-teal-500/10">
         <WandSparklesIcon className="w-16 h-16 text-teal-400 mb-4 drop-shadow-lg" />
-        <h2 className="text-2xl font-bold text-slate-100 mb-2">Upload a Style Reference Image</h2>
-        <p className="text-slate-400 mb-6">The AI will analyze its style to generate new assets.</p>
+        <h2 className="text-2xl font-bold text-[var(--text-primary)] mb-2">Upload a Style Reference Image</h2>
+        <p className="text-[var(--text-tertiary)] mb-6">The AI will analyze its style to generate new assets.</p>
         <label htmlFor="asset-file-upload" className="cursor-pointer bg-gradient-to-r from-teal-600 to-green-500 text-white font-semibold px-6 py-3 rounded-lg shadow-lg shadow-teal-500/25 hover:from-teal-700 hover:to-green-600 hover:shadow-teal-500/40 transition-all duration-300 transform hover:scale-105">
           Select Image
         </label>
@@ -159,33 +159,33 @@ export const AssetGenerator: React.FC<{ setError: (error: string | null) => void
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left Column: Reference & Analysis */}
-        <div className="bg-black/20 backdrop-blur-lg border border-slate-700/80 rounded-2xl p-6 space-y-4">
+        <div className="bg-black/20 backdrop-blur-lg border border-[var(--border-primary)]/80 rounded-2xl p-6 space-y-4">
             <div className="flex justify-between items-center">
-                <h2 className="text-xl font-bold text-slate-100">Style Reference</h2>
-                 <button onClick={handleReset} className="flex items-center gap-2 bg-white/10 text-slate-300 font-semibold py-2 px-4 rounded-lg hover:bg-white/20 transition-colors border border-slate-700">
+                <h2 className="text-xl font-bold text-[var(--text-primary)]">Style Reference</h2>
+                 <button onClick={handleReset} className="flex items-center gap-2 bg-white/10 text-[var(--text-secondary)] font-semibold py-2 px-4 rounded-lg hover:bg-white/20 transition-colors border border-[var(--border-primary)]">
                     <ResetIcon className="w-5 h-5"/>
                     Start Over
                 </button>
             </div>
-            <div className="aspect-square rounded-lg overflow-hidden border-2 border-slate-700">
+            <div className="aspect-square rounded-lg overflow-hidden border-2 border-[var(--border-primary)]">
                 <img src={referenceImage.previewUrl} alt="Style Reference" className="w-full h-full object-cover" />
             </div>
-            <div className="bg-black/30 p-4 rounded-lg border border-slate-700">
+            <div className="bg-black/30 p-4 rounded-lg border border-[var(--border-primary)]">
                 <h3 className="text-lg font-semibold text-teal-300 mb-2">AI Style Analysis</h3>
                 {isAnalyzing ? (
-                    <div className="flex items-center gap-2 text-slate-400">
+                    <div className="flex items-center gap-2 text-[var(--text-tertiary)]">
                          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-teal-400"></div>
                          <span>Analyzing style...</span>
                     </div>
                 ) : (
-                    <p className="text-sm text-slate-300 leading-relaxed">{styleAnalysis?.description}</p>
+                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{styleAnalysis?.description}</p>
                 )}
             </div>
         </div>
 
         {/* Right Column: Generation */}
-        <div className="bg-black/20 backdrop-blur-lg border border-slate-700/80 rounded-2xl p-6 flex flex-col">
-            <h2 className="text-xl font-bold text-slate-100 mb-4">Asset Generation</h2>
+        <div className="bg-black/20 backdrop-blur-lg border border-[var(--border-primary)]/80 rounded-2xl p-6 flex flex-col">
+            <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4">Asset Generation</h2>
             <div className="mb-4">
                  <div className="flex gap-2">
                     <input
@@ -194,7 +194,7 @@ export const AssetGenerator: React.FC<{ setError: (error: string | null) => void
                         onChange={(e) => setAssetInput(e.target.value)}
                         onKeyPress={(e) => e.key === 'Enter' && handleGenerateAsset()}
                         placeholder="e.g., a treasure chest, a health potion"
-                        className="flex-grow bg-black/30 border border-slate-600 rounded-md px-4 py-3 text-slate-200 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none placeholder-slate-500"
+                        className="flex-grow bg-black/30 border border-[var(--border-secondary)] rounded-md px-4 py-3 text-[var(--text-primary)] focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none placeholder-slate-500"
                         disabled={isAnalyzing || isGenerating}
                     />
                     <button
@@ -206,20 +206,20 @@ export const AssetGenerator: React.FC<{ setError: (error: string | null) => void
                     </button>
                  </div>
             </div>
-            <div className="flex-grow bg-black/30 p-4 rounded-lg border border-slate-700/80 overflow-y-auto">
+            <div className="flex-grow bg-black/30 p-4 rounded-lg border border-[var(--border-primary)]/80 overflow-y-auto">
                 {generatedAssets.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-slate-500 text-center">
+                    <div className="flex flex-col items-center justify-center h-full text-[var(--text-muted)] text-center">
                         <WandSparklesIcon className="w-12 h-12 mb-4" />
                         <p>Generated assets will appear here.</p>
                     </div>
                 ) : (
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                         {generatedAssets.map(asset => (
-                            <div key={asset.id} className="relative aspect-square bg-black/40 rounded-lg group border border-slate-600">
+                            <div key={asset.id} className="relative aspect-square bg-black/40 rounded-lg group border border-[var(--border-secondary)]">
                                 {asset.status === 'processing' ? (
                                     <div className="flex flex-col items-center justify-center h-full">
                                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-400"></div>
-                                        <p className="text-xs text-slate-400 mt-2">Generating...</p>
+                                        <p className="text-xs text-[var(--text-tertiary)] mt-2">Generating...</p>
                                     </div>
                                 ) : asset.status === 'error' ? (
                                     <div className="flex flex-col items-center justify-center h-full text-red-400 p-2 text-center">

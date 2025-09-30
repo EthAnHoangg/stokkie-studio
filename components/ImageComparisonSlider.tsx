@@ -59,14 +59,14 @@ export const ImageComparisonSlider: React.FC<ImageComparisonSliderProps> = ({ or
       <h3 className="text-lg font-semibold text-blue-300 mb-3" style={{ textShadow: '0 0 10px rgba(59, 130, 246, 0.4)'}}>
         Before & After Comparison
         {enhancedImageUrl && originalImageUrl !== enhancedImageUrl && (
-          <span className="block text-sm text-slate-400 font-normal mt-1">
+          <span className="block text-sm text-[var(--text-tertiary)] font-normal mt-1">
             Drag to compare versions
           </span>
         )}
       </h3>
       <div
         ref={containerRef}
-        className="relative w-full aspect-video select-none overflow-hidden rounded-lg group bg-black/40 backdrop-blur-sm border border-slate-600/60 shadow-lg hover:shadow-xl hover:shadow-blue-500/10 transition-all duration-300"
+        className="relative w-full aspect-video select-none overflow-hidden rounded-lg group bg-black/40 backdrop-blur-sm border border-[var(--border-secondary)]/60 shadow-lg hover:shadow-xl hover:shadow-blue-500/10 transition-all duration-300"
         onMouseDown={(e) => { e.preventDefault(); setIsDragging(true); }}
         onTouchStart={(e) => { e.preventDefault(); setIsDragging(true); }}
       >

@@ -165,7 +165,7 @@ export const InpaintingCanvas = React.forwardRef<InpaintingCanvasHandles, Inpain
   return (
     <canvas
       ref={canvasRef}
-      className="w-full rounded-lg cursor-crosshair bg-black/30 border border-slate-700"
+      className="w-full rounded-lg cursor-crosshair bg-black/30 border border-[var(--border-primary)]"
       onMouseDown={startDrawing} onMouseMove={draw} onMouseUp={stopDrawing} onMouseLeave={stopDrawing}
       onTouchStart={startDrawing} onTouchMove={draw} onTouchEnd={stopDrawing}
     />
