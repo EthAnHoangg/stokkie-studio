@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import type { ImageMetadata } from '../types';
-import { CopyIcon, CheckIcon } from './icons';
+import type { ImageMetadata } from '../../types';
+import { CopyIcon, CheckIcon } from '../common/icons';
 
 interface MetadataDisplayProps {
   metadata: ImageMetadata | null;

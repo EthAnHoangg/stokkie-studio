@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import type { ColorAdjustments } from '../types';
-import { ArrowsRightLeftIcon } from './icons';
+import type { ColorAdjustments } from '../../types';
+import { ArrowsRightLeftIcon } from '../common/icons';
 
 interface ImageComparisonSliderProps {
   originalImageUrl: string;

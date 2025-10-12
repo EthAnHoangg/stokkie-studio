@@ -2,20 +2,20 @@ import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import type { ImageFile, ImageMetadata, EnhancedImageData, EditorialInfo, BatchImage, ColorAdjustments, Preset, GeneratedImage, AppMode, QASession } from './types';
 import { enhanceImage, inpaintImage } from './services/geminiService';
 import { runStreamingAnalysisForImage } from './services/analysis';
-import { ImageGenerationPlayground } from './components/ImageGenerationPlayground';
-import { QASupport } from './components/QASupport';
-import { UploadIcon, SparklesIcon, CopyIcon, CheckIcon, ResetIcon, WarningIcon, ArrowsRightLeftIcon, PhotoIcon, SunIcon, ContrastIcon, DropletIcon, PaletteIcon, MountainIcon, UserIcon, CircleHalfIcon, FilmIcon, PaintBrushIcon, EraserIcon, UndoIcon, RedoIcon, QuestionMarkCircleIcon, BrandLogoIcon } from './components/icons';
+import { ImageGenerationPlayground } from './components/image-processing/ImageGenerationPlayground';
+import { QASupport } from './components/support/QASupport';
+import { UploadIcon, SparklesIcon, CopyIcon, CheckIcon, ResetIcon, WarningIcon, ArrowsRightLeftIcon, PhotoIcon, SunIcon, ContrastIcon, DropletIcon, PaletteIcon, MountainIcon, UserIcon, CircleHalfIcon, FilmIcon, PaintBrushIcon, EraserIcon, UndoIcon, RedoIcon, QuestionMarkCircleIcon, BrandLogoIcon } from './components/common/icons';
 import { DEFAULT_ADJUSTMENTS, ACCEPT_IMAGE_MIME_TYPES, MAX_IMAGE_BYTES } from './constants';
 import { fileToBase64 } from './utils';
-import { LoadingOverlay } from './components/LoadingOverlay';
-import { WorkspaceLoader as WorkspaceLoaderComp } from './components/WorkspaceLoader';
-import { ImageComparisonSlider } from './components/ImageComparisonSlider';
-import { ImageUploader } from './components/ImageUploader';
-import { MetadataDisplay } from './components/MetadataDisplay';
-import { FeedbackDisplay } from './components/FeedbackDisplay';
-import { EditorialInfoDisplay as EditorialInfoDisplayComp } from './components/EditorialInfoDisplay';
-import { InpaintingCanvas, InpaintingCanvasHandles } from './components/InpaintingCanvas';
-import { Dashboard } from './components/Dashboard';
+import { LoadingOverlay } from './components/common/LoadingOverlay';
+import { WorkspaceLoader as WorkspaceLoaderComp } from './components/common/WorkspaceLoader';
+import { ImageComparisonSlider } from './components/image-processing/ImageComparisonSlider';
+import { ImageUploader } from './components/image-processing/ImageUploader';
+import { MetadataDisplay } from './components/analysis/MetadataDisplay';
+import { FeedbackDisplay } from './components/analysis/FeedbackDisplay';
+import { EditorialInfoDisplay as EditorialInfoDisplayComp } from './components/analysis/EditorialInfoDisplay';
+import { InpaintingCanvas, InpaintingCanvasHandles } from './components/image-processing/InpaintingCanvas';
+import { Dashboard } from './components/dashboard/Dashboard';
 
 // --- Helper Function ---
 

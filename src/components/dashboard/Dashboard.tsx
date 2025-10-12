@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
-import type { BatchImage, GeneratedImage } from '../types';
-import { PhotoIcon, SparklesIcon, WarningIcon, CheckIcon, QuestionMarkCircleIcon, UploadIcon } from './icons';
-import { Card, SectionHeader } from './ui/Card';
-import { StatCard } from './ui/StatCard';
+import type { BatchImage, GeneratedImage } from '../../types';
+import { PhotoIcon, SparklesIcon, WarningIcon, CheckIcon, QuestionMarkCircleIcon, UploadIcon } from '../common/icons';
+import { Card, SectionHeader } from '../common/ui/Card';
+import { StatCard } from '../common/ui/StatCard';
 
 // TrendingUpIcon component
 const TrendingUpIcon: React.FC<{className?: string}> = ({className}) => (
