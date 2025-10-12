@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { ImageFile, StyleAnalysis, GeneratedImage, GenerationParams } from '../types';
 import { analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageFromText } from '../services/geminiService';
-import { WandSparklesIcon, XMarkIcon, ResetIcon } from './icons';
+import { XMarkIcon, ResetIcon } from './icons';
 import { fileToBase64, isValidImageFile, safeDownloadBase64Png } from '../utils';
 import { MAX_IMAGE_BYTES } from '../constants';
   
@@ -40,7 +40,6 @@ const AssetUploader: React.FC<AssetUploaderProps> = ({ onImageUpload, setIsLoadi
   return (
     <div className="w-full max-w-2xl mx-auto">
       <div className="flex flex-col items-center justify-center bg-black/25 backdrop-blur-lg border border-[var(--border-secondary)]/60 rounded-2xl p-12 text-center transition-all duration-300 hover:border-[var(--border-hover)]/80 hover:bg-black/35 hover:shadow-xl hover:shadow-teal-500/10">
-        <WandSparklesIcon className="w-16 h-16 text-teal-400 mb-4 drop-shadow-lg" />
         <h2 className="text-2xl font-bold text-[var(--text-primary)] mb-2">Upload a Style Reference Image</h2>
         <p className="text-[var(--text-tertiary)] mb-6">The AI will analyze its style to generate new assets.</p>
         <label htmlFor="asset-file-upload" className="cursor-pointer bg-gradient-to-r from-teal-600 to-green-500 text-white font-semibold px-6 py-3 rounded-lg shadow-lg shadow-teal-500/25 hover:from-teal-700 hover:to-green-600 hover:shadow-teal-500/40 transition-all duration-300 transform hover:scale-105">
@@ -209,7 +208,6 @@ export const AssetGenerator: React.FC<{ setError: (error: string | null) => void
             <div className="flex-grow bg-black/30 p-4 rounded-lg border border-[var(--border-primary)]/80 overflow-y-auto">
                 {generatedAssets.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-full text-[var(--text-muted)] text-center">
-                        <WandSparklesIcon className="w-12 h-12 mb-4" />
                         <p>Generated assets will appear here.</p>
                     </div>
                 ) : (
