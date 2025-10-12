@@ -1,6 +1,6 @@
 // Reusable utilities for file handling and error messages
 
-import { MAX_IMAGE_BYTES } from './constants';
+import { MAX_IMAGE_BYTES } from '../constants';
 
 export const fileToBase64 = (file: File): Promise<string> =>
   new Promise((resolve, reject) => {

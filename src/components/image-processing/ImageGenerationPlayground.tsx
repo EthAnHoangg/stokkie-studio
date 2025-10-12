@@ -1,9 +1,9 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { GeneratedImage, GenerationParams, ImageFile, StyleAnalysis, ImageMetadata } from '../types';
-import { NUMBER_OF_IMAGES_OPTIONS, EXAMPLE_PROMPTS, DEFAULT_ASPECT_RATIOS, DEFAULT_QUALITY_OPTIONS, DEFAULT_STYLE_OPTIONS, MAX_IMAGE_BYTES } from '../constants';
-import { fileToBase64, safeDownloadBase64Png } from '../utils';
-import { generateImageFromText, analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageVariation, suggestRelatedObjects, generateMetadata, enhancePrompt } from '../services/geminiService';
-import { SparklesDiamondIcon, ResetIcon, ClipboardDocumentIcon, ChevronDownIcon, NewStyleIcon, ImageTextIcon, DownloadIcon, PaintBrushIcon, SearchIcon, TextToImageIcon, WarningIcon } from './icons';
+import { GeneratedImage, GenerationParams, ImageFile, StyleAnalysis, ImageMetadata } from '../../types';
+import { NUMBER_OF_IMAGES_OPTIONS, EXAMPLE_PROMPTS, DEFAULT_ASPECT_RATIOS, DEFAULT_QUALITY_OPTIONS, DEFAULT_STYLE_OPTIONS, MAX_IMAGE_BYTES } from '../../constants';
+import { fileToBase64, safeDownloadBase64Png } from '../../utils';
+import { generateImageFromText, analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageVariation, suggestRelatedObjects, generateMetadata, enhancePrompt } from '../../services/geminiService';
+import { SparklesDiamondIcon, ResetIcon, ClipboardDocumentIcon, ChevronDownIcon, NewStyleIcon, ImageTextIcon, DownloadIcon, PaintBrushIcon, SearchIcon, TextToImageIcon, WarningIcon } from '../common/icons';
 interface ImageGenerationPlaygroundProps {
   generatedImages: GeneratedImage[];
   onImageGenerated: (image: GeneratedImage) => void;
