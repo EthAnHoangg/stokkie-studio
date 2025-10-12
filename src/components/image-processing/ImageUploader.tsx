@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect } from 'react';
 import { UploadIcon } from '../common/icons';
 import { ACCEPT_IMAGE_MIME_TYPES, MAX_IMAGE_BYTES } from '../../constants';
+import { useTheme } from '../../contexts/ThemeContext';
 
 interface ImageUploaderProps {
   onImageUpload: (files: File[]) => void;
@@ -9,6 +10,8 @@ interface ImageUploaderProps {
 }
 
 export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, setIsLoading, setError }) => {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const supportedMimeTypes = ACCEPT_IMAGE_MIME_TYPES;
 
   const validateImageFiles = (files: File[]): { validFiles: File[], errors: string[] } => {
@@ -104,14 +107,14 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, set
     <div className="w-full max-w-3xl mx-auto">
       <div className="relative group">
         {/* Main Upload Area */}
-        <div className="flex flex-col items-center justify-center bg-slate-800/30 backdrop-blur-sm border-2 border-dashed border-slate-600/50 rounded-2xl p-16 text-center transition-all duration-300 hover:border-indigo-500/50 hover:bg-slate-800/50 group-hover:shadow-2xl group-hover:shadow-indigo-500/10">
-          <div className="w-20 h-20 rounded-full bg-indigo-600/20 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-            <UploadIcon className="w-10 h-10 text-indigo-400 group-hover:text-indigo-300 transition-colors" />
+        <div className={`flex flex-col items-center justify-center backdrop-blur-sm border-2 border-dashed rounded-2xl p-16 text-center transition-all duration-300 group-hover:shadow-2xl ${isDark ? 'bg-slate-800/30 border-slate-600/50 hover:border-indigo-500/50 hover:bg-slate-800/50 group-hover:shadow-indigo-500/10' : 'bg-white/50 border-slate-300 hover:border-indigo-400 hover:bg-white/70 group-hover:shadow-indigo-500/20'}`}>
+          <div className={`w-20 h-20 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 ${isDark ? 'bg-indigo-600/20' : 'bg-indigo-100'}`}>
+            <UploadIcon className={`w-10 h-10 transition-colors ${isDark ? 'text-indigo-400 group-hover:text-indigo-300' : 'text-indigo-600 group-hover:text-indigo-700'}`} />
           </div>
           
-          <h2 className="text-2xl font-bold text-slate-100 mb-3">Upload Your Images</h2>
-          <p className="text-slate-300 mb-2 text-lg">Drag & drop, paste, or click to browse</p>
-          <p className="text-slate-500 text-sm mb-8">
+          <h2 className={`text-2xl font-bold mb-3 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>Upload Your Images</h2>
+          <p className={`mb-2 text-lg ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Drag & drop, paste, or click to browse</p>
+          <p className={`text-sm mb-8 ${isDark ? 'text-slate-500' : 'text-slate-600'}`}>
             Supported: JPEG, PNG, GIF, WebP • Max 20MB per file
           </p>
           
@@ -129,30 +132,30 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, set
           />
           
           {/* Keyboard Shortcut Hint */}
-          <div className="mt-6 flex items-center gap-2 text-xs text-slate-500">
-            <kbd className="px-2 py-1 bg-slate-700/50 rounded border border-slate-600/50 font-mono">Ctrl</kbd>
+          <div className={`mt-6 flex items-center gap-2 text-xs ${isDark ? 'text-slate-500' : 'text-slate-600'}`}>
+            <kbd className={`px-2 py-1 rounded border font-mono ${isDark ? 'bg-slate-700/50 border-slate-600/50' : 'bg-slate-100 border-slate-300'}`}>Ctrl</kbd>
             <span>+</span>
-            <kbd className="px-2 py-1 bg-slate-700/50 rounded border border-slate-600/50 font-mono">V</kbd>
+            <kbd className={`px-2 py-1 rounded border font-mono ${isDark ? 'bg-slate-700/50 border-slate-600/50' : 'bg-slate-100 border-slate-300'}`}>V</kbd>
             <span>to paste from clipboard</span>
           </div>
         </div>
         
         {/* Features Grid */}
         <div className="grid grid-cols-3 gap-4 mt-8\">
-          <div className="bg-slate-800/30 border border-slate-700/50 rounded-lg p-4 text-center">
+          <div className={`rounded-lg p-4 text-center ${isDark ? 'bg-slate-800/30 border border-slate-700/50' : 'bg-white/70 border border-slate-300'}`}>
             <div className="text-2xl mb-2\">⚡</div>
-            <h3 className="text-sm font-semibold text-slate-200 mb-1">Fast Analysis</h3>
-            <p className="text-xs text-slate-400\">AI-powered in seconds</p>
+            <h3 className={`text-sm font-semibold mb-1 ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>Fast Analysis</h3>
+            <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>AI-powered in seconds</p>
           </div>
-          <div className="bg-slate-800/30 border border-slate-700/50 rounded-lg p-4 text-center">
+          <div className={`rounded-lg p-4 text-center ${isDark ? 'bg-slate-800/30 border border-slate-700/50' : 'bg-white/70 border border-slate-300'}`}>
             <div className="text-2xl mb-2\">🎯</div>
-            <h3 className="text-sm font-semibold text-slate-200 mb-1">Smart Feedback</h3>
-            <p className="text-xs text-slate-400\">Professional insights</p>
+            <h3 className={`text-sm font-semibold mb-1 ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>Smart Feedback</h3>
+            <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Professional insights</p>
           </div>
-          <div className="bg-slate-800/30 border border-slate-700/50 rounded-lg p-4 text-center">
+          <div className={`rounded-lg p-4 text-center ${isDark ? 'bg-slate-800/30 border border-slate-700/50' : 'bg-white/70 border border-slate-300'}`}>
             <div className="text-2xl mb-2\">✨</div>
-            <h3 className="text-sm font-semibold text-slate-200 mb-1">Auto Enhance</h3>
-            <p className="text-xs text-slate-400\">One-click improvements</p>
+            <h3 className={`text-sm font-semibold mb-1 ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>Auto Enhance</h3>
+            <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>One-click improvements</p>
           </div>
         </div>
       </div>

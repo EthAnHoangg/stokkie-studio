@@ -10,6 +10,8 @@ import {
   PhotoIcon,
   XMarkIcon
 } from '../common/icons';
+import { useTheme } from '../../contexts/ThemeContext';
+import { getComponentStyles } from '../../constants/design-system';
 
 interface QASupportProps {
   onError: (error: string | null) => void;
@@ -84,6 +86,10 @@ const FileDropArea: React.FC<FileDropAreaProps> = ({ onFileUpload, disabled }) =
 };
 
 export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externalSessions, onSessionsChange }) => {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+  const styles = getComponentStyles(theme);
+  
   // Use local state if external state is not provided (for backward compatibility)
   const [internalSessions, setInternalSessions] = useState<QASession[]>(() => {
     // Try to load from localStorage on mount
@@ -430,11 +436,11 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
   };
 
   return (
-    <div className="flex h-[calc(100vh-200px)] min-h-[600px] bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl overflow-hidden shadow-lg">
+    <div className={`flex h-[calc(100vh-200px)] min-h-[600px] backdrop-blur-sm rounded-xl overflow-hidden shadow-lg ${styles.card.base}`}>
       {/* Sidebar - Session List */}
-      <div className="w-80 min-w-[280px] bg-slate-900/50 border-r border-slate-700/50 flex flex-col">
+      <div className={`w-80 min-w-[280px] border-r flex flex-col ${isDark ? 'bg-slate-900/50 border-slate-700/50' : 'bg-slate-50 border-slate-300'}`}>
         {/* Header */}
-        <div className="p-5 border-b border-slate-700/50 bg-slate-900/30">
+        <div className={`p-5 border-b ${isDark ? 'border-slate-700/50 bg-slate-900/30' : 'border-slate-200 bg-slate-100/50'}`}>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-lg font-semibold text-slate-100 flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-indigo-600/20 flex items-center justify-center">
@@ -459,7 +465,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
         <div className="flex-1 overflow-y-auto p-3 space-y-2">
           {sessions.length === 0 ? (
             <div className="text-center py-12">
-              <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-slate-700/30 flex items-center justify-center">
+              <div className={`w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center ${isDark ? 'bg-slate-700/30' : 'bg-slate-200'}`}>
                 <ChatBubbleIcon className="w-8 h-8 text-slate-500" />
               </div>
               <p className="text-slate-400 text-sm font-medium mb-1">No conversations yet</p>
@@ -507,7 +513,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
       </div>
 
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col bg-slate-900/30">
+      <div className={`flex-1 flex flex-col ${isDark ? 'bg-slate-900/30' : 'bg-white/30'}`}>
         {activeSessionId ? (
           <>
             {/* Messages */}
@@ -552,7 +558,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
                               </summary>
                               <div className="mt-3 space-y-2">
                                 {message.retrievedContext.map((src, i) => (
-                                  <div key={i} className="text-xs text-slate-300 bg-slate-900/60 border border-slate-700/50 rounded-lg p-3">
+                                  <div key={i} className={`text-xs rounded-lg p-3 ${isDark ? 'text-slate-300 bg-slate-900/60 border border-slate-700/50' : 'text-slate-700 bg-slate-100 border border-slate-300'}`}>
                                     <pre className="whitespace-pre-wrap text-xs leading-relaxed font-mono">{src}</pre>
                                   </div>
                                 ))}
@@ -588,7 +594,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
               {/* Loading indicator */}
               {isLoading && (
                 <div className="flex justify-start">
-                  <div className="bg-slate-800/80 border border-slate-700/50 rounded-2xl p-4 shadow-md">
+                  <div className={`rounded-2xl p-4 shadow-md ${isDark ? 'bg-slate-800/80 border border-slate-700/50' : 'bg-white border border-slate-300'}`}>
                     <div className="flex items-center gap-3 text-slate-300">
                       <div className="animate-spin w-5 h-5 border-2 border-indigo-400 border-t-transparent rounded-full"></div>
                       <span className="text-sm">AI is thinking...</span>
@@ -601,10 +607,10 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
             </div>
 
             {/* Input Area */}
-            <div className="border-t border-slate-700/50 px-6 py-4 bg-slate-900/50 backdrop-blur-sm">
+            <div className={`border-t px-6 py-4 backdrop-blur-sm ${isDark ? 'border-slate-700/50 bg-slate-900/50' : 'border-slate-200 bg-slate-100/50'}`}>
               {/* Image attachment preview */}
               {attachedImage && (
-                <div className="mb-4 p-3 bg-slate-800/50 rounded-lg border border-slate-700/50">
+                <div className={`mb-4 p-3 rounded-lg border ${isDark ? 'bg-slate-800/50 border-slate-700/50' : 'bg-slate-100 border-slate-300'}`}>
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2 text-sm text-slate-300">
                       <PhotoIcon className="w-4 h-4" />
@@ -612,7 +618,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
                     </div>
                     <button
                       onClick={removeAttachedImage}
-                      className="text-slate-400 hover:text-slate-200 p-1 hover:bg-slate-700/50 rounded transition-all"
+                      className={`p-1 rounded transition-all ${isDark ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'}`}
                     >
                       <XMarkIcon className="w-4 h-4" />
                     </button>
@@ -626,7 +632,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
               )}
 
               {/* Message input */}
-              <div className="flex items-center gap-3 bg-slate-800/50 border border-slate-700/50 rounded-xl px-4 py-3 focus-within:border-indigo-500/50 focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all">
+              <div className={`flex items-center gap-3 rounded-xl px-4 py-3 focus-within:border-indigo-500/50 focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all ${isDark ? 'bg-slate-800/50 border border-slate-700/50' : 'bg-white border border-slate-300'}`}>
                 <div className="flex items-center">
                   <FileDropArea 
                     onFileUpload={handleFileUpload}
