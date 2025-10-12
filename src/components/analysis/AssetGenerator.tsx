@@ -1,9 +1,9 @@
 import React, { useState, useCallback } from 'react';
-import { ImageFile, StyleAnalysis, GeneratedImage, GenerationParams } from '../types';
-import { analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageFromText } from '../services/geminiService';
-import { XMarkIcon, ResetIcon } from './icons';
-import { fileToBase64, isValidImageFile, safeDownloadBase64Png } from '../utils';
-import { MAX_IMAGE_BYTES } from '../constants';
+import { ImageFile, StyleAnalysis, GeneratedImage, GenerationParams } from '../../types';
+import { analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageFromText } from '../../services/geminiService';
+import { XMarkIcon, ResetIcon } from '../common/icons';
+import { fileToBase64, isValidImageFile, safeDownloadBase64Png } from '../../utils';
+import { MAX_IMAGE_BYTES } from '../../constants';
   
 // --- Sub-components ---
 

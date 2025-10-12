@@ -1,6 +1,6 @@
 import React from 'react';
-import type { EditorialInfo } from '../types';
-import { WarningIcon, CheckIcon } from './icons';
+import type { EditorialInfo } from '../../types';
+import { WarningIcon, CheckIcon } from '../common/icons';
 
 interface EditorialInfoDisplayProps {
   info: EditorialInfo | null;

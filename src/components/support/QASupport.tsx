@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import type { ChatMessage, QASession } from '../types';
-import { answerQuestionWithContext, generateSessionTitle } from '../services/geminiService';
+import type { ChatMessage, QASession } from '../../types';
+import { answerQuestionWithContext, generateSessionTitle } from '../../services/geminiService';
 import { 
   ChatBubbleIcon, 
   QuestionMarkCircleIcon, 
@@ -9,7 +9,7 @@ import {
   PlusIcon,
   PhotoIcon,
   XMarkIcon
-} from './icons';
+} from '../common/icons';
 
 interface QASupportProps {
   onError: (error: string | null) => void;

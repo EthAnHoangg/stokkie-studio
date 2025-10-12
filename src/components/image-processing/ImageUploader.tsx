@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect } from 'react';
-import { UploadIcon } from './icons';
-import { ACCEPT_IMAGE_MIME_TYPES, MAX_IMAGE_BYTES } from '../constants';
+import { UploadIcon } from '../common/icons';
+import { ACCEPT_IMAGE_MIME_TYPES, MAX_IMAGE_BYTES } from '../../constants';
 
 interface ImageUploaderProps {
   onImageUpload: (files: File[]) => void;
