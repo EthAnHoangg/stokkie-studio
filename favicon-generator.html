@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Favicon Generator</title>
+</head>
+<body>
+    <canvas id="canvas16" width="16" height="16" style="border: 1px solid #ccc;"></canvas>
+    <canvas id="canvas32" width="32" height="32" style="border: 1px solid #ccc;"></canvas>
+    
+    <script>
+        // Create 16x16 favicon
+        const canvas16 = document.getElementById('canvas16');
+        const ctx16 = canvas16.getContext('2d');
+        
+        // Create 32x32 favicon
+        const canvas32 = document.getElementById('canvas32');
+        const ctx32 = canvas32.getContext('2d');
+        
+        function drawWandIcon(ctx, size) {
+            const scale = size / 24;
+            ctx.strokeStyle = '#6366f1';
+            ctx.lineWidth = 1.5 * scale;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            
+            // Main wand shape
+            ctx.beginPath();
+            ctx.moveTo(21.64 * scale, 3.64 * scale);
+            ctx.lineTo(20.36 * scale, 2.36 * scale);
+            ctx.lineTo(11.8 * scale, 8.2 * scale);
+            ctx.lineTo(17.6 * scale, 14 * scale);
+            ctx.lineTo(24.44 * scale, 7.16 * scale);
+            ctx.closePath();
+            ctx.stroke();
+            
+            // Sparkles
+            const sparkles = [
+                [14 * scale, 7 * scale, 17 * scale, 10 * scale],
+                [5 * scale, 6 * scale, 5 * scale, 10 * scale],
+                [19 * scale, 14 * scale, 19 * scale, 18 * scale],
+                [10 * scale, 2 * scale, 10 * scale, 4 * scale],
+                [7 * scale, 8 * scale, 3 * scale, 8 * scale],
+                [21 * scale, 16 * scale, 17 * scale, 16 * scale],
+                [11 * scale, 3 * scale, 9 * scale, 3 * scale],
+                [11 * scale, 17 * scale, 9 * scale, 17 * scale],
+                [18 * scale, 11 * scale, 18 * scale, 9 * scale]
+            ];
+            
+            sparkles.forEach(([x1, y1, x2, y2]) => {
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+            });
+        }
+        
+        drawWandIcon(ctx16, 16);
+        drawWandIcon(ctx32, 32);
+        
+        // Convert to data URLs
+        const data16 = canvas16.toDataURL('image/png');
+        const data32 = canvas32.toDataURL('image/png');
+        
+        console.log('16x16 favicon data URL:', data16);
+        console.log('32x32 favicon data URL:', data32);
+        
+        // Create download links
+        const link16 = document.createElement('a');
+        link16.download = 'favicon-16x16.png';
+        link16.href = data16;
+        link16.textContent = 'Download 16x16 PNG';
+        document.body.appendChild(link16);
+        
+        const link32 = document.createElement('a');
+        link32.download = 'favicon-32x32.png';
+        link32.href = data32;
+        link32.textContent = 'Download 32x32 PNG';
+        document.body.appendChild(link32);
+    </script>
+</body>
+</html>
