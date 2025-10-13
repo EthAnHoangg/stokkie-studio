@@ -150,3 +150,36 @@ export const getNodesWithinRect = (
   return selectedIds;
 };
 
+export const createAnalysisNode = (
+  x: number,
+  y: number,
+  parentId?: string
+): CanvasNode => {
+  const nodeWidth = 240;
+  const nodeHeight = 160;
+  return {
+    id: `node-${Date.now()}-${Math.random()}`,
+    type: 'analysis',
+    x: x - nodeWidth / 2,
+    y: y - nodeHeight / 2,
+    width: nodeWidth,
+    height: nodeHeight,
+    status: 'idle',
+    selected: false,
+    parentId,
+    imageData: undefined,
+    mimeType: undefined,
+    prompt: undefined,
+    analysis: {
+      feedback: null,
+      metadata: null,
+      editorialInfo: null,
+      enhancementPrompt: null,
+      error: null
+    },
+    // analysis nodes receive input (from parent image) but have no output
+    inputPorts: [{ id: 'input', type: 'input', x: 0, y: nodeHeight / 2 }],
+    outputPorts: []
+  };
+};
+

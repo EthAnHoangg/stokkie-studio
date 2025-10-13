@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import type { GeneratedImage } from '../../types';
+import type { GeneratedImage, BatchImage } from '../../types';
 import { 
   SparklesIcon, PaintBrushIcon, PhotoIcon, DownloadIcon,
   EraserIcon, UndoIcon, RedoIcon, UploadIcon
@@ -18,10 +18,13 @@ import type { CanvasNode, Connection, Viewport, Tool } from './types';
 import { 
   createImageNode,
   createEmptyNode,
+  createAnalysisNode,
   getNodeAtPosition as utilGetNodeAtPosition,
   getAddButtonAtPosition as utilGetAddButtonAtPosition,
   getPortAtPosition
 } from './utils/nodeUtils';
+import { runStreamingAnalysisForImage } from '../../services/analysis';
+import AnalysisModal from './modals/AnalysisModal';
 import { useCanvasGeneration } from './hooks/useCanvasGeneration';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useViewportControls } from './hooks/useViewportControls';
@@ -174,6 +177,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     isOpen: false,
     nodeId: null
   });
+  const [analysisModal, setAnalysisModal] = useState<{ isOpen: boolean; nodeId: string | null }>({ isOpen: false, nodeId: null });
   // Inpainting behavior handled by InpaintingModal; remove local canvas refs/state
   
   // Generation panel state
@@ -435,6 +439,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     setConnectionEnd,
     setContextMenu,
     handleEmptyNodeClick,
+    onOpenAnalysis: (nodeId) => setAnalysisModal({ isOpen: true, nodeId }),
     saveToHistory,
     screenToCanvas,
     getNodeAtPosition,
@@ -443,6 +448,62 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     getInputPortAt,
     lastClickRef
   });
+
+  const handleDeepAnalyze = async (nodeId: string) => {
+    const node = nodes.find(n => n.id === nodeId);
+    if (!node || !node.imageData) return;
+    setContextMenu(null);
+    const spawnX = node.x + node.width + 80;
+    const spawnY = node.y;
+    const analysisNode = createAnalysisNode(spawnX, spawnY, node.id);
+    analysisNode.status = 'processing';
+
+    const newConn = {
+      id: `conn-${Date.now()}`,
+      sourceNodeId: node.id,
+      sourcePortId: node.outputPorts[0]?.id || 'output',
+      targetNodeId: analysisNode.id,
+      targetPortId: analysisNode.inputPorts[0]?.id || 'input'
+    } as Connection;
+    setNodes(prev => [...prev, analysisNode]);
+    setConnections(prev => [...prev, newConn]);
+    setSelectedNodeId(analysisNode.id);
+    setTimeout(() => saveToHistory(), 50);
+
+    const batchLike: BatchImage = {
+      id: analysisNode.id,
+      file: { file: new File([], 'image.png'), previewUrl: '', base64: node.imageData!, mimeType: node.mimeType || 'image/png' },
+      status: 'processing',
+      feedback: null,
+      metadata: null,
+      editorialInfo: null,
+      history: [],
+      historyIndex: 0,
+      enhancementPrompt: '',
+      error: null
+    };
+    try {
+      await runStreamingAnalysisForImage(batchLike, (updates) => {
+        setNodes(prev => prev.map(n => {
+          if (n.id !== analysisNode.id) return n;
+          const next = { ...n } as any;
+          next.analysis = {
+            feedback: updates.feedback ?? next.analysis?.feedback ?? null,
+            metadata: updates.metadata ?? next.analysis?.metadata ?? null,
+            editorialInfo: updates.editorialInfo ?? next.analysis?.editorialInfo ?? null,
+            enhancementPrompt: updates.enhancementPrompt ?? next.analysis?.enhancementPrompt ?? null,
+            error: (updates as any).error ?? next.analysis?.error ?? null
+          };
+          if (updates.status) next.status = updates.status;
+          return next;
+        }));
+      });
+    } catch (e) {
+      setNodes(prev => prev.map(n => n.id === analysisNode.id ? ({ ...n, status: 'error', analysis: { ...(n as any).analysis, error: 'Analysis failed' } }) : n));
+    } finally {
+      setTimeout(() => saveToHistory(), 50);
+    }
+  };
 
   // Handle upload image
   const handleUploadImage = async (file: File) => {
@@ -945,6 +1006,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
           onInpaint={handleApplyInpaint}
           onGenerateVariation={handleGenerateVariation}
           onGenerateAssets={handleGenerateAssets}
+          onDeepAnalyze={handleDeepAnalyze}
         />
 
         {/* Asset Generation Modal */}
@@ -1327,6 +1389,19 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
             mimeType={node.mimeType || 'image/png'}
             onConfirm={handleConfirmVariation}
             onCancel={() => setVariationModal({ isOpen: false, nodeId: null })}
+          />
+        );
+      })()}
+
+      {/* Analysis Modal */}
+      {analysisModal.isOpen && (() => {
+        const node = nodes.find(n => n.id === analysisModal.nodeId) || null;
+        return (
+          <AnalysisModal
+            isOpen={analysisModal.isOpen}
+            node={node || null}
+            isDark={isDark}
+            onClose={() => setAnalysisModal({ isOpen: false, nodeId: null })}
           />
         );
       })()}

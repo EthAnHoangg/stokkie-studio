@@ -204,7 +204,86 @@ export function renderCanvas(params: RenderParams) {
     const displayType = node.type === 'empty' ? 'IMAGE' : node.type.toUpperCase();
     ctx.fillText(displayType, node.x + 16, node.y + 25);
 
-    if (node.imageData) {
+    if (node.type === 'analysis') {
+      // Draw abstract analysis card content with clipping to avoid bleed when zoomed out
+      const bodyPadding = 12;
+      const contentY = node.y + headerHeight + bodyPadding;
+      const contentHeight = Math.max(0, node.height - headerHeight - bodyPadding * 2);
+      const contentWidth = Math.max(0, node.width - bodyPadding * 2);
+      const radiusInner = 10;
+
+      const makeInnerPath = () => {
+        ctx.beginPath();
+        ctx.moveTo(node.x + bodyPadding + radiusInner, contentY);
+        ctx.lineTo(node.x + bodyPadding + contentWidth - radiusInner, contentY);
+        ctx.quadraticCurveTo(node.x + bodyPadding + contentWidth, contentY, node.x + bodyPadding + contentWidth, contentY + radiusInner);
+        ctx.lineTo(node.x + bodyPadding + contentWidth, contentY + contentHeight - radiusInner);
+        ctx.quadraticCurveTo(node.x + bodyPadding + contentWidth, contentY + contentHeight, node.x + bodyPadding + contentWidth - radiusInner, contentY + contentHeight);
+        ctx.lineTo(node.x + bodyPadding + radiusInner, contentY + contentHeight);
+        ctx.quadraticCurveTo(node.x + bodyPadding, contentY + contentHeight, node.x + bodyPadding, contentY + contentHeight - radiusInner);
+        ctx.lineTo(node.x + bodyPadding, contentY + radiusInner);
+        ctx.quadraticCurveTo(node.x + bodyPadding, contentY, node.x + bodyPadding + radiusInner, contentY);
+        ctx.closePath();
+      };
+
+      ctx.save();
+      ctx.fillStyle = isDark ? 'rgba(59, 130, 246, 0.08)' : 'rgba(59, 130, 246, 0.08)';
+      makeInnerPath();
+      ctx.fill();
+
+      // Clip the inner area
+      ctx.save();
+      makeInnerPath();
+      ctx.clip();
+
+      // Status pill
+      const statusText = node.status === 'processing' ? 'Processing…' : node.status === 'error' ? 'Error' : 'Ready';
+      const statusColor = node.status === 'processing' ? (isDark ? '#60a5fa' : '#2563eb') : node.status === 'error' ? (isDark ? '#f87171' : '#dc2626') : (isDark ? '#34d399' : '#059669');
+      ctx.fillStyle = statusColor;
+      ctx.font = `600 ${11 / viewport.zoom}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
+      const metrics = ctx.measureText(statusText);
+      const pillPaddingX = 10 / viewport.zoom;
+      const pillX = node.x + bodyPadding + 8 / viewport.zoom;
+      const pillY = contentY + 12 / viewport.zoom;
+      const pillW = Math.min(metrics.width + pillPaddingX * 2, Math.max(0, contentWidth - 16 / viewport.zoom));
+      const pillH = 18 / viewport.zoom;
+      ctx.save();
+      ctx.globalAlpha = 0.12;
+      ctx.fillStyle = statusColor;
+      if ((ctx as any).roundRect) {
+        (ctx as any).roundRect(pillX, pillY, pillW, pillH, 8 / viewport.zoom);
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(pillX + 8 / viewport.zoom, pillY);
+        ctx.lineTo(pillX + pillW - 8 / viewport.zoom, pillY);
+        ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + 8 / viewport.zoom);
+        ctx.lineTo(pillX + pillW, pillY + pillH - 8 / viewport.zoom);
+        ctx.quadraticCurveTo(pillX + pillW, pillY + pillH, pillX + pillW - 8 / viewport.zoom, pillY + pillH);
+        ctx.lineTo(pillX + 8 / viewport.zoom, pillY + pillH);
+        ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillH - 8 / viewport.zoom);
+        ctx.lineTo(pillX, pillY + 8 / viewport.zoom);
+        ctx.quadraticCurveTo(pillX, pillY, pillX + 8 / viewport.zoom, pillY);
+        ctx.closePath();
+      }
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = statusColor;
+      ctx.fillText(statusText, pillX + pillPaddingX, pillY + pillH - 6 / viewport.zoom);
+
+      // Abstract lines representing summary
+      ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+      const lineStartY = pillY + pillH + 12 / viewport.zoom;
+      const lineX = node.x + bodyPadding + 10 / viewport.zoom;
+      const maxLineW = Math.max(0, contentWidth - 20 / viewport.zoom);
+      for (let i = 0; i < 4; i++) {
+        const y = lineStartY + i * (10 / viewport.zoom);
+        const w = Math.max(0, Math.min(maxLineW, contentWidth * (0.8 - i * 0.12)));
+        ctx.fillRect(lineX, y, w, 2 / viewport.zoom);
+      }
+
+      ctx.restore(); // end clip
+      ctx.restore(); // end analysis panel save
+    } else if (node.imageData) {
       let img = imageCache.get(node.id);
       if (!img) {
         img = new Image();

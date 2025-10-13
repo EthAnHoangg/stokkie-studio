@@ -45,6 +45,7 @@ interface UseCanvasInteractionsParams {
 
   setContextMenu: (pos: { x: number; y: number; nodeId: string } | null) => void;
   handleEmptyNodeClick: (nodeId: string) => void;
+  onOpenAnalysis?: (nodeId: string) => void;
   saveToHistory: () => void;
 
   screenToCanvas: (sx: number, sy: number) => { x: number; y: number };
@@ -163,8 +164,13 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
 
       const now = Date.now();
       const lastClick = lastClickRef.current;
-      if (lastClick && lastClick.nodeId === clickedNode.id && now - lastClick.time < 300 && clickedNode.imageData) {
-        setContextMenu({ x: e.clientX, y: e.clientY, nodeId: clickedNode.id });
+      if (lastClick && lastClick.nodeId === clickedNode.id && now - lastClick.time < 300) {
+        if (clickedNode.type === 'analysis') {
+          // open analysis detail modal
+          params.onOpenAnalysis && params.onOpenAnalysis(clickedNode.id);
+        } else if (clickedNode.imageData) {
+          setContextMenu({ x: e.clientX, y: e.clientY, nodeId: clickedNode.id });
+        }
         lastClickRef.current = null;
         return;
       }

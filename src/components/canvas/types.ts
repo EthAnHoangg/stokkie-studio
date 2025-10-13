@@ -7,7 +7,7 @@ export interface NodePort {
 
 export interface CanvasNode {
   id: string;
-  type: 'image' | 'generate' | 'enhance' | 'inpaint' | 'upload' | 'empty';
+  type: 'image' | 'generate' | 'enhance' | 'inpaint' | 'upload' | 'empty' | 'analysis';
   x: number;
   y: number;
   width: number;
@@ -20,6 +20,14 @@ export interface CanvasNode {
   parentId?: string;
   outputPorts: NodePort[];
   inputPorts: NodePort[];
+  // Present only when type === 'analysis'
+  analysis?: {
+    feedback?: string | null;
+    metadata?: import('../../types').ImageMetadata | null;
+    editorialInfo?: import('../../types').EditorialInfo | null;
+    enhancementPrompt?: string | null;
+    error?: string | null;
+  };
 }
 
 export interface Connection {

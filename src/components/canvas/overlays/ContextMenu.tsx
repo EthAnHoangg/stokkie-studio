@@ -13,6 +13,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   onInpaint,
   onGenerateVariation,
   onGenerateAssets,
+  onDeepAnalyze,
 }) => {
   if (!contextMenu) return null;
 
@@ -86,6 +87,19 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
                 isDark ? 'text-slate-400' : 'text-slate-600'
               }`}>AI Operations</span>
             </div>
+
+            <button
+              onClick={() => onDeepAnalyze(contextMenu.nodeId)}
+              className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+                isDark ? 'text-slate-200 hover:bg-slate-700' : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <svg className={`w-4 h-4 ${isDark ? 'text-cyan-400' : 'text-cyan-600'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 7v5l3 3"/>
+              </svg>
+              <span>Deep Analyse</span>
+            </button>
 
             <button
               onClick={() => onEnhance(contextMenu.nodeId)}

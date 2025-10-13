@@ -11,6 +11,7 @@ export interface ContextMenuProps {
   onInpaint: (nodeId: string) => void;
   onGenerateVariation: (nodeId: string) => void;
   onGenerateAssets: (nodeId: string) => void;
+  onDeepAnalyze: (nodeId: string) => void;
 }
 
 export interface GeneratedResult { id: string; base64: string; prompt: string }
