@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import type { CanvasNode, Connection } from '../types';
-import { generateImageFromText, enhanceImage, inpaintImage, analyzeImageStyle, createMasterPromptForAssetGeneration } from '../../../services/geminiService';
+import { generateImageFromText, enhanceImage, inpaintImage, analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageVariation, enhancePrompt, suggestRelatedObjects } from '../../../services/geminiService';
 import { createImageNode, calculateNodeDimensions } from '../utils/nodeUtils';
 
 interface UseCanvasGenerationProps {
@@ -161,6 +161,28 @@ export const useCanvasGeneration = ({
     }
   }, [nodes, setNodes, setConnections, createConnectedNode, addToGallery, saveToHistory, onError]);
 
+  const generateVariation = useCallback(async (nodeId: string, variationPrompt: string) => {
+    const node = nodes.find(n => n.id === nodeId);
+    if (!node || !node.imageData) return false;
+    const { node: newNode, connection: newConnection } = createConnectedNode(nodeId, node.x + 300, node.y, 'generate');
+    newNode.prompt = variationPrompt.trim();
+    setNodes(prev => [...prev, newNode]);
+    setConnections(prev => [...prev, newConnection]);
+    try {
+      const mimeType = node.mimeType || 'image/png';
+      const results = await generateImageVariation(node.imageData, mimeType, variationPrompt.trim(), 1);
+      if (results[0] instanceof Error) throw results[0];
+      setNodes(prev => prev.map(n => n.id === newNode.id ? { ...n, imageData: results[0] as string, status: 'complete' as const } : n));
+      addToGallery(results[0] as string, variationPrompt.trim());
+      saveToHistory();
+      return true;
+    } catch (err) {
+      setNodes(prev => prev.map(n => n.id === newNode.id ? { ...n, status: 'error' as const } : n));
+      onError(err instanceof Error && err.message.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') ? 'Variation blocked by safety filters' : 'Generation failed');
+      return false;
+    }
+  }, [nodes, setNodes, setConnections, createConnectedNode, addToGallery, saveToHistory, onError]);
+
   const generateAssets = useCallback(async (nodeId: string, assets: string[]) => {
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return false;
@@ -237,12 +259,88 @@ export const useCanvasGeneration = ({
     }
   }, [nodes, setNodes, setConnections, addToGallery, saveToHistory, onError]);
 
+  // Panel/helper APIs to keep service calls out of components
+  const enhanceTextPrompt = useCallback(async (prompt: string) => {
+    try {
+      const enhanced = await enhancePrompt(prompt);
+      return enhanced;
+    } catch (err) {
+      onError('Failed to enhance prompt');
+      return prompt;
+    }
+  }, [onError]);
+
+  const generateImages = useCallback(async (params: {
+    prompt: string;
+    numberOfImages: 1 | 2 | 4;
+    aspectRatio: '1:1' | '16:9' | '9:16';
+    style?: 'photorealistic' | 'artistic' | 'anime';
+    quality?: 'standard' | 'high';
+  }) => {
+    const { prompt, numberOfImages, aspectRatio, style, quality } = params;
+    try {
+      const results = await generateImageFromText({
+        prompt,
+        numberOfImages,
+        aspectRatio,
+        style,
+        quality
+      });
+      // Add all to gallery
+      results.forEach((base64) => addToGallery(base64, prompt));
+      // Return objects for UI panel
+      return results.map((base64, index) => ({ id: `gen-${Date.now()}-${index}`, base64, prompt }));
+    } catch (err) {
+      onError('Generation failed');
+      return [] as Array<{ id: string; base64: string; prompt: string }>;
+    }
+  }, [addToGallery, onError]);
+
+  const generateAssetsViaPanel = useCallback(async (params: {
+    referenceImageBase64: string;
+    referenceMimeType?: string;
+    objects: string[];
+  }) => {
+    const { referenceImageBase64, referenceMimeType = 'image/png', objects } = params;
+    try {
+      const description = await analyzeImageStyle(referenceImageBase64, referenceMimeType);
+      const masterPrompt = await createMasterPromptForAssetGeneration(description);
+      const results: Array<{ id: string; base64: string; prompt: string }> = [];
+      for (let i = 0; i < objects.length; i++) {
+        const object = objects[i];
+        const prompt = masterPrompt.replace('[OBJECT]', object);
+        const [base64] = await generateImageFromText({ prompt, numberOfImages: 1, aspectRatio: '1:1' });
+        addToGallery(base64, object);
+        results.push({ id: `asset-${Date.now()}-${object}`, base64, prompt: object });
+      }
+      return results;
+    } catch (err) {
+      onError('Asset generation failed');
+      return [] as Array<{ id: string; base64: string; prompt: string }>;
+    }
+  }, [addToGallery, onError]);
+
+  const suggestAssets = useCallback(async (imageBase64: string, mimeType: string) => {
+    try {
+      const suggestions = await suggestRelatedObjects(imageBase64, mimeType);
+      return suggestions.length > 0 ? suggestions : ['treasure chest', 'health potion', 'magic sword', 'shield', 'coin', 'key'];
+    } catch (err) {
+      return ['treasure chest', 'health potion', 'magic sword', 'shield', 'coin', 'key'];
+    }
+  }, []);
+
   return {
     generateForNode,
     enhanceNode,
     inpaintNode,
     generateAssets,
-    addToGallery
+    addToGallery,
+    generateVariation,
+    // panel/helper exports
+    enhanceTextPrompt,
+    generateImages,
+    generateAssetsViaPanel,
+    suggestAssets
   };
 };
 
