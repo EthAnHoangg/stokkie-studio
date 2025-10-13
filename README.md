@@ -41,6 +41,16 @@ VisionCraft AI is a comprehensive AI-powered toolkit designed to empower stock p
 - **Color Adjustment**: Professional color grading with presets
 - **Batch Processing**: Handle multiple images efficiently
 
+### 🧩 Canvas Mode (Node-Based Workflow)
+- **Visual Pipeline**: Create images as connected nodes on a canvas
+- **Prompt-to-Image Nodes**: Generate images from text with aspect ratio, style, and quality controls
+- **Enhance Nodes**: Chain enhancements non-destructively; each step becomes a new node
+- **Inpainting Nodes**: Apply mask-based edits that branch from any image node
+- **Asset Generator**: Branch multiple variations from a source image using a master prompt
+- **Connections & Ports**: Drag connections between node ports to keep a clear lineage
+- **History & Gallery**: Every output is saved to history and gallery for easy reuse
+- **Pan & Zoom**: Navigate large graphs with hand tool and zoom controls
+
 ### ⚖️ Editorial Compliance Assessment
 - **Model Release Detection**: Automatic identification of model release requirements
 - **Property Release Analysis**: Assessment of recognizable locations and brands
@@ -149,6 +159,16 @@ Start at the dashboard to get an overview of your workflow and recent activity.
 1. Use the **Support** tab for Q&A assistance
 2. Ask questions about stock photography guidelines
 3. Get contextual help based on your images
+
+### 6. Canvas Mode
+1. Open the **Canvas** workspace from the sidebar
+2. Click on the canvas to create an empty node, or start with an upload/prompt
+3. Use **Generate** to create an image node from text (choose aspect ratio and style)
+4. Select a node and choose **Enhance** to create a linked enhancement node
+5. For object removal/addition, choose **Inpaint**, paint the mask, and apply
+6. Use **Asset Generator** to branch multiple themed assets from a source image
+7. Drag to pan, scroll/pinch to zoom; connect nodes to keep workflows organized
+8. Review outputs in **Gallery**; revert or iterate using **History**
 
 ## 🎯 Target Users
 
