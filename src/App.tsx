@@ -1536,8 +1536,8 @@ export default function App() {
                   <UserIcon className="w-5 h-5 text-white" />
                 </div>
                 <div className="text-left hidden md:block">
-                  <p className="text-sm font-medium text-white">VisionCraft User</p>
-                  <p className="text-xs text-slate-400">Professional</p>
+                  <p className={`text-sm font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>VisionCraft User</p>
+                  <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Professional</p>
                 </div>
                 <svg className="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M6 9l6 6 6-6"/>
