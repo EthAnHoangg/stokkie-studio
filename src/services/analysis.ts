@@ -106,3 +106,33 @@ export const runStreamingAnalysisForImage = async (
 };
 
 
+export const runMetadataOnlyForImage = async (
+  image: BatchImage,
+  updateCallback: (updates: Partial<BatchImage>) => void
+): Promise<void> => {
+  const { base64, mimeType } = image.file;
+
+  updateCallback({ status: 'processing' });
+
+  try {
+    const result = await generateMetadata(base64, mimeType);
+    updateCallback({ metadata: result });
+    updateCallback({ status: 'complete', error: null });
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+    if (errorMessage.includes('Unsupported MIME type')) {
+      const mimeMatch = errorMessage.match(/Unsupported MIME type: (.+?)["']/);
+      const mt = mimeMatch ? mimeMatch[1] : 'this format';
+      updateCallback({ status: 'error', error: `🚫 Unsupported Image Format: ${mt} is not supported for metadata generation. Please use JPEG, PNG, GIF, or WebP formats.`, metadata: null });
+    } else if (
+      errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') ||
+      errorMessage.toLowerCase().includes('blocked') ||
+      errorMessage.toLowerCase().includes('safety')
+    ) {
+      updateCallback({ status: 'error', error: '🚫 Metadata Generation Blocked: This image contains content that violates platform safety policies.', metadata: null });
+    } else {
+      updateCallback({ status: 'error', error: `🚫 Metadata Generation Failed: ${errorMessage}`, metadata: null });
+    }
+  }
+};
+

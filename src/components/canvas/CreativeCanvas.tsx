@@ -23,7 +23,7 @@ import {
   getAddButtonAtPosition as utilGetAddButtonAtPosition,
   getPortAtPosition
 } from './utils/nodeUtils';
-import { runStreamingAnalysisForImage } from '../../services/analysis';
+import { runStreamingAnalysisForImage, runMetadataOnlyForImage } from '../../services/analysis';
 import AnalysisModal from './modals/AnalysisModal';
 import { useCanvasGeneration } from './hooks/useCanvasGeneration';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -520,12 +520,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   };
 
   // Handle context menu actions
-  const handleApplyEnhance = async (nodeId: string) => {
-    const node = nodes.find(n => n.id === nodeId);
-    if (!node || !node.imageData) return;
-    setContextMenu(null);
-    await enhanceNode(nodeId, 'Enhance image quality and details');
-  };
+  
 
   const handleApplyInpaint = async (nodeId: string) => {
     const node = nodes.find(n => n.id === nodeId);
@@ -586,6 +581,61 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     } catch (err) {
       onError('Style analysis failed');
       setAssetGenModal({ isOpen: false, stage: 'analyzing', nodeId: null, suggestions: [], selected: new Set(), customAsset: '' });
+    }
+  };
+
+  const handleAnalyzeMetadata = async (nodeId: string) => {
+    const node = nodes.find(n => n.id === nodeId);
+    if (!node || !node.imageData) return;
+    setContextMenu(null);
+    const spawnX = node.x + node.width + 80;
+    const spawnY = node.y;
+    const analysisNode = createAnalysisNode(spawnX, spawnY, node.id);
+    analysisNode.status = 'processing';
+    const newConn = {
+      id: `conn-${Date.now()}`,
+      sourceNodeId: node.id,
+      sourcePortId: node.outputPorts[0]?.id || 'output',
+      targetNodeId: analysisNode.id,
+      targetPortId: analysisNode.inputPorts[0]?.id || 'input'
+    } as Connection;
+    setNodes(prev => [...prev, analysisNode]);
+    setConnections(prev => [...prev, newConn]);
+    setSelectedNodeId(analysisNode.id);
+    setTimeout(() => saveToHistory(), 50);
+
+    const batchLike: BatchImage = {
+      id: analysisNode.id,
+      file: { file: new File([], 'image.png'), previewUrl: '', base64: node.imageData!, mimeType: node.mimeType || 'image/png' },
+      status: 'processing',
+      feedback: null,
+      metadata: null,
+      editorialInfo: null,
+      history: [],
+      historyIndex: 0,
+      enhancementPrompt: '',
+      error: null
+    };
+    try {
+      await runMetadataOnlyForImage(batchLike, (updates) => {
+        setNodes(prev => prev.map(n => {
+          if (n.id !== analysisNode.id) return n;
+          const next = { ...n } as any;
+          next.analysis = {
+            feedback: next.analysis?.feedback ?? null,
+            metadata: updates.metadata ?? next.analysis?.metadata ?? null,
+            editorialInfo: next.analysis?.editorialInfo ?? null,
+            enhancementPrompt: next.analysis?.enhancementPrompt ?? null,
+            error: (updates as any).error ?? next.analysis?.error ?? null
+          };
+          if (updates.status) next.status = updates.status;
+          return next;
+        }));
+      });
+    } catch (e) {
+      setNodes(prev => prev.map(n => n.id === analysisNode.id ? ({ ...n, status: 'error', analysis: { ...(n as any).analysis, error: 'Metadata analysis failed' } }) : n));
+    } finally {
+      setTimeout(() => saveToHistory(), 50);
     }
   };
 
@@ -1002,11 +1052,11 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
           onClose={() => setContextMenu(null)}
           onUploadToEmptyNode={(file) => handleUploadToEmptyNode(file)}
           onDeleteNode={handleDeleteNode}
-          onEnhance={handleApplyEnhance}
           onInpaint={handleApplyInpaint}
           onGenerateVariation={handleGenerateVariation}
           onGenerateAssets={handleGenerateAssets}
           onDeepAnalyze={handleDeepAnalyze}
+          onAnalyzeMetadata={handleAnalyzeMetadata}
         />
 
         {/* Asset Generation Modal */}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { SparklesIcon, PaintBrushIcon, DownloadIcon, UploadIcon } from '../../common/icons';
+import { PaintBrushIcon, DownloadIcon, UploadIcon } from '../../common/icons';
 import type { ContextMenuProps } from '../types/ui';
 
 export const ContextMenu: React.FC<ContextMenuProps> = ({
@@ -9,11 +9,11 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   onClose,
   onUploadToEmptyNode,
   onDeleteNode,
-  onEnhance,
   onInpaint,
   onGenerateVariation,
   onGenerateAssets,
   onDeepAnalyze,
+  onAnalyzeMetadata,
 }) => {
   if (!contextMenu) return null;
 
@@ -102,14 +102,20 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             </button>
 
             <button
-              onClick={() => onEnhance(contextMenu.nodeId)}
+              onClick={() => onAnalyzeMetadata(contextMenu.nodeId)}
               className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
                 isDark ? 'text-slate-200 hover:bg-slate-700' : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
-              <SparklesIcon className={`w-4 h-4 ${isDark ? 'text-blue-400' : 'text-blue-500'}`} />
-              <span>Enhance Quality</span>
+              <svg className={`w-4 h-4 ${isDark ? 'text-sky-400' : 'text-sky-600'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="3" width="7" height="7"/>
+                <line x1="14" y1="5" x2="21" y2="5"/>
+                <line x1="14" y1="9" x2="21" y2="9"/>
+              </svg>
+              <span>Metadata Only</span>
             </button>
+
+            
 
             <button
               onClick={() => onInpaint(contextMenu.nodeId)}

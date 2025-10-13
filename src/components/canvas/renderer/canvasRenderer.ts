@@ -65,10 +65,12 @@ export function renderCanvas(params: RenderParams) {
   ctx.save();
   ctx.translate(viewport.x, viewport.y);
   ctx.scale(viewport.zoom, viewport.zoom);
+  const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
+  const fontSize = (basePx: number) => clamp(basePx, 10 / viewport.zoom, 22 / viewport.zoom);
 
   if (backgroundPattern === 'dots' && viewport.zoom >= 0.4) {
     const dotSpacing = 25;
-    const dotSize = 1.5 / viewport.zoom;
+    const dotSize = 1.5;
     const startX = Math.floor(-viewport.x / viewport.zoom / dotSpacing) * dotSpacing;
     const startY = Math.floor(-viewport.y / viewport.zoom / dotSpacing) * dotSpacing;
     const endX = startX + canvas.width / viewport.zoom + dotSpacing;
@@ -99,7 +101,7 @@ export function renderCanvas(params: RenderParams) {
       gradient.addColorStop(0, '#10b981');
       gradient.addColorStop(1, '#3b82f6');
       ctx.strokeStyle = gradient;
-      ctx.lineWidth = 2.5 / viewport.zoom;
+      ctx.lineWidth = 2.5;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.beginPath();
@@ -119,9 +121,9 @@ export function renderCanvas(params: RenderParams) {
       const endY = connectionEnd.y;
       const controlOffset = Math.abs(endX - startX) * 0.5;
       ctx.strokeStyle = canvasColors.connectionActive;
-      ctx.lineWidth = 2.5 / viewport.zoom;
+      ctx.lineWidth = 2.5;
       ctx.lineCap = 'round';
-      ctx.setLineDash([8 / viewport.zoom, 4 / viewport.zoom]);
+      ctx.setLineDash([8, 4]);
       ctx.beginPath();
       ctx.moveTo(startX, startY);
       ctx.bezierCurveTo(startX + controlOffset, startY, endX - controlOffset, endY, endX, endY);
@@ -149,8 +151,8 @@ export function renderCanvas(params: RenderParams) {
       ctx.closePath();
     };
 
-    const shadowOffset = 8 / viewport.zoom;
-    const shadowBlur = 16 / viewport.zoom;
+    const shadowOffset = 8;
+    const shadowBlur = 16;
     ctx.save();
     ctx.shadowColor = canvasColors.nodeShadowDark;
     ctx.shadowBlur = shadowBlur;
@@ -175,7 +177,7 @@ export function renderCanvas(params: RenderParams) {
     drawRoundedRect(node.x, node.y, node.width, node.height, radius);
     ctx.fill();
     ctx.strokeStyle = isSelected ? canvasColors.nodeBorderSelected : isHovered ? canvasColors.nodeBorderHover : canvasColors.nodeBorder;
-    ctx.lineWidth = isSelected ? 2 / viewport.zoom : 1 / viewport.zoom;
+    ctx.lineWidth = isSelected ? 2 : 1;
     ctx.stroke();
 
     const headerHeight = 40;
@@ -191,14 +193,14 @@ export function renderCanvas(params: RenderParams) {
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = canvasColors.nodeBorder;
-    ctx.lineWidth = 1 / viewport.zoom;
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(node.x + 12, node.y + headerHeight);
     ctx.lineTo(node.x + node.width - 12, node.y + headerHeight);
     ctx.stroke();
 
     ctx.fillStyle = canvasColors.nodeHeaderText;
-    ctx.font = `600 ${11 / viewport.zoom}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
+    ctx.font = `600 ${fontSize(11)}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
     ctx.textAlign = 'left';
     (ctx as any).letterSpacing = '0.5px';
     const displayType = node.type === 'empty' ? 'IMAGE' : node.type.toUpperCase();
@@ -240,45 +242,45 @@ export function renderCanvas(params: RenderParams) {
       const statusText = node.status === 'processing' ? 'Processing…' : node.status === 'error' ? 'Error' : 'Ready';
       const statusColor = node.status === 'processing' ? (isDark ? '#60a5fa' : '#2563eb') : node.status === 'error' ? (isDark ? '#f87171' : '#dc2626') : (isDark ? '#34d399' : '#059669');
       ctx.fillStyle = statusColor;
-      ctx.font = `600 ${11 / viewport.zoom}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
+      ctx.font = `600 ${fontSize(11)}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
       const metrics = ctx.measureText(statusText);
-      const pillPaddingX = 10 / viewport.zoom;
-      const pillX = node.x + bodyPadding + 8 / viewport.zoom;
-      const pillY = contentY + 12 / viewport.zoom;
-      const pillW = Math.min(metrics.width + pillPaddingX * 2, Math.max(0, contentWidth - 16 / viewport.zoom));
-      const pillH = 18 / viewport.zoom;
+      const pillPaddingX = 10;
+      const pillX = node.x + bodyPadding + 8;
+      const pillY = contentY + 12;
+      const pillW = Math.min(metrics.width + pillPaddingX * 2, Math.max(0, contentWidth - 16));
+      const pillH = 18;
       ctx.save();
       ctx.globalAlpha = 0.12;
       ctx.fillStyle = statusColor;
       if ((ctx as any).roundRect) {
-        (ctx as any).roundRect(pillX, pillY, pillW, pillH, 8 / viewport.zoom);
+        (ctx as any).roundRect(pillX, pillY, pillW, pillH, 8);
       } else {
         ctx.beginPath();
-        ctx.moveTo(pillX + 8 / viewport.zoom, pillY);
-        ctx.lineTo(pillX + pillW - 8 / viewport.zoom, pillY);
-        ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + 8 / viewport.zoom);
-        ctx.lineTo(pillX + pillW, pillY + pillH - 8 / viewport.zoom);
-        ctx.quadraticCurveTo(pillX + pillW, pillY + pillH, pillX + pillW - 8 / viewport.zoom, pillY + pillH);
-        ctx.lineTo(pillX + 8 / viewport.zoom, pillY + pillH);
-        ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillH - 8 / viewport.zoom);
-        ctx.lineTo(pillX, pillY + 8 / viewport.zoom);
-        ctx.quadraticCurveTo(pillX, pillY, pillX + 8 / viewport.zoom, pillY);
+        ctx.moveTo(pillX + 8, pillY);
+        ctx.lineTo(pillX + pillW - 8, pillY);
+        ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + 8);
+        ctx.lineTo(pillX + pillW, pillY + pillH - 8);
+        ctx.quadraticCurveTo(pillX + pillW, pillY + pillH, pillX + pillW - 8, pillY + pillH);
+        ctx.lineTo(pillX + 8, pillY + pillH);
+        ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillH - 8);
+        ctx.lineTo(pillX, pillY + 8);
+        ctx.quadraticCurveTo(pillX, pillY, pillX + 8, pillY);
         ctx.closePath();
       }
       ctx.fill();
       ctx.restore();
       ctx.fillStyle = statusColor;
-      ctx.fillText(statusText, pillX + pillPaddingX, pillY + pillH - 6 / viewport.zoom);
+      ctx.fillText(statusText, pillX + pillPaddingX, pillY + pillH - 6);
 
       // Abstract lines representing summary
       ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
-      const lineStartY = pillY + pillH + 12 / viewport.zoom;
-      const lineX = node.x + bodyPadding + 10 / viewport.zoom;
-      const maxLineW = Math.max(0, contentWidth - 20 / viewport.zoom);
+      const lineStartY = pillY + pillH + 12;
+      const lineX = node.x + bodyPadding + 10;
+      const maxLineW = Math.max(0, contentWidth - 20);
       for (let i = 0; i < 4; i++) {
-        const y = lineStartY + i * (10 / viewport.zoom);
+        const y = lineStartY + i * 10;
         const w = Math.max(0, Math.min(maxLineW, contentWidth * (0.8 - i * 0.12)));
-        ctx.fillRect(lineX, y, w, 2 / viewport.zoom);
+        ctx.fillRect(lineX, y, w, 2);
       }
 
       ctx.restore(); // end clip
@@ -335,12 +337,12 @@ export function renderCanvas(params: RenderParams) {
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = canvasColors.nodeBorder;
-      ctx.lineWidth = 1 / viewport.zoom;
+      ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
       if (node.status !== 'processing') {
         ctx.fillStyle = canvasColors.nodePlaceholderText;
-        ctx.font = `500 ${12 / viewport.zoom}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
+        ctx.font = `500 ${fontSize(12)}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.fillText('Empty', node.x + node.width / 2, node.y + node.height / 2 + 4);
       }
@@ -366,57 +368,57 @@ export function renderCanvas(params: RenderParams) {
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = canvasColors.processingText;
-      ctx.font = `600 ${11 / viewport.zoom}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
+      ctx.font = `600 ${fontSize(11)}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.fillText('Processing...', node.x + node.width / 2, node.y + node.height / 2);
     }
 
     node.inputPorts.forEach(port => {
-      const portSize = 8 / viewport.zoom;
+      const portSize = 8;
       const portX = node.x + port.x;
       const portY = node.y + port.y;
-      const glowGradient = ctx.createRadialGradient(portX, portY, 0, portX, portY, portSize + 4 / viewport.zoom);
+      const glowGradient = ctx.createRadialGradient(portX, portY, 0, portX, portY, portSize + 4);
       glowGradient.addColorStop(0, isDark ? 'rgba(59, 130, 246, 0.5)' : 'rgba(59, 130, 246, 0.6)');
       glowGradient.addColorStop(1, 'rgba(59, 130, 246, 0)');
       ctx.fillStyle = glowGradient;
-      ctx.beginPath(); ctx.arc(portX, portY, portSize + 4 / viewport.zoom, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(portX, portY, portSize + 4, 0, Math.PI * 2); ctx.fill();
       const portGradient = ctx.createRadialGradient(portX - portSize * 0.3, portY - portSize * 0.3, 0, portX, portY, portSize);
       portGradient.addColorStop(0, isDark ? '#60a5fa' : '#93c5fd');
       portGradient.addColorStop(1, canvasColors.inputPort);
       ctx.fillStyle = portGradient;
       ctx.beginPath(); ctx.arc(portX, portY, portSize, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(255, 255, 255, 0.8)';
-      ctx.lineWidth = 1.5 / viewport.zoom; ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.stroke();
     });
 
     node.outputPorts.forEach(port => {
-      const portSize = 8 / viewport.zoom;
+      const portSize = 8;
       const portX = node.x + port.x;
       const portY = node.y + port.y;
-      const glowGradient = ctx.createRadialGradient(portX, portY, 0, portX, portY, portSize + 4 / viewport.zoom);
+      const glowGradient = ctx.createRadialGradient(portX, portY, 0, portX, portY, portSize + 4);
       glowGradient.addColorStop(0, isDark ? 'rgba(16, 185, 129, 0.5)' : 'rgba(16, 185, 129, 0.6)');
       glowGradient.addColorStop(1, 'rgba(16, 185, 129, 0)');
       ctx.fillStyle = glowGradient;
-      ctx.beginPath(); ctx.arc(portX, portY, portSize + 4 / viewport.zoom, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(portX, portY, portSize + 4, 0, Math.PI * 2); ctx.fill();
       const portGradient = ctx.createRadialGradient(portX - portSize * 0.3, portY - portSize * 0.3, 0, portX, portY, portSize);
       portGradient.addColorStop(0, isDark ? '#34d399' : '#6ee7b7');
       portGradient.addColorStop(1, canvasColors.outputPort);
       ctx.fillStyle = portGradient;
       ctx.beginPath(); ctx.arc(portX, portY, portSize, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(255, 255, 255, 0.8)';
-      ctx.lineWidth = 1.5 / viewport.zoom; ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.stroke();
     });
 
     if (isHovered && node.imageData && node.outputPorts.length > 0) {
       const port = node.outputPorts[0];
-      const buttonSize = 26 / viewport.zoom;
+      const buttonSize = 26;
       const buttonX = node.x + port.x;
       const buttonY = node.y + port.y;
       ctx.save();
       ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.5)' : 'rgba(163, 177, 198, 0.5)';
-      ctx.shadowBlur = 8 / viewport.zoom;
-      ctx.shadowOffsetX = 3 / viewport.zoom;
-      ctx.shadowOffsetY = 3 / viewport.zoom;
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetX = 3;
+      ctx.shadowOffsetY = 3;
       const buttonGradient = ctx.createRadialGradient(buttonX - buttonSize * 0.15, buttonY - buttonSize * 0.15, 0, buttonX, buttonY, buttonSize / 2);
       buttonGradient.addColorStop(0, isDark ? '#6366f1' : '#818cf8');
       buttonGradient.addColorStop(1, isDark ? '#4f46e5' : '#6366f1');
@@ -424,23 +426,23 @@ export function renderCanvas(params: RenderParams) {
       ctx.beginPath(); ctx.arc(buttonX, buttonY, buttonSize / 2, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
       ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.9)';
-      ctx.lineWidth = 2 / viewport.zoom;
+      ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(buttonX, buttonY, buttonSize / 2, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.5 / viewport.zoom; ctx.lineCap = 'round';
-      const iconSize = 6 / viewport.zoom;
+      ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+      const iconSize = 6;
       ctx.beginPath(); ctx.moveTo(buttonX, buttonY - iconSize); ctx.lineTo(buttonX, buttonY + iconSize); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(buttonX - iconSize, buttonY); ctx.lineTo(buttonX + iconSize, buttonY); ctx.stroke();
     }
 
     // Draw resize handle (bottom-right corner)
-    const handleSize = 12 / viewport.zoom;
+    const handleSize = 12;
     const handleX = node.x + node.width - handleSize;
     const handleY = node.y + node.height - handleSize;
     ctx.save();
     ctx.fillStyle = isDark ? '#64748b' : '#94a3b8';
     ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.2)';
-    ctx.lineWidth = 1 / viewport.zoom;
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.rect(handleX, handleY, handleSize, handleSize);
     ctx.fill();
@@ -453,8 +455,8 @@ export function renderCanvas(params: RenderParams) {
     ctx.save();
     ctx.strokeStyle = canvasColors.selection;
     ctx.fillStyle = canvasColors.selectionFill;
-    ctx.lineWidth = 2 / viewport.zoom;
-    ctx.setLineDash([5 / viewport.zoom, 5 / viewport.zoom]);
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 5]);
     const rect = { x: Math.min(selectionRect.x, selectionRect.x + selectionRect.width), y: Math.min(selectionRect.y, selectionRect.y + selectionRect.height), width: Math.abs(selectionRect.width), height: Math.abs(selectionRect.height) };
     ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
     ctx.strokeRect(rect.x, rect.y, rect.width, rect.height);

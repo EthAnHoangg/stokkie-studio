@@ -7,11 +7,11 @@ export interface ContextMenuProps {
   onClose: () => void;
   onUploadToEmptyNode: (file: File) => void;
   onDeleteNode: (nodeId: string) => void;
-  onEnhance: (nodeId: string) => void;
   onInpaint: (nodeId: string) => void;
   onGenerateVariation: (nodeId: string) => void;
   onGenerateAssets: (nodeId: string) => void;
   onDeepAnalyze: (nodeId: string) => void;
+  onAnalyzeMetadata: (nodeId: string) => void;
 }
 
 export interface GeneratedResult { id: string; base64: string; prompt: string }
