@@ -23,21 +23,21 @@ export const StatCard: React.FC<StatCardProps> = ({ label, value, icon, classNam
       ${styles.card.base} p-4 ${styles.card.hover}
       ${className}
     `}>
-      <div className="flex items-center justify-between mb-2">
-        <span className={`text-xs font-medium uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-          {label}
-        </span>
+      <div className="flex items-center justify-between mb-3">
         {icon && <div className={isDark ? 'text-slate-400' : 'text-slate-600'}>{icon}</div>}
-      </div>
-      <div className="flex items-end justify-between">
-        <div className={`text-2xl font-bold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
-          {value}
-        </div>
         {trend && (
           <div className={`text-xs font-medium ${trend.positive ? 'text-green-400' : 'text-red-400'}`}>
             {trend.positive ? '↑' : '↓'} {trend.value}
           </div>
         )}
+      </div>
+      <div className="flex flex-col">
+        <div className={`text-3xl font-bold mb-1 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
+          {value}
+        </div>
+        <span className={`text-xs font-semibold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+          {label}
+        </span>
       </div>
     </div>
   );

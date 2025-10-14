@@ -103,7 +103,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, on
   return (
     <div className="space-y-6">
       {/* Hero Section */}
-      <div className={`bg-gradient-to-r rounded-2xl p-8 backdrop-blur-sm ${isDark ? 'from-indigo-600/20 to-purple-600/20 border border-indigo-500/30' : 'from-indigo-100 to-purple-100 border border-indigo-300'}`}>
+      <div className={`bg-gradient-to-r rounded-2xl p-6 backdrop-blur-sm ${isDark ? 'from-indigo-600/20 to-purple-600/20 border border-indigo-500/30' : 'from-indigo-100 to-purple-100 border border-indigo-300'}`}>
         <div className="flex items-start justify-between">
           <div>
             <h2 className={`text-3xl font-bold mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>Welcome to VisionCraft AI</h2>
@@ -178,109 +178,118 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, on
         />
       </div>
 
-      {/* Recent Activity Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Uploads */}
-        <Card hover padding="lg">
-          <SectionHeader 
-            title="Recent Uploads" 
-            icon={<PhotoIcon className="w-5 h-5 text-indigo-400" />}
-            right={
-            <button 
-              onClick={() => onNavigate && onNavigate('upload')} 
-              className={`text-sm font-medium transition-colors ${isDark ? 'text-indigo-400 hover:text-indigo-300' : 'text-indigo-600 hover:text-indigo-700'}`}
-            >
-              View all →
-            </button>
-            } 
-          />
-          <div className="grid grid-cols-3 gap-3">
-            {recentUploads.length === 0 ? (
-              <div className="col-span-3 text-center py-12">
-                <div className={`w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center ${isDark ? 'bg-slate-700/50' : 'bg-slate-200'}`}>
-                  <PhotoIcon className={`w-8 h-8 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
-                </div>
-                <p className={`text-sm mb-3 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>No uploads yet</p>
+      {/* Start Your Creative Workflow Section */}
+      <Card padding="lg">
+        <SectionHeader 
+          title="Start Your Creative Workflow" 
+          icon={<SparklesIcon className="w-5 h-5 text-purple-400" />}
+        />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <button 
+            onClick={() => onNavigate && onNavigate('upload')}
+            className={`flex items-center justify-center gap-4 p-8 rounded-xl transition-all shadow-lg hover:shadow-xl bg-gradient-to-br from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 group`}
+          >
+            <div className="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <UploadIcon className="w-7 h-7 text-white" />
+            </div>
+            <div className="text-left">
+              <h3 className="text-xl font-bold text-white mb-1">Upload & Analyze</h3>
+              <p className="text-sm text-purple-100">Get AI-powered insights and enhance your images</p>
+            </div>
+          </button>
+
+          <button 
+            onClick={() => onNavigate && onNavigate('generate')}
+            className={`flex items-center justify-center gap-4 p-8 rounded-xl transition-all shadow-lg hover:shadow-xl bg-gradient-to-br from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 group`}
+          >
+            <div className="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <SparklesIcon className="w-7 h-7 text-white" />
+            </div>
+            <div className="text-left">
+              <h3 className="text-xl font-bold text-white mb-1">Generate with AI</h3>
+              <p className="text-sm text-purple-100">Create stunning images from text prompts</p>
+            </div>
+          </button>
+        </div>
+      </Card>
+
+      {/* Recent Activity Grid - Only show if there's content */}
+      {(recentUploads.length > 0 || recentGenerated.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Recent Uploads */}
+          {recentUploads.length > 0 && (
+            <Card hover padding="lg">
+              <SectionHeader 
+                title="Recent Uploads" 
+                icon={<PhotoIcon className="w-5 h-5 text-indigo-400" />}
+                right={
                 <button 
                   onClick={() => onNavigate && onNavigate('upload')} 
-                  className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2 rounded-lg transition-all"
+                  className={`text-sm font-medium transition-colors ${isDark ? 'text-indigo-400 hover:text-indigo-300' : 'text-indigo-600 hover:text-indigo-700'}`}
                 >
-                  <UploadIcon className="w-4 h-4" />
-                  Upload First Image
+                  View all →
                 </button>
-              </div>
-            ) : (
-              recentUploads.map(img => (
-                <div key={img.id} className={`relative aspect-square rounded-lg overflow-hidden border transition-all group ${isDark ? 'border-slate-700/50 hover:border-slate-600' : 'border-slate-300 hover:border-slate-400'}`}>
-                  <img src={img.file.previewUrl} alt={img.file.file.name} className="w-full h-full object-cover"/>
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
-                    <div className="absolute bottom-2 left-2 right-2">
-                      <p className="text-xs text-white font-medium truncate">{img.file.file.name}</p>
+                } 
+              />
+              <div className="grid grid-cols-3 gap-3">
+                {recentUploads.map(img => (
+                  <div key={img.id} className={`relative aspect-square rounded-lg overflow-hidden border transition-all group ${isDark ? 'border-slate-700/50 hover:border-slate-600' : 'border-slate-300 hover:border-slate-400'}`}>
+                    <img src={img.file.previewUrl} alt={img.file.file.name} className="w-full h-full object-cover"/>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="absolute bottom-2 left-2 right-2">
+                        <p className="text-xs text-white font-medium truncate">{img.file.file.name}</p>
+                      </div>
                     </div>
+                    {img.status === 'complete' && (
+                      <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-green-500 border-2 border-white flex items-center justify-center">
+                        <CheckIcon className="w-3 h-3 text-white" />
+                      </div>
+                    )}
+                    {img.status === 'error' && (
+                      <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-red-500 border-2 border-white flex items-center justify-center">
+                        <WarningIcon className="w-3 h-3 text-white" />
+                      </div>
+                    )}
                   </div>
-                  {img.status === 'complete' && (
-                    <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-green-500 border-2 border-white flex items-center justify-center">
-                      <CheckIcon className="w-3 h-3 text-white" />
-                    </div>
-                  )}
-                  {img.status === 'error' && (
-                    <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-red-500 border-2 border-white flex items-center justify-center">
-                      <WarningIcon className="w-3 h-3 text-white" />
-                    </div>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-        </Card>
+                ))}
+              </div>
+            </Card>
+          )}
 
-        {/* Recent Generates */}
-        <Card hover padding="lg">
-          <SectionHeader 
-            title="Recent Generations" 
-            icon={<SparklesIcon className="w-5 h-5 text-purple-400" />}
-            right={
-            <button 
-              onClick={() => onNavigate && onNavigate('generate')} 
-              className={`text-sm font-medium transition-colors ${isDark ? 'text-purple-400 hover:text-purple-300' : 'text-purple-600 hover:text-purple-700'}`}
-            >
-              Open generator →
-            </button>
-            } 
-          />
-          <div className="grid grid-cols-3 gap-3">
-            {recentGenerated.length === 0 ? (
-              <div className="col-span-3 text-center py-12">
-                <div className={`w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center ${isDark ? 'bg-slate-700/50' : 'bg-slate-200'}`}>
-                  <SparklesIcon className={`w-8 h-8 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
-                </div>
-                <p className={`text-sm mb-3 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>No AI images yet</p>
+          {/* Recent Generates */}
+          {recentGenerated.length > 0 && (
+            <Card hover padding="lg">
+              <SectionHeader 
+                title="Recent Generations" 
+                icon={<SparklesIcon className="w-5 h-5 text-purple-400" />}
+                right={
                 <button 
                   onClick={() => onNavigate && onNavigate('generate')} 
-                  className="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white font-medium px-4 py-2 rounded-lg transition-all"
+                  className={`text-sm font-medium transition-colors ${isDark ? 'text-purple-400 hover:text-purple-300' : 'text-purple-600 hover:text-purple-700'}`}
                 >
-                  <SparklesIcon className="w-4 h-4" />
-                  Create with AI
+                  Open generator →
                 </button>
-              </div>
-            ) : (
-              recentGenerated.map(img => (
-                <div key={img.id} className={`relative aspect-square rounded-lg overflow-hidden border transition-all group ${isDark ? 'border-slate-700/50 hover:border-slate-600' : 'border-slate-300 hover:border-slate-400'}`}>
-                  <img src={`data:image/png;base64,${img.base64}`} alt={img.prompt} className="w-full h-full object-cover"/>
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
-                    <div className="absolute bottom-2 left-2 right-2">
-                      <p className="text-xs text-white font-medium line-clamp-2">{img.prompt}</p>
-                      {img.source === 'canvas' && (
-                        <span className="inline-block mt-1 px-2 py-0.5 bg-indigo-600 text-white text-xs rounded">Canvas</span>
-                      )}
+                } 
+              />
+              <div className="grid grid-cols-3 gap-3">
+                {recentGenerated.map(img => (
+                  <div key={img.id} className={`relative aspect-square rounded-lg overflow-hidden border transition-all group ${isDark ? 'border-slate-700/50 hover:border-slate-600' : 'border-slate-300 hover:border-slate-400'}`}>
+                    <img src={`data:image/png;base64,${img.base64}`} alt={img.prompt} className="w-full h-full object-cover"/>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="absolute bottom-2 left-2 right-2">
+                        <p className="text-xs text-white font-medium line-clamp-2">{img.prompt}</p>
+                        {img.source === 'canvas' && (
+                          <span className="inline-block mt-1 px-2 py-0.5 bg-indigo-600 text-white text-xs rounded">Canvas</span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))
-            )}
-          </div>
-        </Card>
-      </div>
+                ))}
+              </div>
+            </Card>
+          )}
+        </div>
+      )}
 
       {/* Quick Actions */}
       <Card padding="lg">
@@ -288,9 +297,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, on
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <button 
             onClick={() => onNavigate && onNavigate('canvas')}
-            className={`flex items-start gap-4 p-4 bg-gradient-to-br rounded-lg transition-all text-left group ${isDark ? 'from-indigo-600/20 to-purple-600/20 hover:from-indigo-600/30 hover:to-purple-600/30 border border-indigo-500/30 hover:border-indigo-500/50' : 'from-indigo-100 to-purple-100 hover:from-indigo-200 hover:to-purple-200 border border-indigo-300 hover:border-indigo-400'}`}
+            className={`flex items-start gap-4 p-4 rounded-lg transition-all text-left group ${isDark ? 'bg-slate-700/30 hover:bg-slate-700/50 border border-slate-600/50 hover:border-slate-500' : 'bg-slate-100 hover:bg-slate-200 border border-slate-300 hover:border-slate-400'}`}
           >
-            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-600 to-indigo-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
               <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
                 <path d="M3 9h18"/>
@@ -307,8 +316,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, on
             onClick={() => onNavigate && onNavigate('upload')}
             className={`flex items-start gap-4 p-4 rounded-lg transition-all text-left group ${isDark ? 'bg-slate-700/30 hover:bg-slate-700/50 border border-slate-600/50 hover:border-slate-500' : 'bg-slate-100 hover:bg-slate-200 border border-slate-300 hover:border-slate-400'}`}
           >
-            <div className={`w-12 h-12 rounded-lg flex items-center justify-center transition-all ${isDark ? 'bg-indigo-600/20 group-hover:bg-indigo-600/30' : 'bg-indigo-100 group-hover:bg-indigo-200'}`}>
-              <UploadIcon className="w-6 h-6 text-indigo-400" />
+            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-600 to-indigo-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+              <UploadIcon className="w-6 h-6 text-white" />
             </div>
             <div className="flex-1">
               <h4 className={`font-semibold mb-1 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>Analyze & Enhance</h4>
@@ -320,8 +329,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, on
             onClick={() => onNavigate && onNavigate('generate')}
             className={`flex items-start gap-4 p-4 rounded-lg transition-all text-left group ${isDark ? 'bg-slate-700/30 hover:bg-slate-700/50 border border-slate-600/50 hover:border-slate-500' : 'bg-slate-100 hover:bg-slate-200 border border-slate-300 hover:border-slate-400'}`}
           >
-            <div className={`w-12 h-12 rounded-lg flex items-center justify-center transition-all ${isDark ? 'bg-purple-600/20 group-hover:bg-purple-600/30' : 'bg-purple-100 group-hover:bg-purple-200'}`}>
-              <SparklesIcon className="w-6 h-6 text-purple-400" />
+            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-600 to-indigo-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+              <SparklesIcon className="w-6 h-6 text-white" />
             </div>
             <div className="flex-1">
               <h4 className={`font-semibold mb-1 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>AI Generator</h4>
@@ -333,8 +342,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, on
             onClick={() => onNavigate && onNavigate('qa')}
             className={`flex items-start gap-4 p-4 rounded-lg transition-all text-left group ${isDark ? 'bg-slate-700/30 hover:bg-slate-700/50 border border-slate-600/50 hover:border-slate-500' : 'bg-slate-100 hover:bg-slate-200 border border-slate-300 hover:border-slate-400'}`}
           >
-            <div className={`w-12 h-12 rounded-lg flex items-center justify-center transition-all ${isDark ? 'bg-emerald-600/20 group-hover:bg-emerald-600/30' : 'bg-emerald-100 group-hover:bg-emerald-200'}`}>
-              <QuestionMarkCircleIcon className="w-6 h-6 text-emerald-400" />
+            <div className="w-12 h-12 rounded-lg bg-emerald-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+              <QuestionMarkCircleIcon className="w-6 h-6 text-white" />
             </div>
             <div className="flex-1">
               <h4 className={`font-semibold mb-1 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>AI Support</h4>
