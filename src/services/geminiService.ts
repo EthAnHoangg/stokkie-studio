@@ -34,7 +34,37 @@ const logCriticalResponseInfo = (response: any, operation: string) => {
 
 export const analyzeImage = async (base64Image: string, mimeType: string): Promise<string> => {
   const imagePart = fileToGenerativePart(base64Image, mimeType);
-  const prompt = `You are a professional photo critic for a major stock photography platform like Getty Images or Adobe Stock. Analyze the following image. Provide constructive feedback on its strengths and weaknesses in terms of composition, lighting, subject, focus, color, and commercial viability. Offer specific, actionable suggestions for improvement to make it a best-seller. Format your response in markdown with sections for 'Strengths', 'Weaknesses', and 'Suggestions for Improvement'.`;
+  const prompt = `You are a senior stock-photo reviewer. Produce a concise, high-signal scorecard in markdown for contributors.
+
+Output format in this exact order:
+
+## Summary
+One sentence (\u226425 words) stating commercial potential and the main issue.
+
+## Scores
+- Composition: N/5
+- Lighting: N/5
+- Focus: N/5
+- Color: N/5
+- Commercial Potential: N/5
+
+## Strengths
+- 3 bullets, each \u226412 words, image-specific
+
+## Weaknesses
+- 3 bullets, each \u226412 words, concrete and observable
+
+## Suggestions for Improvement
+- 3-5 bullets, each \u226412 words, directly actionable with improvement verbs
+
+Rules:
+- Entire response \u2264150 words
+- No repetition across sections
+- Use plain markdown; bullets start with "- "
+- Neutral, professional tone; no emojis
+
+Safety:
+- If safety/policy concern exists, prepend a single line: "Safety Note: <15 words>"`;
 
   try {
   const response = await ai.models.generateContent({

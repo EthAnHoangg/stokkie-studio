@@ -349,28 +349,31 @@ export function renderCanvas(params: RenderParams) {
     }
 
     if (node.status === 'processing') {
-      const imgPadding = 12;
-      const overlayY = node.y + headerHeight + imgPadding;
-      const overlayHeight = node.height - headerHeight - imgPadding * 2;
-      const overlayWidth = node.width - imgPadding * 2;
-      const overlayRadius = 12;
-      ctx.fillStyle = canvasColors.processingOverlay;
-      ctx.beginPath();
-      ctx.moveTo(node.x + imgPadding + overlayRadius, overlayY);
-      ctx.lineTo(node.x + imgPadding + overlayWidth - overlayRadius, overlayY);
-      ctx.quadraticCurveTo(node.x + imgPadding + overlayWidth, overlayY, node.x + imgPadding + overlayWidth, overlayY + overlayRadius);
-      ctx.lineTo(node.x + imgPadding + overlayWidth, overlayY + overlayHeight - overlayRadius);
-      ctx.quadraticCurveTo(node.x + imgPadding + overlayWidth, overlayY + overlayHeight, node.x + imgPadding + overlayWidth - overlayRadius, overlayY + overlayHeight);
-      ctx.lineTo(node.x + imgPadding + overlayRadius, overlayY + overlayHeight);
-      ctx.quadraticCurveTo(node.x + imgPadding, overlayY + overlayHeight, node.x + imgPadding, overlayY + overlayHeight - overlayRadius);
-      ctx.lineTo(node.x + imgPadding, overlayY + overlayRadius);
-      ctx.quadraticCurveTo(node.x + imgPadding, overlayY, node.x + imgPadding + overlayRadius, overlayY);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = canvasColors.processingText;
-      ctx.font = `600 ${fontSize(11)}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.fillText('Processing...', node.x + node.width / 2, node.y + node.height / 2);
+      // For analysis nodes, avoid drawing the heavy overlay so the status pill stays legible
+      if (node.type !== 'analysis') {
+        const imgPadding = 12;
+        const overlayY = node.y + headerHeight + imgPadding;
+        const overlayHeight = node.height - headerHeight - imgPadding * 2;
+        const overlayWidth = node.width - imgPadding * 2;
+        const overlayRadius = 12;
+        ctx.fillStyle = canvasColors.processingOverlay;
+        ctx.beginPath();
+        ctx.moveTo(node.x + imgPadding + overlayRadius, overlayY);
+        ctx.lineTo(node.x + imgPadding + overlayWidth - overlayRadius, overlayY);
+        ctx.quadraticCurveTo(node.x + imgPadding + overlayWidth, overlayY, node.x + imgPadding + overlayWidth, overlayY + overlayRadius);
+        ctx.lineTo(node.x + imgPadding + overlayWidth, overlayY + overlayHeight - overlayRadius);
+        ctx.quadraticCurveTo(node.x + imgPadding + overlayWidth, overlayY + overlayHeight, node.x + imgPadding + overlayWidth - overlayRadius, overlayY + overlayHeight);
+        ctx.lineTo(node.x + imgPadding + overlayRadius, overlayY + overlayHeight);
+        ctx.quadraticCurveTo(node.x + imgPadding, overlayY + overlayHeight, node.x + imgPadding, overlayY + overlayHeight - overlayRadius);
+        ctx.lineTo(node.x + imgPadding, overlayY + overlayRadius);
+        ctx.quadraticCurveTo(node.x + imgPadding, overlayY, node.x + imgPadding + overlayRadius, overlayY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = canvasColors.processingText;
+        ctx.font = `600 ${fontSize(11)}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('Processing...', node.x + node.width / 2, node.y + node.height / 2);
+      }
     }
 
     node.inputPorts.forEach(port => {

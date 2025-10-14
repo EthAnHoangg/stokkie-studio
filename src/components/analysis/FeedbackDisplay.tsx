@@ -17,11 +17,23 @@ export const FeedbackDisplay: React.FC<FeedbackDisplayProps> = ({ feedback, isDa
       .replace(/\*\*Suggestions for Improvement\*\*/g, `<div class="mt-6 mb-3"><strong class="${isDark ? 'text-sky-400' : 'text-sky-700'} text-lg font-semibold">Suggestions for Improvement</strong></div>`)
       .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-[var(--text-primary)]">$1</strong>');
 
+    // Convert bullets that start with "* " into a list
     formatted = formatted.replace(/(?:^[\s]*\* .+(?:\n|$))+/gm, (match) => {
       const items = match.trim().split('\n')
         .filter(line => line.trim().startsWith('*'))
         .map(item => {
           const content = item.replace(/^[\s]*\*\s*/, '').trim();
+          return `<li class="text-[var(--text-secondary)] leading-relaxed mb-2">${content}</li>`;
+        }).join('');
+      return `<ul class="list-disc list-inside space-y-1 pl-4 mt-2 mb-4">${items}</ul>`;
+    });
+
+    // Convert bullets that start with "- " into a list (scorecard compatibility)
+    formatted = formatted.replace(/(?:^[\s]*- .+(?:\n|$))+/gm, (match) => {
+      const items = match.trim().split('\n')
+        .filter(line => /^\s*-\s+/.test(line))
+        .map(item => {
+          const content = item.replace(/^[\s]*-\s*/, '').trim();
           return `<li class="text-[var(--text-secondary)] leading-relaxed mb-2">${content}</li>`;
         }).join('');
       return `<ul class="list-disc list-inside space-y-1 pl-4 mt-2 mb-4">${items}</ul>`;
