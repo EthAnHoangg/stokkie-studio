@@ -1,7 +1,7 @@
 
 import { GoogleGenAI, Type, Modality } from "@google/genai";
 import { retrieveRelevantContext } from './rag';
-import type { ImageMetadata, EnhancedImageData, EditorialInfo, ColorAdjustments, ChatMessage, GenerationParams } from '../types';
+import type { ImageMetadata, EnhancedImageData, EditorialInfo, ChatMessage, GenerationParams } from '../types';
 
 const API_KEY = process.env.API_KEY;
 

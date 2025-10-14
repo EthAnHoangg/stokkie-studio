@@ -1,0 +1,203 @@
+import React from 'react';
+import { PaintBrushIcon, DownloadIcon, UploadIcon } from '../../common/icons';
+import type { ContextMenuProps } from '../types/ui';
+
+export const ContextMenu: React.FC<ContextMenuProps> = ({
+  isDark,
+  contextMenu,
+  nodes,
+  onClose,
+  onUploadToEmptyNode,
+  onDeleteNode,
+  onInpaint,
+  onGenerateVariation,
+  onGenerateAssets,
+  onDeepAnalyze,
+  onAnalyzeMetadata,
+}) => {
+  if (!contextMenu) return null;
+
+  const node = nodes.find(n => n.id === contextMenu.nodeId);
+  const isEmptyNode = node?.type === 'empty';
+
+  return (
+    <>
+      <div
+        className="fixed inset-0 z-20"
+        onClick={onClose}
+      />
+      <div
+        className={`fixed z-30 rounded-lg shadow-xl overflow-hidden min-w-[200px] ${
+          isDark ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-slate-300 shadow-2xl'
+        }`}
+        style={{ left: contextMenu.x, top: contextMenu.y }}
+      >
+        {isEmptyNode ? (
+          <>
+            <div className={`px-3 py-2 border-b ${
+              isDark ? 'bg-slate-700/50 border-slate-700' : 'bg-slate-100 border-slate-200'
+            }`}>
+              <span className={`text-xs font-semibold uppercase ${
+                isDark ? 'text-slate-400' : 'text-slate-600'
+              }`}>Empty Node</span>
+            </div>
+
+            <label className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
+              isDark ? 'text-slate-200 hover:bg-slate-700' : 'text-slate-700 hover:bg-slate-100'
+            }`}>
+              <UploadIcon className="w-4 h-4 text-blue-400" />
+              <span>Upload Image</span>
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    onUploadToEmptyNode(file);
+                    onClose();
+                  }
+                }}
+              />
+            </label>
+
+            <div className={`h-px ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`} />
+
+            <button
+              onClick={() => onDeleteNode(contextMenu.nodeId)}
+              className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+                isDark ? 'text-red-400 hover:bg-red-900/20' : 'text-red-600 hover:bg-red-50'
+              }`}
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                <line x1="10" y1="11" x2="10" y2="17"/>
+                <line x1="14" y1="11" x2="14" y2="17"/>
+              </svg>
+              <span>Delete Node</span>
+            </button>
+          </>
+        ) : (
+          <>
+            <div className={`px-3 py-2 border-b ${
+              isDark ? 'bg-slate-700/50 border-slate-700' : 'bg-slate-100 border-slate-200'
+            }`}>
+              <span className={`text-xs font-semibold uppercase ${
+                isDark ? 'text-slate-400' : 'text-slate-600'
+              }`}>AI Operations</span>
+            </div>
+
+            <button
+              onClick={() => onDeepAnalyze(contextMenu.nodeId)}
+              className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+                isDark ? 'text-slate-200 hover:bg-slate-700' : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <svg className={`w-4 h-4 ${isDark ? 'text-cyan-400' : 'text-cyan-600'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 7v5l3 3"/>
+              </svg>
+              <span>Deep Analyse</span>
+            </button>
+
+            <button
+              onClick={() => onAnalyzeMetadata(contextMenu.nodeId)}
+              className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+                isDark ? 'text-slate-200 hover:bg-slate-700' : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <svg className={`w-4 h-4 ${isDark ? 'text-sky-400' : 'text-sky-600'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="3" width="7" height="7"/>
+                <line x1="14" y1="5" x2="21" y2="5"/>
+                <line x1="14" y1="9" x2="21" y2="9"/>
+              </svg>
+              <span>Metadata Only</span>
+            </button>
+
+            
+
+            <button
+              onClick={() => onInpaint(contextMenu.nodeId)}
+              className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+                isDark ? 'text-slate-200 hover:bg-slate-700' : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <PaintBrushIcon className={`w-4 h-4 ${isDark ? 'text-green-400' : 'text-green-500'}`} />
+              <span>Inpaint Image</span>
+            </button>
+
+            <button
+              onClick={() => onGenerateVariation(contextMenu.nodeId)}
+              className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+                isDark ? 'text-slate-200 hover:bg-slate-700' : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <svg className={`w-4 h-4 ${isDark ? 'text-indigo-400' : 'text-indigo-500'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polygon points="5 3 19 12 5 21 5 3"/>
+              </svg>
+              <span>Create Variation</span>
+            </button>
+
+            <button
+              onClick={() => onGenerateAssets(contextMenu.nodeId)}
+              className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+                isDark ? 'text-slate-200 hover:bg-slate-700' : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <svg className={`w-4 h-4 ${isDark ? 'text-teal-400' : 'text-teal-500'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="3" width="7" height="7"/>
+                <rect x="14" y="3" width="7" height="7"/>
+                <rect x="14" y="14" width="7" height="7"/>
+                <rect x="3" y="14" width="7" height="7"/>
+              </svg>
+              <span>Generate Assets</span>
+            </button>
+
+            <div className={`h-px my-1 ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`} />
+
+            <button
+              onClick={() => {
+                const n = nodes.find(nn => nn.id === contextMenu.nodeId);
+                if (n?.imageData) {
+                  const link = document.createElement('a');
+                  link.href = `data:${n.mimeType};base64,${n.imageData}`;
+                  link.download = `node-${n.id}.png`;
+                  link.click();
+                }
+                onClose();
+              }}
+              className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+                isDark ? 'text-slate-200 hover:bg-slate-700' : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <DownloadIcon className={`w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
+              <span>Download</span>
+            </button>
+
+            <div className={`h-px ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`} />
+
+            <button
+              onClick={() => onDeleteNode(contextMenu.nodeId)}
+              className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+                isDark ? 'text-red-400 hover:bg-red-900/20' : 'text-red-600 hover:bg-red-50'
+              }`}
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                <line x1="10" y1="11" x2="10" y2="17"/>
+                <line x1="14" y1="11" x2="14" y2="17"/>
+              </svg>
+              <span>Delete Node</span>
+            </button>
+          </>
+        )}
+      </div>
+    </>
+  );
+};
+
+export default ContextMenu;
+
+
