@@ -6,9 +6,10 @@ interface UseKeyboardShortcutsParams {
   onDeleteSelected: () => void;
   hasSelection: boolean;
   setActiveHand: (isHand: boolean) => void;
+  setActiveTool?: (tool: 'hand' | 'select') => void;
 }
 
-export function useKeyboardShortcuts({ onUndo, onRedo, onDeleteSelected, hasSelection, setActiveHand }: UseKeyboardShortcutsParams) {
+export function useKeyboardShortcuts({ onUndo, onRedo, onDeleteSelected, hasSelection, setActiveHand, setActiveTool }: UseKeyboardShortcutsParams) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -27,6 +28,14 @@ export function useKeyboardShortcuts({ onUndo, onRedo, onDeleteSelected, hasSele
         if (isTyping) return;
         e.preventDefault();
         setActiveHand(true);
+      } else if (!isTyping && (e.key === 'h' || e.key === 'H')) {
+        e.preventDefault();
+        setActiveHand(true);
+        setActiveTool && setActiveTool('hand');
+      } else if (!isTyping && (e.key === 'v' || e.key === 'V')) {
+        e.preventDefault();
+        setActiveHand(false);
+        setActiveTool && setActiveTool('select');
       }
     };
 
@@ -46,7 +55,7 @@ export function useKeyboardShortcuts({ onUndo, onRedo, onDeleteSelected, hasSele
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [onUndo, onRedo, onDeleteSelected, hasSelection, setActiveHand]);
+  }, [onUndo, onRedo, onDeleteSelected, hasSelection, setActiveHand, setActiveTool]);
 }
 
 export default useKeyboardShortcuts;

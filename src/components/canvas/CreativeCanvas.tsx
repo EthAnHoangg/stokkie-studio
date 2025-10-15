@@ -6,6 +6,7 @@ import {
 } from '../common/icons';
 // Service calls are routed through hooks; no direct imports here
 import { fileToBase64 } from '../../utils';
+import { getImageFromIDB, getManyImagesFromIDB, saveImageToIDB, deleteImageFromIDB, kvGet, kvSet } from '../../utils/idb';
 import { ImageVariationModal } from './modals/ImageVariationModal';
 import { InpaintingModal } from './modals/InpaintingModal';
 import { ContextMenu as ContextMenuOverlay } from './overlays/ContextMenu';
@@ -68,63 +69,17 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   const isDark = theme === 'dark';
   const styles = getComponentStyles(theme);
   
-  // Canvas state with localStorage initialization
-  const [nodes, setNodes] = useState<CanvasNode[]>(() => {
-    try {
-      const saved = localStorage.getItem('canvas-nodes');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        // Note: imageData is not persisted to avoid localStorage quota issues
-        // Images only exist during the current session
-        // Reset any 'processing' nodes to 'idle' since there are no active operations on mount
-        return parsed.map((node: CanvasNode) => {
-          if (node.status === 'processing') {
-            return {
-              ...node,
-              status: 'idle'
-            };
-          }
-          return node;
-        });
-      }
-      return [];
-    } catch {
-      return [];
-    }
-  });
-  const [connections, setConnections] = useState<Connection[]>(() => {
-    try {
-      const saved = localStorage.getItem('canvas-connections');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [viewport, setViewport] = useState<Viewport>(() => {
-    try {
-      const saved = localStorage.getItem('canvas-viewport');
-      return saved ? JSON.parse(saved) : { x: 400, y: 300, zoom: 1 };
-    } catch {
-      return { x: 400, y: 300, zoom: 1 };
-    }
-  });
+  // Canvas state (hydrate from IndexedDB on mount)
+  const [nodes, setNodes] = useState<CanvasNode[]>([]);
+  const [connections, setConnections] = useState<Connection[]>([]);
+  const [viewport, setViewport] = useState<Viewport>({ x: 400, y: 300, zoom: 1 });
   
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   
   // Tool state
   const [activeTool, setActiveTool] = useState<Tool>('select');
-  const [backgroundPattern, setBackgroundPattern] = useState<BackgroundPattern>(() => {
-    try {
-      const saved = localStorage.getItem('canvas-background-pattern');
-      // Map legacy 'grid' to 'dots' for simplicity
-      const value = (saved as any);
-      if (value === 'grid') return 'dots';
-      return (value as BackgroundPattern) || 'dots';
-    } catch {
-      return 'dots';
-    }
-  });
+  const [backgroundPattern, setBackgroundPattern] = useState<BackgroundPattern>('dots');
   
   // Interaction state
   const [isDragging, setIsDragging] = useState(false);
@@ -196,21 +151,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   
   // Gallery panel state
   const [showGalleryPanel, setShowGalleryPanel] = useState(false);
-  const [galleryImages, setGalleryImages] = useState<Array<{ id: string; base64: string; prompt: string; createdAt: Date }>>(() => {
-    try {
-      const saved = localStorage.getItem('canvas-gallery');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return parsed.map((img: any) => ({
-          ...img,
-          createdAt: new Date(img.createdAt)
-        }));
-      }
-      return [];
-    } catch {
-      return [];
-    }
-  });
+  const [galleryImages, setGalleryImages] = useState<Array<{ id: string; base64: string; prompt: string; createdAt: Date }>>([]);
   
   // Empty node generation state
   const [emptyNodeGenModal, setEmptyNodeGenModal] = useState<{
@@ -245,64 +186,107 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
 
   const selectedNode = nodes.find(n => n.id === selectedNodeId);
 
-  // Helper function to save nodes without imageData to avoid localStorage quota issues
-  const saveNodesToLocalStorage = useCallback((nodesToSave: CanvasNode[]) => {
-    try {
-      const nodesWithoutImages = nodesToSave.map(node => ({
-        ...node,
-        imageData: undefined // Don't persist large base64 data
-      }));
-      localStorage.setItem('canvas-nodes', JSON.stringify(nodesWithoutImages));
-    } catch (err) {
-      console.error('Failed to save nodes:', err);
-    }
+  // Helper to persist nodes without imageData in IDB
+  const saveNodesToDB = useCallback(async (nodesToSave: CanvasNode[]) => {
+    const nodesWithoutImages = nodesToSave.map(node => ({
+      ...node,
+      imageData: undefined
+    }));
+    try { await kvSet('canvas-nodes', nodesWithoutImages); } catch {}
   }, []);
 
-  // Persist canvas state to localStorage (excluding imageData to avoid quota issues)
+  // Persist canvas nodes to IDB (excluding imageData)
   useEffect(() => {
-    saveNodesToLocalStorage(nodes);
-  }, [nodes, saveNodesToLocalStorage]);
+    saveNodesToDB(nodes);
+  }, [nodes, saveNodesToDB]);
+
+  // Hydrate state from IDB on mount
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [savedNodes, savedConnections, savedViewport, savedPattern, savedGallery] = await Promise.all([
+          kvGet<any[]>('canvas-nodes'),
+          kvGet<Connection[]>('canvas-connections'),
+          kvGet<Viewport>('canvas-viewport'),
+          kvGet<BackgroundPattern>('canvas-background-pattern'),
+          kvGet<any[]>('canvas-gallery')
+        ]);
+        if (cancelled) return;
+        if (savedNodes) {
+          const normalized: CanvasNode[] = (savedNodes as CanvasNode[]).map((node) => node.status === 'processing' ? { ...node, status: 'idle' as const } : node);
+          setNodes(normalized);
+        }
+        if (savedConnections) setConnections(savedConnections);
+        if (savedViewport) setViewport(savedViewport);
+        if (savedPattern) {
+          const pattern = savedPattern as any;
+          setBackgroundPattern(pattern === 'grid' ? 'dots' : pattern);
+        }
+        if (savedGallery) {
+          setGalleryImages(savedGallery.map((img: any) => ({ ...img, createdAt: new Date(img.createdAt) })));
+        }
+      } catch {}
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  // Persist any available imageData to IndexedDB for durability
+  useEffect(() => {
+    const toPersist = nodes.filter(n => n.imageData);
+    if (toPersist.length === 0) return;
+    toPersist.forEach(n => {
+      saveImageToIDB(n.id, n.imageData as string, n.mimeType);
+    });
+  }, [nodes]);
+
+  // On first mount, try to hydrate missing imageData from IndexedDB
+  useEffect(() => {
+    let cancelled = false;
+    const missingIds = nodes.filter(n => !n.imageData).map(n => n.id);
+    if (missingIds.length === 0) return;
+    (async () => {
+      try {
+        const map = await getManyImagesFromIDB(missingIds);
+        if (cancelled) return;
+        const hydrated = nodes.map(n => {
+          if (n.imageData) return n;
+          const rec = map[n.id];
+          if (rec?.base64) {
+            return { ...n, imageData: rec.base64, mimeType: rec.mimeType || n.mimeType } as CanvasNode;
+          }
+          return n;
+        });
+        setNodes(hydrated);
+      } catch {}
+    })();
+    return () => { cancelled = true; };
+  // purposefully run only on mount; eslint disabled via dependency list
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('canvas-connections', JSON.stringify(connections));
-    } catch (err) {
-      console.error('Failed to save connections:', err);
-    }
+    kvSet('canvas-connections', connections).catch(() => {});
   }, [connections]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('canvas-viewport', JSON.stringify(viewport));
-    } catch (err) {
-      console.error('Failed to save viewport:', err);
-    }
+    kvSet('canvas-viewport', viewport).catch(() => {});
   }, [viewport]);
 
   // Persist background pattern preference
   useEffect(() => {
-    try {
-      localStorage.setItem('canvas-background-pattern', backgroundPattern);
-    } catch (err) {
-      console.error('Failed to save background pattern:', err);
-    }
+    kvSet('canvas-background-pattern', backgroundPattern).catch(() => {});
   }, [backgroundPattern]);
 
   // Persist gallery images (metadata-only to avoid quota)
   useEffect(() => {
-    try {
-      // Limit number of persisted entries and drop base64 to stay within quota
-      const MAX_PERSISTED = 12;
-      const galleryToSave = galleryImages.slice(0, MAX_PERSISTED).map(img => ({
-        id: img.id,
-        // base64 intentionally omitted to reduce storage footprint
-        prompt: img.prompt,
-        createdAt: img.createdAt.toISOString()
-      }));
-      localStorage.setItem('canvas-gallery', JSON.stringify(galleryToSave));
-    } catch (err) {
-      console.error('Failed to save gallery:', err);
-    }
+    const MAX_PERSISTED = 12;
+    const galleryToSave = galleryImages.slice(0, MAX_PERSISTED).map(img => ({
+      id: img.id,
+      prompt: img.prompt,
+      createdAt: img.createdAt.toISOString()
+    }));
+    kvSet('canvas-gallery', galleryToSave).catch(() => {});
   }, [galleryImages]);
 
   // Convert screen coordinates to canvas coordinates
@@ -453,9 +437,13 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return;
     setContextMenu(null);
-    const spawnX = node.x + node.width + 80;
-    const spawnY = node.y;
-    const analysisNode = createAnalysisNode(spawnX, spawnY, node.id);
+    // Place analysis node to the right, vertically centered with parent
+    const parentCenterY = node.y + node.height / 2;
+    const parentRight = node.x + node.width;
+    const ANALYSIS_W = 240; // matches nodeUtils
+    const H_GAP = 80;
+    const childCenterX = parentRight + H_GAP + (ANALYSIS_W / 2);
+    const analysisNode = createAnalysisNode(childCenterX, parentCenterY, node.id);
     analysisNode.status = 'processing';
 
     const newConn = {
@@ -588,9 +576,12 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return;
     setContextMenu(null);
-    const spawnX = node.x + node.width + 80;
-    const spawnY = node.y;
-    const analysisNode = createAnalysisNode(spawnX, spawnY, node.id);
+    const parentCenterY = node.y + node.height / 2;
+    const parentRight = node.x + node.width;
+    const ANALYSIS_W = 240;
+    const H_GAP = 80;
+    const childCenterX = parentRight + H_GAP + (ANALYSIS_W / 2);
+    const analysisNode = createAnalysisNode(childCenterX, parentCenterY, node.id);
     analysisNode.status = 'processing';
     const newConn = {
       id: `conn-${Date.now()}`,
@@ -736,6 +727,8 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     
     setConnections(updatedConnections);
     setNodes(updatedNodes);
+    // Clean up persisted image
+    deleteImageFromIDB(nodeId).catch(() => {});
     
     if (selectedNodeId === nodeId) {
       setSelectedNodeId(null);
@@ -757,6 +750,8 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     
     setConnections(updatedConnections);
     setNodes(updatedNodes);
+    // Clean up persisted images for all removed nodes
+    nodeIds.forEach(id => deleteImageFromIDB(id).catch(() => {}));
     
     // Clear selection
     setSelectedNodeIds(new Set());

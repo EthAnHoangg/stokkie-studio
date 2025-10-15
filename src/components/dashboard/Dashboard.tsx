@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { kvGet, getManyImagesFromIDB } from '../../utils/idb';
 import type { BatchImage, GeneratedImage } from '../../types';
 import { PhotoIcon, SparklesIcon, WarningIcon, CheckIcon, QuestionMarkCircleIcon, UploadIcon } from '../common/icons';
 import { Card, SectionHeader } from '../common/ui/Card';
@@ -26,31 +27,52 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, on
   // Read canvas data from localStorage
   const [canvasNodes, setCanvasNodes] = useState<any[]>([]);
   const [galleryImages, setGalleryImages] = useState<any[]>([]);
+  const [nodeImageMap, setNodeImageMap] = useState<Record<string, string>>({});
+  const [galleryImageMap, setGalleryImageMap] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    const loadCanvasData = () => {
+    let cancelled = false;
+    const loadCanvasData = async () => {
       try {
-        const nodes = localStorage.getItem('canvas-nodes');
-        const gallery = localStorage.getItem('canvas-gallery');
-        
-        if (nodes) {
-          setCanvasNodes(JSON.parse(nodes));
-        }
-        if (gallery) {
-          setGalleryImages(JSON.parse(gallery));
-        }
+        const [nodes, gallery] = await Promise.all([
+          kvGet<any[]>('canvas-nodes'),
+          kvGet<any[]>('canvas-gallery')
+        ]);
+        if (cancelled) return;
+        if (nodes) setCanvasNodes(nodes);
+        if (gallery) setGalleryImages(gallery);
+
+        // Hydrate images from IDB image store for both nodes and gallery
+        const nodeIds = (nodes || [])
+          .filter((n: any) => ['image', 'generate', 'enhance', 'inpaint', 'upload'].includes(n.type))
+          .map((n: any) => n.id);
+        const galleryIds = (gallery || []).map((g: any) => g.id);
+
+        const [nodeRecMap, galleryRecMap] = await Promise.all([
+          getManyImagesFromIDB(nodeIds),
+          getManyImagesFromIDB(galleryIds)
+        ]);
+        if (cancelled) return;
+        const nodeMap: Record<string, string> = {};
+        Object.keys(nodeRecMap).forEach(id => {
+          const rec = nodeRecMap[id];
+          if (rec?.base64) nodeMap[id] = rec.base64;
+        });
+        const galMap: Record<string, string> = {};
+        Object.keys(galleryRecMap).forEach(id => {
+          const rec = galleryRecMap[id];
+          if (rec?.base64) galMap[id] = rec.base64;
+        });
+        setNodeImageMap(nodeMap);
+        setGalleryImageMap(galMap);
       } catch (err) {
         console.error('Failed to load canvas data:', err);
       }
     };
 
-    // Load initially
     loadCanvasData();
-
-    // Poll for updates every 2 seconds
     const interval = setInterval(loadCanvasData, 2000);
-
-    return () => clearInterval(interval);
+    return () => { cancelled = true; clearInterval(interval); };
   }, []);
 
   const stats = useMemo(() => {
@@ -81,24 +103,39 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, on
 
   const recentUploads = useMemo(() => batch.slice(0, 6), [batch]);
   const recentGenerated = useMemo(() => {
-    // Combine generated images from both sources
+    // Completed items from AI generator
     const fromGenerator = generatedImages.filter(i => i.status === 'complete').map(img => ({
       id: img.id,
       base64: img.base64,
       prompt: img.prompt,
-      source: 'generator'
+      source: 'generator' as const,
+      status: 'complete' as const
     }));
-    
-    const fromCanvas = galleryImages.slice(0, 6).map((img: any) => ({
+
+    // Items saved by canvas gallery (explicit saves)
+    const fromCanvasGallery = galleryImages.slice(0, 6).map((img: any) => ({
       id: img.id,
-      base64: img.base64,
+      base64: img.base64 || galleryImageMap[img.id],
       prompt: img.prompt,
-      source: 'canvas'
+      source: 'canvas' as const,
+      status: 'complete' as const
     }));
-    
-    // Combine and take the 6 most recent
-    return [...fromCanvas, ...fromGenerator].slice(0, 6);
-  }, [generatedImages, galleryImages]);
+
+    // Live canvas nodes (includes processing and completed that may not be in gallery yet)
+    const fromCanvasNodes = canvasNodes
+      .filter((n: any) => ['image', 'generate', 'enhance', 'inpaint', 'upload'].includes(n.type))
+      .slice(0, 6)
+      .map((n: any) => ({
+        id: n.id,
+        base64: n.imageData || nodeImageMap[n.id],
+        prompt: n.prompt || (n.type === 'enhance' ? 'Enhancement' : n.type === 'inpaint' ? 'Inpaint' : 'Canvas Image'),
+        source: 'canvas-node' as const,
+        status: n.status as 'processing' | 'complete' | 'error' | 'idle'
+      }));
+
+    // Merge with preference: live nodes first (to reflect processing), then explicit gallery and generator
+    return [...fromCanvasNodes, ...fromCanvasGallery, ...fromGenerator].slice(0, 6);
+  }, [generatedImages, galleryImages, canvasNodes, nodeImageMap, galleryImageMap]);
 
   return (
     <div className="space-y-6">

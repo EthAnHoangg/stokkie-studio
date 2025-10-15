@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import type { CanvasNode, Connection } from '../types';
 import { generateImageFromText, enhanceImage, inpaintImage, analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageVariation, enhancePrompt, suggestRelatedObjects } from '../../../services/geminiService';
 import { createImageNode, calculateNodeDimensions } from '../utils/nodeUtils';
+import { saveImageToIDB } from '../../../utils/idb';
 
 interface UseCanvasGenerationProps {
   nodes: CanvasNode[];
@@ -28,6 +29,8 @@ export const useCanvasGeneration = ({
       prompt,
       createdAt: new Date()
     };
+    // Persist the image payload separately in IDB so the dashboard can hydrate it
+    try { saveImageToIDB(galleryItem.id, base64, 'image/png'); } catch {}
     setGalleryImages(prev => [galleryItem, ...prev]);
   }, [setGalleryImages]);
 
@@ -102,7 +105,12 @@ export const useCanvasGeneration = ({
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return false;
     
-    const { node: newNode, connection: newConnection } = createConnectedNode(nodeId, node.x + 300, node.y, 'enhance');
+    const parentCenterY = node.y + node.height / 2;
+    const parentRight = node.x + node.width;
+    const CHILD_W = 200;
+    const H_GAP = 80;
+    const childCenterX = parentRight + H_GAP + (CHILD_W / 2);
+    const { node: newNode, connection: newConnection } = createConnectedNode(nodeId, childCenterX, parentCenterY, 'enhance');
     
     setNodes(prev => [...prev, newNode]);
     setConnections(prev => [...prev, newConnection]);
@@ -132,7 +140,12 @@ export const useCanvasGeneration = ({
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return false;
     
-    const { node: newNode, connection: newConnection } = createConnectedNode(nodeId, node.x + 300, node.y, 'enhance');
+    const parentCenterY = node.y + node.height / 2;
+    const parentRight = node.x + node.width;
+    const CHILD_W = 200;
+    const H_GAP = 80;
+    const childCenterX = parentRight + H_GAP + (CHILD_W / 2);
+    const { node: newNode, connection: newConnection } = createConnectedNode(nodeId, childCenterX, parentCenterY, 'enhance');
     newNode.type = 'inpaint';
     
     setNodes(prev => [...prev, newNode]);
@@ -164,7 +177,12 @@ export const useCanvasGeneration = ({
   const generateVariation = useCallback(async (nodeId: string, variationPrompt: string) => {
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return false;
-    const { node: newNode, connection: newConnection } = createConnectedNode(nodeId, node.x + 300, node.y, 'generate');
+    const parentCenterY = node.y + node.height / 2;
+    const parentRight = node.x + node.width;
+    const CHILD_W = 200;
+    const H_GAP = 80;
+    const childCenterX = parentRight + H_GAP + (CHILD_W / 2);
+    const { node: newNode, connection: newConnection } = createConnectedNode(nodeId, childCenterX, parentCenterY, 'generate');
     newNode.prompt = variationPrompt.trim();
     setNodes(prev => [...prev, newNode]);
     setConnections(prev => [...prev, newConnection]);
@@ -187,14 +205,24 @@ export const useCanvasGeneration = ({
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return false;
     
-    const startX = node.x + 300;
-    const startY = node.y - (assets.length * 150) / 2;
+    // Always place children to the right of the parent, vertically distributed around the parent's center
+    const parentCenterY = node.y + node.height / 2;
+    const parentRight = node.x + node.width;
+    const CHILD_W = 200; // matches default node size
+    const CHILD_H = 240;
+    const H_GAP = 80;   // horizontal gap from parent
+    const V_GAP = 40;   // vertical gap between children
+    const childCenterX = parentRight + H_GAP + (CHILD_W / 2);
+    const count = Math.max(assets.length, 1);
+    const totalHeight = count * CHILD_H + (count - 1) * V_GAP;
+    const firstCenterY = parentCenterY - totalHeight / 2 + (CHILD_H / 2);
     
     const newNodes: CanvasNode[] = [];
     const newConnections: Connection[] = [];
     
     assets.forEach((asset, index) => {
-      const newNode = createImageNode(startX, startY + (index * 150), '', 'image/png', nodeId);
+      const cy = firstCenterY + index * (CHILD_H + V_GAP);
+      const newNode = createImageNode(childCenterX, cy, '', 'image/png', nodeId);
       newNode.status = 'processing';
       newNode.type = 'generate';
       newNode.prompt = asset;
