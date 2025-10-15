@@ -36,7 +36,7 @@ export const GenerationPanel: React.FC<GenerationPanelProps> = ({
   return (
     <div className={`fixed right-4 top-24 bottom-8 w-[380px] z-50 backdrop-blur-xl border rounded-xl flex flex-col overflow-hidden shadow-2xl ${
       isDark ? 'bg-slate-900/95 border-slate-700/50' : 'bg-white/95 border-slate-300'
-    }`}>
+    }`} data-theme={isDark ? 'dark' : 'light'}>
       <div className={`p-4 border-b ${isDark ? 'border-slate-700/50' : 'border-slate-300'}`}>
         <div className="flex items-center justify-between mb-3">
           <h3 className={`text-lg font-semibold flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
@@ -263,19 +263,19 @@ export const GenerationPanel: React.FC<GenerationPanelProps> = ({
           {generatedResults.length > 0 && (
             <>
               <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-medium text-slate-400 uppercase tracking-wide">Generated Results</p>
-                <button onClick={onClearResults} className="text-xs text-slate-500 hover:text-slate-300">Clear All</button>
+                <p className={`${isDark ? 'text-slate-400' : 'text-slate-600'} text-xs font-medium uppercase tracking-wide`}>Generated Results</p>
+                <button onClick={onClearResults} className={`${isDark ? 'text-slate-500 hover:text-slate-300' : 'text-slate-500 hover:text-slate-700'} text-xs`}>Clear All</button>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {generatedResults.map((result) => (
                   <button
                     key={result.id}
                     onClick={() => onAddGeneratedToCanvas(result)}
-                    className="relative group aspect-square rounded-xl overflow-hidden border-2 border-slate-700 hover:border-indigo-500 transition-all"
+                    className={`relative group aspect-square rounded-xl overflow-hidden border-2 transition-all ${isDark ? 'border-slate-700 hover:border-indigo-500' : 'border-slate-300 hover:border-indigo-500'}`}
                     title={`Click to add: ${result.prompt}`}
                   >
                     <img src={`data:image/png;base64,${result.base64}`} alt={result.prompt} className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <div className={`absolute inset-0 ${isDark ? 'bg-black/60' : 'bg-black/40'} opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center`}>
                       <div className="text-white text-center p-2">
                         <svg className="w-8 h-8 mx-auto mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <line x1="12" y1="5" x2="12" y2="19" />

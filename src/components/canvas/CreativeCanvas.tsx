@@ -1227,26 +1227,26 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
 
         {/* Empty Node Modal */}
         {emptyNodeModal.isOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-            <div className="bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700 rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden">
-              <div className="p-6 border-b border-slate-700">
-                <h3 className="text-2xl font-bold text-white mb-2">Add Content to Node</h3>
-                <p className="text-slate-400">Choose how you want to fill this node</p>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+            <div className={`rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden ${isDark ? 'bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700' : 'bg-white border border-slate-300' }`}>
+              <div className={`p-6 border-b ${isDark ? 'border-slate-700' : 'border-slate-300'}`}>
+                <h3 className={`text-2xl font-bold mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>Add Content to Node</h3>
+                <p className={`${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Choose how you want to fill this node</p>
               </div>
               
               <div className="p-6 space-y-3">
                 {/* Upload Image Option */}
                 <label
                   htmlFor="empty-node-upload"
-                  className="block p-6 rounded-lg border-2 border-slate-700 bg-slate-800/50 hover:border-blue-500 hover:bg-blue-500/10 cursor-pointer transition-all group"
+                  className={`block p-6 rounded-lg border-2 cursor-pointer transition-all group ${isDark ? 'border-slate-700 bg-slate-800/50 hover:border-blue-500 hover:bg-blue-500/10' : 'border-slate-300 bg-slate-100 hover:border-blue-500 hover:bg-blue-50'}`}
                 >
                   <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-lg bg-blue-500/20 flex items-center justify-center group-hover:bg-blue-500/30 transition-colors">
-                      <UploadIcon className="w-6 h-6 text-blue-400" />
+                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center transition-colors ${isDark ? 'bg-blue-500/20 group-hover:bg-blue-500/30' : 'bg-blue-500/10 group-hover:bg-blue-500/20'}`}>
+                      <UploadIcon className={`w-6 h-6 ${isDark ? 'text-blue-400' : 'text-blue-600'}`} />
                     </div>
                     <div>
-                      <h4 className="text-lg font-semibold text-white">Upload Image</h4>
-                      <p className="text-sm text-slate-400">Choose an image from your computer</p>
+                      <h4 className={`text-lg font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>Upload Image</h4>
+                      <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Choose an image from your computer</p>
                     </div>
                   </div>
                   <input
@@ -1277,24 +1277,24 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
                       isGenerating: false
                     });
                   }}
-                  className="w-full p-6 rounded-lg border-2 border-slate-700 bg-slate-800/50 hover:border-purple-500 hover:bg-purple-500/10 transition-all group text-left"
+                  className={`w-full p-6 rounded-lg border-2 transition-all group text-left ${isDark ? 'border-slate-700 bg-slate-800/50 hover:border-purple-500 hover:bg-purple-500/10' : 'border-slate-300 bg-slate-100 hover:border-purple-500 hover:bg-purple-50'}`}
                 >
                   <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-lg bg-purple-500/20 flex items-center justify-center group-hover:bg-purple-500/30 transition-colors">
-                      <SparklesIcon className="w-6 h-6 text-purple-400" />
+                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center transition-colors ${isDark ? 'bg-purple-500/20 group-hover:bg-purple-500/30' : 'bg-purple-500/10 group-hover:bg-purple-500/20'}`}>
+                      <SparklesIcon className={`w-6 h-6 ${isDark ? 'text-purple-400' : 'text-purple-600'}`} />
                     </div>
                     <div>
-                      <h4 className="text-lg font-semibold text-white">Generate from Text</h4>
-                      <p className="text-sm text-slate-400">Create an image using AI description</p>
+                      <h4 className={`text-lg font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>Generate from Text</h4>
+                      <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Create an image using AI description</p>
                     </div>
                   </div>
                 </button>
               </div>
               
-              <div className="p-6 border-t border-slate-700 bg-slate-900/50">
+              <div className={`p-6 border-t ${isDark ? 'border-slate-700 bg-slate-900/50' : 'border-slate-300 bg-slate-50'}`}>
                 <button
                   onClick={() => setEmptyNodeModal({ isOpen: false, nodeId: null })}
-                  className="w-full px-6 py-2.5 text-sm font-medium text-slate-300 bg-slate-700 hover:bg-slate-600 rounded-lg transition-colors"
+                  className={`w-full px-6 py-2.5 text-sm font-medium rounded-lg transition-colors ${isDark ? 'text-slate-300 bg-slate-700 hover:bg-slate-600' : 'text-slate-700 bg-slate-200 hover:bg-slate-300'}`}
                 >
                   Cancel
                 </button>
