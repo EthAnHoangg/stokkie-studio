@@ -157,10 +157,6 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
 
     const clickedNode = getNodeAtPosition(canvasPos.x, canvasPos.y);
     if (clickedNode) {
-      if (clickedNode.type === 'empty') {
-        handleEmptyNodeClick(clickedNode.id);
-        return;
-      }
 
       const now = Date.now();
       const lastClick = lastClickRef.current;
@@ -168,6 +164,8 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
         if (clickedNode.type === 'analysis') {
           // open analysis detail modal
           params.onOpenAnalysis && params.onOpenAnalysis(clickedNode.id);
+        } else if (clickedNode.type === 'empty') {
+          handleEmptyNodeClick(clickedNode.id);
         } else if (clickedNode.imageData) {
           setContextMenu({ x: e.clientX, y: e.clientY, nodeId: clickedNode.id });
         }
@@ -183,9 +181,14 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
         setSelectedNodeId(newSelectedIds.size === 1 ? Array.from(newSelectedIds)[0] : null);
         setNodes(nodes.map(n => ({ ...n, selected: newSelectedIds.has(n.id) })));
       } else {
-        setSelectedNodeId(clickedNode.id);
-        setSelectedNodeIds(new Set([clickedNode.id]));
-        setNodes(nodes.map(n => ({ ...n, selected: n.id === clickedNode.id })));
+        if (selectedNodeIds.has(clickedNode.id)) {
+          // Preserve existing multi-selection when clicking within it
+          // Do not modify selected sets; just proceed to drag
+        } else {
+          setSelectedNodeId(clickedNode.id);
+          setSelectedNodeIds(new Set([clickedNode.id]));
+          setNodes(nodes.map(n => ({ ...n, selected: n.id === clickedNode.id })));
+        }
       }
 
       setIsDragging(true);
@@ -223,7 +226,7 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
       } else {
         const addButton = getAddButtonAtPosition(canvasPos.x, canvasPos.y);
         if (addButton) canvas.style.cursor = 'pointer';
-        else if (hoveredNode) canvas.style.cursor = hoveredNode.type === 'empty' ? 'pointer' : 'move';
+        else if (hoveredNode) canvas.style.cursor = 'move';
         else if (activeTool === 'hand' || isPanning) canvas.style.cursor = 'grab';
         else canvas.style.cursor = 'default';
       }

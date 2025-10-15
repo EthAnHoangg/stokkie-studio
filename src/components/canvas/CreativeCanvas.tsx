@@ -957,7 +957,15 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
       }
     },
     hasSelection: selectedNodeIds.size > 0 || !!selectedNodeId,
-    setActiveHand: (isHand) => setActiveTool(isHand ? 'hand' : 'select')
+    setActiveHand: (isHand) => setActiveTool(isHand ? 'hand' : 'select'),
+    setActiveTool: (tool) => setActiveTool(tool),
+    onSelectAll: () => {
+      if (nodes.length === 0) return;
+      const allIds = new Set(nodes.map(n => n.id));
+      setSelectedNodeIds(allIds);
+      setSelectedNodeId(null);
+      setNodes(prev => prev.map(n => ({ ...n, selected: true })));
+    }
   });
 
   // Resize canvas to fit container

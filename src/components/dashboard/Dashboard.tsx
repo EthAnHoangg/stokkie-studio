@@ -101,7 +101,18 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, on
     };
   }, [batch, generatedImages, canvasNodes, galleryImages]);
 
-  const recentUploads = useMemo(() => batch.slice(0, 6), [batch]);
+  const recentUploads = useMemo(() => {
+    const uploadFromBatch = batch.slice(0, 6);
+    const uploadFromCanvas = canvasNodes
+      .filter((n: any) => (!n.parentId) && (n.type === 'image' || n.type === 'upload'))
+      .slice(0, 6)
+      .map((n: any) => ({
+        id: n.id,
+        file: { file: { name: n.prompt || 'Canvas Image' } as any, previewUrl: `data:${n.mimeType || 'image/png'};base64,${n.imageData || nodeImageMap[n.id]}` },
+        status: 'complete'
+      }));
+    return [...uploadFromCanvas, ...uploadFromBatch].slice(0, 6);
+  }, [batch, canvasNodes, nodeImageMap]);
   const recentGenerated = useMemo(() => {
     // Completed items from AI generator
     const fromGenerator = generatedImages.filter(i => i.status === 'complete').map(img => ({
@@ -123,7 +134,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, on
 
     // Live canvas nodes (includes processing and completed that may not be in gallery yet)
     const fromCanvasNodes = canvasNodes
-      .filter((n: any) => ['image', 'generate', 'enhance', 'inpaint', 'upload'].includes(n.type))
+      .filter((n: any) => (['generate', 'enhance', 'inpaint'].includes(n.type)) || (!!n.parentId))
       .slice(0, 6)
       .map((n: any) => ({
         id: n.id,

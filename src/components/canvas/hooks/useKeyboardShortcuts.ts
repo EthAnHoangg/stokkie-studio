@@ -7,9 +7,10 @@ interface UseKeyboardShortcutsParams {
   hasSelection: boolean;
   setActiveHand: (isHand: boolean) => void;
   setActiveTool?: (tool: 'hand' | 'select') => void;
+  onSelectAll?: () => void;
 }
 
-export function useKeyboardShortcuts({ onUndo, onRedo, onDeleteSelected, hasSelection, setActiveHand, setActiveTool }: UseKeyboardShortcutsParams) {
+export function useKeyboardShortcuts({ onUndo, onRedo, onDeleteSelected, hasSelection, setActiveHand, setActiveTool, onSelectAll }: UseKeyboardShortcutsParams) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -18,6 +19,10 @@ export function useKeyboardShortcuts({ onUndo, onRedo, onDeleteSelected, hasSele
       if ((e.metaKey || e.ctrlKey) && e.key === 'z') {
         e.preventDefault();
         if (e.shiftKey) onRedo(); else onUndo();
+      } else if ((e.metaKey || e.ctrlKey) && (e.key === 'a' || e.key === 'A')) {
+        if (isTyping) return;
+        e.preventDefault();
+        onSelectAll && onSelectAll();
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         if (isTyping) return;
         if (hasSelection) {
