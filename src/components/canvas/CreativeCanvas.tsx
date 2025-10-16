@@ -1724,7 +1724,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
             node={node}
             nodes={batchNodes}
             isDark={isDark}
-            onClose={() => setAnalysisModal({ isOpen: false, nodeId: null })}
+            onClose={() => setAnalysisModal({ isOpen: false, nodeId: null, nodeIds: null })}
           />
         );
       })()}
