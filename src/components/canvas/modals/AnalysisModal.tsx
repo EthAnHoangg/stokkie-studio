@@ -13,7 +13,7 @@ interface AnalysisModalProps {
 }
 
 export const AnalysisModal: React.FC<AnalysisModalProps> = ({ isOpen, node, nodes, isDark, onClose }) => {
-  const isBatchMode = !!nodes && nodes.length > 1;
+  const isBatchMode = Array.isArray(nodes) && nodes.length > 1;
   const displayNodes = isBatchMode ? nodes : (node ? [node] : []);
   const [selectedNodeIndex, setSelectedNodeIndex] = React.useState(0);
   const currentNode = displayNodes[selectedNodeIndex];
