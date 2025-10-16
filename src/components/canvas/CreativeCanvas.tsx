@@ -138,7 +138,11 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     isOpen: false,
     nodeId: null
   });
-  const [analysisModal, setAnalysisModal] = useState<{ isOpen: boolean; nodeId: string | null }>({ isOpen: false, nodeId: null });
+  const [analysisModal, setAnalysisModal] = useState<{ 
+    isOpen: boolean; 
+    nodeId: string | null;
+    nodeIds?: string[]; // For batch analysis
+  }>({ isOpen: false, nodeId: null });
   // Inpainting behavior handled by InpaintingModal; remove local canvas refs/state
   
   // Generation panel state
@@ -563,6 +567,86 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
       });
     } catch (e) {
       setNodes(prev => prev.map(n => n.id === analysisNode.id ? ({ ...n, status: 'error', analysis: { ...(n as any).analysis, error: 'Analysis failed' } }) : n));
+    } finally {
+      setTimeout(() => saveToHistory(), 50);
+    }
+  };
+
+  const handleBatchDeepAnalyze = async (nodeIds: string[]) => {
+    const sourceNodes = nodes.filter(n => nodeIds.includes(n.id) && n.imageData);
+    if (sourceNodes.length === 0) return;
+    
+    setContextMenu(null);
+    
+    // Create analysis nodes for each source node
+    const analysisNodes: CanvasNode[] = [];
+    const newConnections: Connection[] = [];
+    
+    sourceNodes.forEach((node, index) => {
+      const parentCenterY = node.y + node.height / 2;
+      const parentRight = node.x + node.width;
+      const ANALYSIS_W = 240;
+      const H_GAP = 80;
+      const childCenterX = parentRight + H_GAP + (ANALYSIS_W / 2);
+      
+      const analysisNode = createAnalysisNode(childCenterX, parentCenterY, node.id);
+      analysisNode.status = 'processing';
+      analysisNodes.push(analysisNode);
+      
+      const newConn = {
+        id: `conn-${Date.now()}-${index}`,
+        sourceNodeId: node.id,
+        sourcePortId: node.outputPorts[0]?.id || 'output',
+        targetNodeId: analysisNode.id,
+        targetPortId: analysisNode.inputPorts[0]?.id || 'input'
+      } as Connection;
+      newConnections.push(newConn);
+    });
+    
+    setNodes(prev => [...prev, ...analysisNodes]);
+    setConnections(prev => [...prev, ...newConnections]);
+    setTimeout(() => saveToHistory(), 50);
+    
+    // Open batch analysis modal
+    setAnalysisModal({ isOpen: true, nodeId: null, nodeIds: analysisNodes.map(n => n.id) });
+    
+    // Run analysis for all nodes in parallel
+    const analysisPromises = sourceNodes.map((node, index) => {
+      const analysisNode = analysisNodes[index];
+      const batchLike: BatchImage = {
+        id: analysisNode.id,
+        file: { file: new File([], 'image.png'), previewUrl: '', base64: node.imageData!, mimeType: node.mimeType || 'image/png' },
+        status: 'processing',
+        feedback: null,
+        metadata: null,
+        editorialInfo: null,
+        history: [],
+        historyIndex: 0,
+        enhancementPrompt: '',
+        error: null
+      };
+      
+      return runStreamingAnalysisForImage(batchLike, (updates) => {
+        setNodes(prev => prev.map(n => {
+          if (n.id !== analysisNode.id) return n;
+          const next = { ...n } as any;
+          next.analysis = {
+            feedback: updates.feedback ?? next.analysis?.feedback ?? null,
+            metadata: updates.metadata ?? next.analysis?.metadata ?? null,
+            editorialInfo: updates.editorialInfo ?? next.analysis?.editorialInfo ?? null,
+            enhancementPrompt: updates.enhancementPrompt ?? next.analysis?.enhancementPrompt ?? null,
+            error: (updates as any).error ?? next.analysis?.error ?? null
+          };
+          if (updates.status) next.status = updates.status;
+          return next;
+        }));
+      }).catch(e => {
+        setNodes(prev => prev.map(n => n.id === analysisNode.id ? ({ ...n, status: 'error', analysis: { ...(n as any).analysis, error: 'Analysis failed' } }) : n));
+      });
+    });
+    
+    try {
+      await Promise.all(analysisPromises);
     } finally {
       setTimeout(() => saveToHistory(), 50);
     }
@@ -1217,6 +1301,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
           isDark={isDark}
           contextMenu={contextMenu}
           nodes={nodes}
+          selectedNodeIds={Array.from(selectedNodeIds)}
           onClose={() => setContextMenu(null)}
           onUploadToEmptyNode={(file) => handleUploadToEmptyNode(file)}
           onDeleteNode={handleDeleteNode}
@@ -1224,6 +1309,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
           onGenerateVariation={handleGenerateVariation}
           onGenerateAssets={handleGenerateAssets}
           onDeepAnalyze={handleDeepAnalyze}
+          onBatchDeepAnalyze={handleBatchDeepAnalyze}
           onAnalyzeMetadata={handleAnalyzeMetadata}
           onCopyNode={(nodeId) => {
             // Select and copy the single node
@@ -1627,11 +1713,16 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
 
       {/* Analysis Modal */}
       {analysisModal.isOpen && (() => {
-        const node = nodes.find(n => n.id === analysisModal.nodeId) || null;
+        // Handle both single and batch modes
+        const isBatchMode = analysisModal.nodeIds && analysisModal.nodeIds.length > 0;
+        const node = analysisModal.nodeId ? nodes.find(n => n.id === analysisModal.nodeId) || null : null;
+        const batchNodes = isBatchMode ? nodes.filter(n => analysisModal.nodeIds!.includes(n.id)) : undefined;
+        
         return (
           <AnalysisModal
             isOpen={analysisModal.isOpen}
-            node={node || null}
+            node={node}
+            nodes={batchNodes}
             isDark={isDark}
             onClose={() => setAnalysisModal({ isOpen: false, nodeId: null })}
           />
