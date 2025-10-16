@@ -69,15 +69,11 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
 
       if (e.shiftKey) {
         switch (e.key) {
-          case '0':
-            e.preventDefault();
-            setViewport(prev => ({ ...prev, zoom: 1 }));
-            break;
-          case '1':
+          case 'F':
             e.preventDefault();
             onResetView();
             break;
-          case '2':
+          case 'S':
             e.preventDefault();
             if (selectedCount > 0) {
               onZoomToSelection();
@@ -239,23 +235,13 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
                 </button>
                 <button 
                   onClick={() => {
-                    setViewport(prev => ({ ...prev, zoom: 1 }));
-                    setShowZoomMenu(false);
-                  }}
-                  className={`w-full px-4 py-2 text-left text-sm flex justify-between items-center hover:bg-slate-100 dark:hover:bg-slate-700/50 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}
-                >
-                  <span>Zoom to 100%</span>
-                  <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>⇧ 0</span>
-                </button>
-                <button 
-                  onClick={() => {
                     onResetView();
                     setShowZoomMenu(false);
                   }}
                   className={`w-full px-4 py-2 text-left text-sm flex justify-between items-center hover:bg-slate-100 dark:hover:bg-slate-700/50 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}
                 >
                   <span>Zoom to fit</span>
-                  <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>⇧ 1</span>
+                  <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>⇧ F</span>
                 </button>
                 <button 
                   onClick={() => {
@@ -268,7 +254,7 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
                   className={`w-full px-4 py-2 text-left text-sm flex justify-between items-center hover:bg-slate-100 dark:hover:bg-slate-700/50 disabled:opacity-50 disabled:cursor-not-allowed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}
                 >
                   <span>Zoom to selection</span>
-                  <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>⇧ 2</span>
+                  <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>⇧ S</span>
                 </button>
               </div>
             </div>
