@@ -40,6 +40,7 @@ VisionCraft AI is a comprehensive AI-powered toolkit designed to empower stock p
 - **Inpainting**: Remove unwanted objects or add new elements
 - **Color Adjustment**: Professional color grading with presets
 - **Batch Processing**: Handle multiple images efficiently
+- **Batch Deep Analysis**: Analyze multiple images simultaneously with parallel processing
 
 ### 🧩 Canvas Mode (Node-Based Workflow)
 - **Visual Pipeline**: Create images as connected nodes on a canvas
@@ -47,9 +48,12 @@ VisionCraft AI is a comprehensive AI-powered toolkit designed to empower stock p
 - **Enhance Nodes**: Chain enhancements non-destructively; each step becomes a new node
 - **Inpainting Nodes**: Apply mask-based edits that branch from any image node
 - **Asset Generator**: Branch multiple variations from a source image using a master prompt
+- **Batch Deep Analysis**: Select multiple nodes and analyze them simultaneously with real-time progress tracking
 - **Connections & Ports**: Drag connections between node ports to keep a clear lineage
 - **History & Gallery**: Every output is saved to history and gallery for easy reuse
 - **Pan & Zoom**: Navigate large graphs with hand tool and zoom controls
+- **Multi-Selection**: Select multiple nodes with Shift+Click or box selection for batch operations
+- **Copy/Paste/Duplicate**: Quickly duplicate nodes with keyboard shortcuts (⌘/Ctrl + C/V/D)
 
 ### ⚖️ Editorial Compliance Assessment
 - **Model Release Detection**: Automatic identification of model release requirements
@@ -68,7 +72,72 @@ VisionCraft AI is a comprehensive AI-powered toolkit designed to empower stock p
 - **RAG-Powered Knowledge**: Access comprehensive stock photography guidelines
 - **Contextual Help**: Image-specific advice and recommendations
 
-## 🛠️ Technology Stack
+## � Batch Deep Analysis
+
+The **Batch Deep Analysis** feature enables efficient multi-image processing in Canvas Mode, perfect for contributors handling large volumes of stock images.
+
+### Key Features
+
+**📊 Parallel Processing**
+- Analyze multiple images simultaneously using concurrent API calls
+- Each image gets its own analysis node with full results
+- Real-time status updates as analyses complete
+
+**🎯 Interactive Results Viewer**
+- Navigate between analyzed images with Previous/Next buttons
+- Use keyboard shortcuts (← → arrow keys) for quick navigation
+- Click on progress dots to jump directly to any image
+
+**📈 Live Progress Tracking**
+- Color-coded progress indicators:
+  - 🔵 **Blue (pulsing)**: Currently processing
+  - 🟢 **Green**: Analysis complete
+  - 🔴 **Red**: Error occurred
+  - ⚪ **Gray**: Pending
+- Real-time statistics dashboard showing:
+  - ✅ Completed analyses count
+  - ⏳ Currently processing count
+  - ❌ Failed analyses count
+
+**⚡ Workflow Efficiency**
+- Select 2-20+ images at once for batch analysis
+- Each analysis creates a connected node showing lineage
+- Results persist and can be reviewed anytime
+- Continue working while analyses run in background
+
+### How to Use
+
+1. **Select Multiple Nodes**
+   - Hold `Shift` and click image nodes, or
+   - Use box selection tool (drag to select area)
+
+2. **Start Batch Analysis**
+   - Right-click any selected node
+   - Choose **"Batch Deep Analysis"**
+   - Modal opens showing all images being analyzed
+
+3. **Monitor Progress**
+   - Watch real-time progress indicators
+   - See completion statistics at the top
+   - Navigate between results as they complete
+
+4. **Review Results**
+   - Each image retains all standard analysis features:
+     - AI Analysis & Feedback
+     - Generated Metadata
+     - Editorial Information
+     - Enhancement Prompts
+   - Export or apply enhancements individually
+
+### Performance Tips
+- Optimal batch size: 5-10 images for best performance
+- Large batches (20+) supported but may take longer
+- Close other applications for faster processing
+- Results are saved automatically to canvas nodes
+
+For detailed documentation, see [BATCH_ANALYSIS.md](docs/BATCH_ANALYSIS.md)
+
+## �🛠️ Technology Stack
 
 ### Frontend
 - **React 19** with TypeScript for modern, type-safe development
@@ -167,8 +236,15 @@ Start at the dashboard to get an overview of your workflow and recent activity.
 4. Select a node and choose **Enhance** to create a linked enhancement node
 5. For object removal/addition, choose **Inpaint**, paint the mask, and apply
 6. Use **Asset Generator** to branch multiple themed assets from a source image
-7. Drag to pan, scroll/pinch to zoom; connect nodes to keep workflows organized
-8. Review outputs in **Gallery**; revert or iterate using **History**
+7. **Batch Deep Analysis**: 
+   - Select multiple image nodes (Shift+Click or box selection)
+   - Right-click any selected node and choose **"Batch Deep Analysis"**
+   - View real-time progress with color-coded indicators (🔵 Processing, 🟢 Complete, 🔴 Error)
+   - Navigate between results using Previous/Next buttons or arrow keys (← →)
+   - Review batch statistics showing Completed/Processing/Errors count
+8. Drag to pan, scroll/pinch to zoom; connect nodes to keep workflows organized
+9. Review outputs in **Gallery**; revert or iterate using **History**
+10. Use **Copy** (⌘/Ctrl+C), **Paste** (⌘/Ctrl+V), and **Duplicate** (⌘/Ctrl+D) for efficient node management
 
 ## 🎯 Target Users
 
@@ -202,6 +278,7 @@ Start at the dashboard to get an overview of your workflow and recent activity.
 - Metadata creation: **30 minutes → 2 minutes** per image
 - Quality assessment: **Manual hours → Instant AI analysis**
 - Batch processing: **Handle multiple images simultaneously**
+- Batch deep analysis: **Analyze 10+ images in parallel** with real-time progress tracking
 
 ## 🔧 Configuration
 
@@ -261,12 +338,18 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - [x] Metadata generation capabilities
 - [x] Basic enhancement tools
 - [x] User interface and experience design
+- [x] Canvas mode with node-based workflow
+- [x] Batch deep analysis with parallel processing
+- [x] Multi-selection and keyboard shortcuts
+- [x] Real-time progress tracking
 
 ### Phase 2: Advanced Features 🚧
 - [ ] Mobile application development
 - [ ] Multi-language support
 - [ ] Platform-specific optimization tools
-- [ ] Advanced batch processing
+- [x] Advanced batch processing with progress tracking
+- [ ] AI model fine-tuning for stock-specific analysis
+- [ ] Batch export and reporting features
 
 ### Phase 3: Scale & Expansion 📋
 - [ ] Enterprise features and API
