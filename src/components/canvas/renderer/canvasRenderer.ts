@@ -53,9 +53,9 @@ export function renderCanvas(params: RenderParams) {
   const { ctx, canvas, nodes, connections, viewport, hoveredNodeId, isDrawingConnection, connectionStart, connectionEnd, isSelecting, selectionRect, isDark, backgroundPattern, imageCache, requestRender } = params;
 
   const canvasColors: RenderColors = isDark ? {
-    background: '#0f172a', grid: '#1e293b', connection: '#3b82f6', connectionActive: '#60a5fa', nodeBackground: '#1a2332', nodeBackgroundHover: '#1f2937', nodeBackgroundSelected: '#1e3a5f', nodeBorder: 'rgba(255, 255, 255, 0.05)', nodeBorderHover: 'rgba(255, 255, 255, 0.1)', nodeBorderSelected: 'rgba(59, 130, 246, 0.4)', nodeShadowLight: 'rgba(255, 255, 255, 0.05)', nodeShadowDark: 'rgba(0, 0, 0, 0.6)', nodeHeaderBackground: 'rgba(30, 41, 59, 0.5)', nodeHeaderText: '#e2e8f0', nodePlaceholder: '#1e293b', nodePlaceholderText: '#475569', processingOverlay: 'rgba(0, 0, 0, 0.7)', processingText: '#3b82f6', inputPort: '#3b82f6', inputPortBorder: '#1e40af', outputPort: '#10b981', outputPortBorder: '#059669', addButton: '#3b82f6', addButtonIcon: '#ffffff', selection: '#3b82f6', selectionFill: 'rgba(59, 130, 246, 0.1)'
+    background: '#0f172a', grid: '#1e293b', connection: '#3b82f6', connectionActive: '#60a5fa', nodeBackground: '#1a2332', nodeBackgroundHover: '#1f2937', nodeBackgroundSelected: '#1e3a5f', nodeBorder: 'rgba(255, 255, 255, 0.05)', nodeBorderHover: 'rgba(255, 255, 255, 0.1)', nodeBorderSelected: '#3b82f6', nodeShadowLight: 'rgba(255, 255, 255, 0.05)', nodeShadowDark: 'rgba(0, 0, 0, 0.6)', nodeHeaderBackground: 'rgba(30, 41, 59, 0.5)', nodeHeaderText: '#e2e8f0', nodePlaceholder: '#1e293b', nodePlaceholderText: '#475569', processingOverlay: 'rgba(0, 0, 0, 0.7)', processingText: '#3b82f6', inputPort: '#3b82f6', inputPortBorder: '#1e40af', outputPort: '#10b981', outputPortBorder: '#059669', addButton: '#3b82f6', addButtonIcon: '#ffffff', selection: '#3b82f6', selectionFill: 'rgba(59, 130, 246, 0.1)'
   } : {
-    background: '#e8ecf0', grid: '#d1d9e2', connection: '#3b82f6', connectionActive: '#60a5fa', nodeBackground: '#e8ecf0', nodeBackgroundHover: '#ecf0f4', nodeBackgroundSelected: '#dbeafe', nodeBorder: 'rgba(0, 0, 0, 0.05)', nodeBorderHover: 'rgba(0, 0, 0, 0.08)', nodeBorderSelected: 'rgba(59, 130, 246, 0.3)', nodeShadowLight: 'rgba(255, 255, 255, 0.9)', nodeShadowDark: 'rgba(163, 177, 198, 0.6)', nodeHeaderBackground: 'rgba(226, 232, 240, 0.5)', nodeHeaderText: '#475569', nodePlaceholder: '#d1d9e2', nodePlaceholderText: '#94a3b8', processingOverlay: 'rgba(255, 255, 255, 0.9)', processingText: '#3b82f6', inputPort: '#3b82f6', inputPortBorder: '#1e40af', outputPort: '#10b981', outputPortBorder: '#059669', addButton: '#3b82f6', addButtonIcon: '#ffffff', selection: '#3b82f6', selectionFill: 'rgba(59, 130, 246, 0.15)'
+    background: '#e8ecf0', grid: '#d1d9e2', connection: '#3b82f6', connectionActive: '#60a5fa', nodeBackground: '#e8ecf0', nodeBackgroundHover: '#ecf0f4', nodeBackgroundSelected: '#dbeafe', nodeBorder: 'rgba(0, 0, 0, 0.05)', nodeBorderHover: 'rgba(0, 0, 0, 0.08)', nodeBorderSelected: '#3b82f6', nodeShadowLight: 'rgba(255, 255, 255, 0.9)', nodeShadowDark: 'rgba(163, 177, 198, 0.6)', nodeHeaderBackground: 'rgba(226, 232, 240, 0.5)', nodeHeaderText: '#475569', nodePlaceholder: '#d1d9e2', nodePlaceholderText: '#94a3b8', processingOverlay: 'rgba(255, 255, 255, 0.9)', processingText: '#3b82f6', inputPort: '#3b82f6', inputPortBorder: '#1e40af', outputPort: '#10b981', outputPortBorder: '#059669', addButton: '#3b82f6', addButtonIcon: '#ffffff', selection: '#3b82f6', selectionFill: 'rgba(59, 130, 246, 0.15)'
   };
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -177,8 +177,10 @@ export function renderCanvas(params: RenderParams) {
     drawRoundedRect(node.x, node.y, node.width, node.height, radius);
     ctx.fill();
     ctx.strokeStyle = isSelected ? canvasColors.nodeBorderSelected : isHovered ? canvasColors.nodeBorderHover : canvasColors.nodeBorder;
-    ctx.lineWidth = isSelected ? 2 : 1;
+    ctx.lineWidth = isSelected ? 3 : 1;
     ctx.stroke();
+
+    // (Selection outline/handles will be drawn AFTER header/content so they stay on top)
 
     const headerHeight = 40;
     ctx.fillStyle = canvasColors.nodeHeaderBackground;
@@ -205,6 +207,35 @@ export function renderCanvas(params: RenderParams) {
     (ctx as any).letterSpacing = '0.5px';
     const displayType = node.type === 'empty' ? 'IMAGE' : node.type.toUpperCase();
     ctx.fillText(displayType, node.x + 16, node.y + 25);
+
+    // Re-stroke the outer border last so it appears above the header fill
+    ctx.strokeStyle = isSelected ? canvasColors.nodeBorderSelected : isHovered ? canvasColors.nodeBorderHover : canvasColors.nodeBorder;
+    ctx.lineWidth = isSelected ? 3 : 1;
+    drawRoundedRect(node.x, node.y, node.width, node.height, radius);
+    ctx.stroke();
+
+    // Add selection corner handles on top of everything for clear visibility
+    if (isSelected) {
+      const handleSize = 8;
+      const handleRadius = 4;
+      ctx.fillStyle = canvasColors.nodeBorderSelected;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+
+      const corners = [
+        { x: node.x - handleSize / 2, y: node.y - handleSize / 2 },
+        { x: node.x + node.width - handleSize / 2, y: node.y - handleSize / 2 },
+        { x: node.x - handleSize / 2, y: node.y + node.height - handleSize / 2 },
+        { x: node.x + node.width - handleSize / 2, y: node.y + node.height - handleSize / 2 }
+      ];
+
+      corners.forEach(({ x, y }) => {
+        ctx.beginPath();
+        ctx.roundRect(x, y, handleSize, handleSize, handleRadius);
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
 
     if (node.type === 'analysis') {
       // Draw abstract analysis card content with clipping to avoid bleed when zoomed out
@@ -438,19 +469,7 @@ export function renderCanvas(params: RenderParams) {
       ctx.beginPath(); ctx.moveTo(buttonX - iconSize, buttonY); ctx.lineTo(buttonX + iconSize, buttonY); ctx.stroke();
     }
 
-    // Draw resize handle (bottom-right corner)
-    const handleSize = 12;
-    const handleX = node.x + node.width - handleSize;
-    const handleY = node.y + node.height - handleSize;
-    ctx.save();
-    ctx.fillStyle = isDark ? '#64748b' : '#94a3b8';
-    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.2)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.rect(handleX, handleY, handleSize, handleSize);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
+    // Legacy bottom-right resize handle removed (we now draw interactive handles at all corners)
     ctx.restore();
   });
 

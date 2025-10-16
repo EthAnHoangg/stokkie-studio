@@ -105,11 +105,20 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
   const MIN_NODE_WIDTH = 120;
   const MIN_NODE_HEIGHT = 120;
 
-  const isOverResizeHandle = useCallback((node: CanvasNode, x: number, y: number, zoom: number) => {
-    const handleSize = 12 / zoom;
-    const handleX = node.x + node.width - handleSize;
-    const handleY = node.y + node.height - handleSize;
-    return x >= handleX && x <= handleX + handleSize && y >= handleY && y <= handleY + handleSize;
+  // Return which resize handle (corner) the pointer is over, or null
+  const getResizeHandleAt = useCallback((node: CanvasNode, x: number, y: number, zoom: number): 'tl' | 'tr' | 'bl' | 'br' | null => {
+    const size = 12 / zoom; // match visual size roughly
+    const half = size / 2;
+    const tl = { x: node.x - half, y: node.y - half, w: size, h: size };
+    const tr = { x: node.x + node.width - half, y: node.y - half, w: size, h: size };
+    const bl = { x: node.x - half, y: node.y + node.height - half, w: size, h: size };
+    const br = { x: node.x + node.width - half, y: node.y + node.height - half, w: size, h: size };
+    const hit = (r: {x:number;y:number;w:number;h:number}) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+    if (hit(tl)) return 'tl';
+    if (hit(tr)) return 'tr';
+    if (hit(bl)) return 'bl';
+    if (hit(br)) return 'br';
+    return null;
   }, []);
 
   const handleMouseDown = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -121,12 +130,15 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
     const canvasPos = screenToCanvas(e.clientX, e.clientY);
 
     // Resize start
-    const hoveredForResize = nodes.find(n => isOverResizeHandle(n, canvasPos.x, canvasPos.y, viewport.zoom));
+    const hoveredForResize = nodes
+      .map(n => ({ n, corner: getResizeHandleAt(n, canvasPos.x, canvasPos.y, viewport.zoom) }))
+      .find(r => r.corner !== null) as { n: CanvasNode; corner: 'tl'|'tr'|'bl'|'br' } | undefined;
     if (hoveredForResize && e.button === 0) {
-      isResizingRef.current = true;
-      resizingNodeIdRef.current = hoveredForResize.id;
-      resizeStartRef.current = { startX: canvasPos.x, startY: canvasPos.y, width: hoveredForResize.width, height: hoveredForResize.height };
-      return;
+      isResizingRef.current = (hoveredForResize.corner as any) as boolean; // truthy flag
+      (isResizingRef as any).corner = hoveredForResize.corner; // store corner
+      resizingNodeIdRef.current = hoveredForResize.n.id;
+      (resizeStartRef as any).current = { startX: canvasPos.x, startY: canvasPos.y, width: hoveredForResize.n.width, height: hoveredForResize.n.height, nodeX: hoveredForResize.n.x, nodeY: hoveredForResize.n.y };
+        return;
     }
 
     const addButtonNode = getAddButtonAtPosition(canvasPos.x, canvasPos.y);
@@ -220,9 +232,12 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
 
     const canvas = canvasRef.current;
     if (canvas) {
-      const overResize = nodes.some(n => isOverResizeHandle(n, canvasPos.x, canvasPos.y, viewport.zoom));
-      if (overResize || isResizingRef.current) {
-        canvas.style.cursor = 'nwse-resize';
+      const overCorner = nodes
+        .map(n => getResizeHandleAt(n, canvasPos.x, canvasPos.y, viewport.zoom))
+        .find(Boolean) as ('tl'|'tr'|'bl'|'br'|null);
+      if (overCorner || (isResizingRef.current as unknown as boolean)) {
+        const corner = overCorner || ((isResizingRef as any).corner as ('tl'|'tr'|'bl'|'br'|undefined));
+        canvas.style.cursor = corner === 'tl' || corner === 'br' ? 'nwse-resize' : 'nesw-resize';
       } else {
         const addButton = getAddButtonAtPosition(canvasPos.x, canvasPos.y);
         if (addButton) canvas.style.cursor = 'pointer';
@@ -232,22 +247,39 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
       }
     }
 
-    if (isResizingRef.current && resizingNodeIdRef.current && resizeStartRef.current) {
-      const { startX, startY, width, height } = resizeStartRef.current;
+    if ((isResizingRef.current as unknown as boolean) && resizingNodeIdRef.current && resizeStartRef.current) {
+      const { startX, startY, width, height, nodeX, nodeY } = (resizeStartRef as any).current as { startX:number; startY:number; width:number; height:number; nodeX:number; nodeY:number };
       const dx = canvasPos.x - startX;
       const dy = canvasPos.y - startY;
-      const targetId = resizingNodeIdRef.current;
+      const corner = (isResizingRef as any).corner as 'tl'|'tr'|'bl'|'br';
       const baseWidth = Math.max(width, MIN_NODE_WIDTH);
       const baseHeight = Math.max(height, MIN_NODE_HEIGHT);
-      const scaleX = (baseWidth + dx) / baseWidth;
-      const scaleY = (baseHeight + dy) / baseHeight;
+
+      // interpret movement relative to corner
+      const widthChange = corner === 'tl' || corner === 'bl' ? -dx : dx;
+      const heightChange = corner === 'tl' || corner === 'tr' ? -dy : dy;
+      const scaleX = (baseWidth + widthChange) / baseWidth;
+      const scaleY = (baseHeight + heightChange) / baseHeight;
       const uniformScale = Math.max(scaleX, scaleY);
+
+      const targetId = resizingNodeIdRef.current;
       setNodes(nodes.map(n => {
         if (n.id !== targetId) return n;
-        const nextWidth = Math.max(MIN_NODE_WIDTH, Math.round(baseWidth * uniformScale));
-        const nextHeight = Math.max(MIN_NODE_HEIGHT, Math.round(baseHeight * uniformScale));
+        let nextWidth = Math.max(MIN_NODE_WIDTH, Math.round(baseWidth * uniformScale));
+        let nextHeight = Math.max(MIN_NODE_HEIGHT, Math.round(baseHeight * uniformScale));
+
+        // keep opposite corner fixed
+        let nextX = nodeX;
+        let nextY = nodeY;
+        if (corner === 'tl') { nextX = nodeX + (width - nextWidth); nextY = nodeY + (height - nextHeight); }
+        if (corner === 'tr') { nextX = nodeX; nextY = nodeY + (height - nextHeight); }
+        if (corner === 'bl') { nextX = nodeX + (width - nextWidth); nextY = nodeY; }
+        // br keeps x,y
+
         return {
           ...n,
+          x: nextX,
+          y: nextY,
           width: nextWidth,
           height: nextHeight,
           inputPorts: n.inputPorts.map(p => ({ ...p, x: 0, y: nextHeight / 2 })),
