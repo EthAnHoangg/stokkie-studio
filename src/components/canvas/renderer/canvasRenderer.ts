@@ -1,4 +1,6 @@
 import type { CanvasNode, Connection } from '../types';
+import type { SnapGuide } from '../utils/snapping';
+import { drawSnapGuides } from '../utils/snapping';
 
 export interface RenderColors {
   background: string;
@@ -47,10 +49,11 @@ export interface RenderParams {
   backgroundPattern: BackgroundPattern;
   imageCache: Map<string, HTMLImageElement>;
   requestRender: () => void;
+  snapGuides?: SnapGuide[]; // Optional snap guides
 }
 
 export function renderCanvas(params: RenderParams) {
-  const { ctx, canvas, nodes, connections, viewport, hoveredNodeId, isDrawingConnection, connectionStart, connectionEnd, isSelecting, selectionRect, isDark, backgroundPattern, imageCache, requestRender } = params;
+  const { ctx, canvas, nodes, connections, viewport, hoveredNodeId, isDrawingConnection, connectionStart, connectionEnd, isSelecting, selectionRect, isDark, backgroundPattern, imageCache, requestRender, snapGuides } = params;
 
   const canvasColors: RenderColors = isDark ? {
     background: '#0f172a', grid: '#1e293b', connection: '#3b82f6', connectionActive: '#60a5fa', nodeBackground: '#1a2332', nodeBackgroundHover: '#1f2937', nodeBackgroundSelected: '#1e3a5f', nodeBorder: 'rgba(255, 255, 255, 0.05)', nodeBorderHover: 'rgba(255, 255, 255, 0.1)', nodeBorderSelected: '#3b82f6', nodeShadowLight: 'rgba(255, 255, 255, 0.05)', nodeShadowDark: 'rgba(0, 0, 0, 0.6)', nodeHeaderBackground: 'rgba(30, 41, 59, 0.5)', nodeHeaderText: '#e2e8f0', nodePlaceholder: '#1e293b', nodePlaceholderText: '#475569', processingOverlay: 'rgba(0, 0, 0, 0.7)', processingText: '#3b82f6', inputPort: '#3b82f6', inputPortBorder: '#1e40af', outputPort: '#10b981', outputPortBorder: '#059669', addButton: '#3b82f6', addButtonIcon: '#ffffff', selection: '#3b82f6', selectionFill: 'rgba(59, 130, 246, 0.1)'
@@ -487,6 +490,11 @@ export function renderCanvas(params: RenderParams) {
   }
 
   ctx.restore();
+  
+  // Draw snap guides (after ctx.restore() to use screen coordinates)
+  if (snapGuides && snapGuides.length > 0) {
+    drawSnapGuides(ctx, snapGuides, viewport, canvas.width, canvas.height, isDark);
+  }
 }
 
 

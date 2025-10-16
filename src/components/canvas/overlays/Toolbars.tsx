@@ -1,5 +1,5 @@
 import React from 'react';
-import { SparklesIcon, UploadIcon, UndoIcon, RedoIcon } from '../../common/icons';
+import { SparklesDiamondIcon, UploadIcon, UndoIcon, RedoIcon } from '../../common/icons';
 import type { ToolbarsProps } from '../types/ui';
 
 const HandIcon: React.FC<{className?: string}> = ({className}) => (
@@ -106,45 +106,8 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
 
   return (
     <>
-      <div className={`absolute top-4 left-4 z-30 w-14 border rounded-xl p-2 space-y-2 shadow-lg backdrop-blur-sm ${isDark ? 'bg-slate-900/90 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
-        <button
-          onClick={onAddEmptyNode}
-          className={`w-full aspect-square rounded-lg flex items-center justify-center transition-all hover:bg-indigo-600 hover:text-white ${isDark ? 'bg-slate-800/50 text-slate-400' : 'bg-slate-100 text-slate-600'}`}
-          title="Add Empty Node"
-        >
-          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="3" y="3" width="18" height="18" rx="2" />
-            <line x1="12" y1="8" x2="12" y2="16" />
-            <line x1="8" y1="12" x2="16" y2="12" />
-          </svg>
-        </button>
-        <label htmlFor="upload-node" className={`w-full aspect-square rounded-lg flex items-center justify-center transition-all cursor-pointer ${isDark ? 'bg-slate-800/50 text-slate-400 hover:bg-slate-700/50 hover:text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'}`} title="Upload Image Node">
-          <UploadIcon className="w-5 h-5" />
-          <input id="upload-node" type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && onUploadNode(e.target.files[0])} />
-        </label>
-        <div className={`h-px my-2 ${isDark ? 'bg-slate-700/50' : 'bg-slate-300'}`} />
-        <button
-          onClick={() => setShowGenerationPanel(!showGenerationPanel)}
-          className={`w-full aspect-square rounded-lg flex items-center justify-center transition-all ${showGenerationPanel ? 'bg-purple-600 text-white shadow-lg' : isDark ? 'bg-slate-800/50 text-slate-400 hover:bg-purple-600 hover:text-white' : 'bg-slate-100 text-slate-600 hover:bg-purple-600 hover:text-white'}`}
-          title="AI Generation Panel"
-        >
-          <SparklesIcon className="w-5 h-5" />
-        </button>
-        <button
-          onClick={() => setShowGalleryPanel(!showGalleryPanel)}
-          className={`w-full aspect-square rounded-lg flex items-center justify-center transition-all ${showGalleryPanel ? 'bg-purple-600 text-white shadow-lg' : isDark ? 'bg-slate-800/50 text-slate-400 hover:bg-purple-600 hover:text-white' : 'bg-slate-100 text-slate-600 hover:bg-purple-600 hover:text-white'}`}
-          title="Generated Images Gallery"
-        >
-          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-            <circle cx="8.5" cy="8.5" r="1.5"/>
-            <polyline points="21,15 16,10 5,21"/>
-          </svg>
-        </button>
-      </div>
-
       <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 backdrop-blur-sm border rounded-lg p-2 shadow-lg ${isDark ? 'bg-slate-900/90 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
-        {/* Tool selection */}
+        {/* Tool selection - Moved to front */}
         <button
           onClick={() => setActiveTool('select')}
           className={`p-2 rounded-md transition-all ${
@@ -162,6 +125,41 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
           title="Hand (H / Space)"
         >
           <HandIcon className="w-4 h-4" />
+        </button>
+        <div className={`h-6 w-px mx-1 ${isDark ? 'bg-slate-700/50' : 'bg-slate-300'}`} />
+        {/* Main tools - Increased size */}
+        <button
+          onClick={onAddEmptyNode}
+          className={`p-2.5 rounded-md transition-all ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`}
+          title="Add Empty Node"
+        >
+          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <line x1="12" y1="8" x2="12" y2="16" />
+            <line x1="8" y1="12" x2="16" y2="12" />
+          </svg>
+        </button>
+        <label htmlFor="upload-node" className={`p-2.5 rounded-md transition-all cursor-pointer ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`} title="Upload Image Node">
+          <UploadIcon className="w-5 h-5" />
+          <input id="upload-node" type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && onUploadNode(e.target.files[0])} />
+        </label>
+        <button
+          onClick={() => setShowGenerationPanel(!showGenerationPanel)}
+          className={`p-2.5 rounded-md transition-all ${showGenerationPanel ? 'bg-purple-600 text-white shadow-md' : isDark ? 'text-slate-300 hover:text-white hover:bg-purple-600' : 'text-slate-700 hover:text-slate-900 hover:bg-purple-600 hover:text-white'}`}
+          title="AI Generation Panel"
+        >
+          <SparklesDiamondIcon className="w-5 h-5" />
+        </button>
+        <button
+          onClick={() => setShowGalleryPanel(!showGalleryPanel)}
+          className={`p-2.5 rounded-md transition-all ${showGalleryPanel ? 'bg-purple-600 text-white shadow-md' : isDark ? 'text-slate-300 hover:text-white hover:bg-purple-600' : 'text-slate-700 hover:text-slate-900 hover:bg-purple-600 hover:text-white'}`}
+          title="Generated Images Gallery"
+        >
+          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21,15 16,10 5,21"/>
+          </svg>
         </button>
         <div className={`h-6 w-px mx-1 ${isDark ? 'bg-slate-700/50' : 'bg-slate-300'}`} />
         {/* Grid view controls */}

@@ -38,13 +38,24 @@ export function useViewportControls({ canvasRef, containerRef, viewport, setView
       const canvas = canvasRef.current;
       const container = containerRef.current;
       if (!canvas || !container) return;
-      canvas.width = container.clientWidth;
-      canvas.height = container.clientHeight;
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (width === 0 || height === 0) return; // Don't update if container has no size
+      canvas.width = width;
+      canvas.height = height;
       renderCanvas();
     };
-    updateCanvasSize();
+    
+    // Use requestAnimationFrame to ensure DOM is fully ready
+    const rafId = requestAnimationFrame(() => {
+      updateCanvasSize();
+    });
+    
     window.addEventListener('resize', updateCanvasSize);
-    return () => window.removeEventListener('resize', updateCanvasSize);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', updateCanvasSize);
+    };
   }, [canvasRef, containerRef, renderCanvas]);
 }
 
