@@ -1,6 +1,7 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { CanvasNode, Connection, Viewport, Tool } from '../types';
 import { rectFromDrag, nodesIntersectingRect, createConnection } from '../utils/interaction';
+import { calculateSnapping, type SnapGuide } from '../utils/snapping';
 
 interface PortsAtResult {
   node: CanvasNode;
@@ -98,9 +99,15 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
   } = params;
 
   // Internal resize state (kept inside the hook to avoid prop churn)
+  // Snap guides state
+  const [snapGuides, setSnapGuides] = useState<SnapGuide[]>([]);
   const isResizingRef = useRef(false);
   const resizingNodeIdRef = useRef<string | null>(null);
   const resizeStartRef = useRef<{ startX: number; startY: number; width: number; height: number } | null>(null);
+  
+  // Track velocity for snap resistance
+  const lastMoveTimeRef = useRef<number>(Date.now());
+  const lastMovePositionRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
   const MIN_NODE_WIDTH = 120;
   const MIN_NODE_HEIGHT = 120;
@@ -312,10 +319,45 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
     if (isDragging && selectedNodeIds.size > 0) {
       const dx = canvasPos.x - dragStart.x;
       const dy = canvasPos.y - dragStart.y;
-      setNodes(nodes.map(n => selectedNodeIds.has(n.id) ? { ...n, x: n.x + dx, y: n.y + dy } : n));
+      
+      // Calculate velocity for snap resistance
+      const now = Date.now();
+      const dt = Math.max(1, now - lastMoveTimeRef.current);
+      const velocity = {
+        x: Math.abs((canvasPos.x - lastMovePositionRef.current.x) / dt) * 1000,
+        y: Math.abs((canvasPos.y - lastMovePositionRef.current.y) / dt) * 1000
+      };
+      lastMoveTimeRef.current = now;
+      lastMovePositionRef.current = { x: canvasPos.x, y: canvasPos.y };
+      
+      // Get dragged nodes and other nodes
+      const draggedNodes = nodes.filter(n => selectedNodeIds.has(n.id));
+      const otherNodes = nodes.filter(n => !selectedNodeIds.has(n.id));
+      
+      // Calculate base position for first dragged node
+      const firstNode = draggedNodes[0];
+      const baseX = firstNode.x + dx;
+      const baseY = firstNode.y + dy;
+      
+      // Apply snapping with velocity
+      const snapResult = calculateSnapping(draggedNodes, otherNodes, baseX, baseY, viewport.zoom, velocity);
+      
+      // Calculate actual delta based on snapped position
+      const snappedDx = snapResult.x - firstNode.x;
+      const snappedDy = snapResult.y - firstNode.y;
+      
+      // Update snap guides
+      setSnapGuides(snapResult.guides);
+      
+      // Update all selected nodes with snapped position
+      setNodes(nodes.map(n => 
+        selectedNodeIds.has(n.id) 
+          ? { ...n, x: n.x + snappedDx, y: n.y + snappedDy } 
+          : n
+      ));
       setDragStart({ x: canvasPos.x, y: canvasPos.y });
     }
-  }, [canvasRef, screenToCanvas, getNodeAtPosition, getAddButtonAtPosition, setHoveredNodeId, activeTool, isPanning, dragStart, setViewport, setDragStart, isDrawingConnection, setConnectionEnd, isSelecting, selectionRect, setSelectionRect, isDragging, selectedNodeIds, setNodes, nodes]);
+  }, [canvasRef, screenToCanvas, getNodeAtPosition, getAddButtonAtPosition, setHoveredNodeId, activeTool, isPanning, dragStart, setViewport, setDragStart, isDrawingConnection, setConnectionEnd, isSelecting, selectionRect, setSelectionRect, isDragging, selectedNodeIds, setNodes, nodes, viewport.zoom]);
 
   const handleMouseUp = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvasPos = screenToCanvas(e.clientX, e.clientY);
@@ -358,9 +400,10 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
     if (isDragging) saveToHistory();
     setIsPanning(false);
     setIsDragging(false);
+    setSnapGuides([]); // Clear snap guides when dragging ends
   }, [screenToCanvas, isDrawingConnection, connectionStart, getInputPortAt, setConnections, saveToHistory, setIsDrawingConnection, setConnectionStart, setConnectionEnd, isSelecting, selectionRect, nodes, setSelectedNodeIds, setSelectedNodeId, setNodes, setIsSelecting, setSelectionRect, isDragging, setIsPanning, setIsDragging]);
 
-  return { handleMouseDown, handleMouseMove, handleMouseUp };
+  return { handleMouseDown, handleMouseMove, handleMouseUp, snapGuides };
 }
 
 export default useCanvasInteractions;

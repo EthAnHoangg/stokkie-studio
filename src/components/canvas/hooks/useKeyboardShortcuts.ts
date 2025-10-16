@@ -4,13 +4,16 @@ interface UseKeyboardShortcutsParams {
   onUndo: () => void;
   onRedo: () => void;
   onDeleteSelected: () => void;
+  onCopy?: () => void;
+  onPaste?: () => void;
+  onDuplicate?: () => void;
   hasSelection: boolean;
   setActiveHand: (isHand: boolean) => void;
   setActiveTool?: (tool: 'hand' | 'select') => void;
   onSelectAll?: () => void;
 }
 
-export function useKeyboardShortcuts({ onUndo, onRedo, onDeleteSelected, hasSelection, setActiveHand, setActiveTool, onSelectAll }: UseKeyboardShortcutsParams) {
+export function useKeyboardShortcuts({ onUndo, onRedo, onDeleteSelected, onCopy, onPaste, onDuplicate, hasSelection, setActiveHand, setActiveTool, onSelectAll }: UseKeyboardShortcutsParams) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -19,6 +22,22 @@ export function useKeyboardShortcuts({ onUndo, onRedo, onDeleteSelected, hasSele
       if ((e.metaKey || e.ctrlKey) && e.key === 'z') {
         e.preventDefault();
         if (e.shiftKey) onRedo(); else onUndo();
+      } else if ((e.metaKey || e.ctrlKey) && (e.key === 'c' || e.key === 'C')) {
+        if (isTyping) return;
+        if (hasSelection) {
+          e.preventDefault();
+          onCopy && onCopy();
+        }
+      } else if ((e.metaKey || e.ctrlKey) && (e.key === 'v' || e.key === 'V')) {
+        if (isTyping) return;
+        e.preventDefault();
+        onPaste && onPaste();
+      } else if ((e.metaKey || e.ctrlKey) && (e.key === 'd' || e.key === 'D')) {
+        if (isTyping) return;
+        if (hasSelection) {
+          e.preventDefault();
+          onDuplicate && onDuplicate();
+        }
       } else if ((e.metaKey || e.ctrlKey) && (e.key === 'a' || e.key === 'A')) {
         if (isTyping) return;
         e.preventDefault();
@@ -60,7 +79,7 @@ export function useKeyboardShortcuts({ onUndo, onRedo, onDeleteSelected, hasSele
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [onUndo, onRedo, onDeleteSelected, hasSelection, setActiveHand, setActiveTool]);
+  }, [onUndo, onRedo, onDeleteSelected, onCopy, onPaste, onDuplicate, hasSelection, setActiveHand, setActiveTool, onSelectAll]);
 }
 
 export default useKeyboardShortcuts;

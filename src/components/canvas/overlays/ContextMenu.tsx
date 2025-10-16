@@ -14,6 +14,8 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   onGenerateAssets,
   onDeepAnalyze,
   onAnalyzeMetadata,
+  onCopyNode,
+  onDuplicateNode,
 }) => {
   if (!contextMenu) return null;
 
@@ -174,6 +176,52 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               <DownloadIcon className={`w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
               <span>Download</span>
             </button>
+
+            <div className={`h-px ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`} />
+
+            {onCopyNode && (
+              <button
+                onClick={() => {
+                  onCopyNode(contextMenu.nodeId);
+                  onClose();
+                }}
+                className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+                  isDark ? 'text-slate-200 hover:bg-slate-700' : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <svg className={`w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+                <div className="flex items-center justify-between flex-1">
+                  <span>Copy</span>
+                  <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>⌘C</span>
+                </div>
+              </button>
+            )}
+
+            {onDuplicateNode && (
+              <button
+                onClick={() => {
+                  onDuplicateNode(contextMenu.nodeId);
+                  onClose();
+                }}
+                className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+                  isDark ? 'text-slate-200 hover:bg-slate-700' : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <svg className={`w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                  <line x1="15" y1="12" x2="15" y2="18"/>
+                  <line x1="12" y1="15" x2="18" y2="15"/>
+                </svg>
+                <div className="flex items-center justify-between flex-1">
+                  <span>Duplicate</span>
+                  <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>⌘D</span>
+                </div>
+              </button>
+            )}
 
             <div className={`h-px ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`} />
 

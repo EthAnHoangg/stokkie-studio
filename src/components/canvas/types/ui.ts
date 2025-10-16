@@ -12,6 +12,8 @@ export interface ContextMenuProps {
   onGenerateAssets: (nodeId: string) => void;
   onDeepAnalyze: (nodeId: string) => void;
   onAnalyzeMetadata: (nodeId: string) => void;
+  onCopyNode?: (nodeId: string) => void;
+  onDuplicateNode?: (nodeId: string) => void;
 }
 
 export interface GeneratedResult { id: string; base64: string; prompt: string }

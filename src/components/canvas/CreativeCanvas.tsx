@@ -31,6 +31,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useViewportControls } from './hooks/useViewportControls';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { getComponentStyles } from '../../constants/design-system';
+import type { SnapGuide } from './utils/snapping';
 
 // Icons
 const HandIcon: React.FC<{className?: string}> = ({className}) => (
@@ -88,10 +89,15 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedNodeIds, setSelectedNodeIds] = useState<Set<string>>(new Set());
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [snapGuidesState, setSnapGuidesState] = useState<SnapGuide[]>([]);
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectionRect, setSelectionRect] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; nodeId: string } | null>(null);
   const lastClickRef = useRef<{ nodeId: string; time: number } | null>(null);
+  
+  // Clipboard state for copy/paste
+  const [clipboard, setClipboard] = useState<CanvasNode[]>([]);
+  
   const [assetGenModal, setAssetGenModal] = useState<{
     isOpen: boolean;
     stage: 'analyzing' | 'selecting';
@@ -395,14 +401,36 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
       isDark,
       backgroundPattern,
       imageCache: imageCache.current,
-      requestRender: () => requestAnimationFrame(() => renderCanvas())
+      requestRender: () => requestAnimationFrame(() => renderCanvas()),
+      snapGuides: snapGuidesState
     });
-  }, [nodes, connections, viewport, hoveredNodeId, isDrawingConnection, connectionStart, connectionEnd, isSelecting, selectionRect, isDark, backgroundPattern]);
+  }, [nodes, connections, viewport, hoveredNodeId, isDrawingConnection, connectionStart, connectionEnd, isSelecting, selectionRect, isDark, backgroundPattern, snapGuidesState]);
 
   // Render on changes
   useEffect(() => {
     renderCanvas();
   }, [renderCanvas]);
+
+  // Force initial render after canvas is mounted
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+    
+    // Ensure canvas is sized and rendered on mount
+    const initCanvas = () => {
+      if (container.clientWidth > 0 && container.clientHeight > 0) {
+        canvas.width = container.clientWidth;
+        canvas.height = container.clientHeight;
+        renderCanvas();
+      } else {
+        // Retry if container isn't ready
+        requestAnimationFrame(initCanvas);
+      }
+    };
+    
+    requestAnimationFrame(initCanvas);
+  }, []); // Only run once on mount
 
   // Viewport zoom and resize via hook
   useViewportControls({ canvasRef, containerRef, viewport, setViewport, renderCanvas });
@@ -432,7 +460,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     setEmptyNodeModal({ isOpen: true, nodeId });
   }, []);
 
-  const { handleMouseDown, handleMouseMove, handleMouseUp } = useCanvasInteractions({
+  const { handleMouseDown, handleMouseMove, handleMouseUp, snapGuides } = useCanvasInteractions({
     canvasRef,
     nodes,
     setNodes,
@@ -474,6 +502,11 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     getInputPortAt,
     lastClickRef
   });
+
+  // Sync snap guides from hook to component state for rendering
+  useEffect(() => {
+    setSnapGuidesState(snapGuides);
+  }, [snapGuides]);
 
   const handleDeepAnalyze = async (nodeId: string) => {
     const node = nodes.find(n => n.id === nodeId);
@@ -802,6 +835,91 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     setTimeout(() => saveToHistory(), 100);
   };
 
+  // Copy selected nodes to clipboard
+  const handleCopyNodes = useCallback(() => {
+    const selectedNodes = nodes.filter(n => selectedNodeIds.has(n.id));
+    if (selectedNodes.length === 0) return;
+    
+    // Deep clone the nodes
+    const copiedNodes = JSON.parse(JSON.stringify(selectedNodes));
+    setClipboard(copiedNodes);
+    console.log(`Copied ${copiedNodes.length} node(s)`);
+  }, [nodes, selectedNodeIds]);
+
+  // Paste nodes from clipboard
+  const handlePasteNodes = useCallback(() => {
+    if (clipboard.length === 0) return;
+    
+    // Calculate center of clipboard nodes
+    let minX = Infinity, minY = Infinity;
+    clipboard.forEach(node => {
+      minX = Math.min(minX, node.x);
+      minY = Math.min(minY, node.y);
+    });
+    
+    // Get canvas center for paste position
+    const canvasCenter = screenToCanvas(
+      window.innerWidth / 2,
+      window.innerHeight / 2
+    );
+    
+    // Calculate offset to paste at canvas center
+    const offsetX = canvasCenter.x - minX;
+    const offsetY = canvasCenter.y - minY;
+    
+    // Create new nodes with new IDs and offset positions
+    const pastedNodes = clipboard.map(node => ({
+      ...node,
+      id: `node-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      x: node.x + offsetX,
+      y: node.y + offsetY,
+      selected: true
+    }));
+    
+    // Add pasted nodes to canvas
+    setNodes(prev => [
+      ...prev.map(n => ({ ...n, selected: false })), // Deselect existing
+      ...pastedNodes
+    ]);
+    
+    // Select the pasted nodes
+    const newNodeIds = new Set(pastedNodes.map(n => n.id));
+    setSelectedNodeIds(newNodeIds);
+    setSelectedNodeId(newNodeIds.size === 1 ? Array.from(newNodeIds)[0] : null);
+    
+    setTimeout(() => saveToHistory(), 100);
+  }, [clipboard, screenToCanvas, setNodes, setSelectedNodeIds, setSelectedNodeId, saveToHistory]);
+
+  // Duplicate selected nodes (copy + paste in place with offset)
+  const handleDuplicateNodes = useCallback(() => {
+    const selectedNodes = nodes.filter(n => selectedNodeIds.has(n.id));
+    if (selectedNodes.length === 0) return;
+    
+    const DUPLICATE_OFFSET = 50; // Offset for duplicated nodes
+    
+    // Create duplicated nodes with new IDs and offset positions
+    const duplicatedNodes = selectedNodes.map(node => ({
+      ...JSON.parse(JSON.stringify(node)), // Deep clone
+      id: `node-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      x: node.x + DUPLICATE_OFFSET,
+      y: node.y + DUPLICATE_OFFSET,
+      selected: true
+    }));
+    
+    // Add duplicated nodes to canvas
+    setNodes(prev => [
+      ...prev.map(n => ({ ...n, selected: false })), // Deselect existing
+      ...duplicatedNodes
+    ]);
+    
+    // Select the duplicated nodes
+    const newNodeIds = new Set(duplicatedNodes.map(n => n.id));
+    setSelectedNodeIds(newNodeIds);
+    setSelectedNodeId(newNodeIds.size === 1 ? Array.from(newNodeIds)[0] : null);
+    
+    setTimeout(() => saveToHistory(), 100);
+  }, [nodes, selectedNodeIds, setNodes, setSelectedNodeIds, setSelectedNodeId, saveToHistory]);
+
   // Add empty node to canvas
   const handleAddEmptyNode = () => {
     const canvasCenter = screenToCanvas(
@@ -998,6 +1116,9 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
         handleDeleteNode(selectedNodeId);
       }
     },
+    onCopy: handleCopyNodes,
+    onPaste: handlePasteNodes,
+    onDuplicate: handleDuplicateNodes,
     hasSelection: selectedNodeIds.size > 0 || !!selectedNodeId,
     setActiveHand: (isHand) => setActiveTool(isHand ? 'hand' : 'select'),
     setActiveTool: (tool) => setActiveTool(tool),
@@ -1104,6 +1225,20 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
           onGenerateAssets={handleGenerateAssets}
           onDeepAnalyze={handleDeepAnalyze}
           onAnalyzeMetadata={handleAnalyzeMetadata}
+          onCopyNode={(nodeId) => {
+            // Select and copy the single node
+            setSelectedNodeIds(new Set([nodeId]));
+            setSelectedNodeId(nodeId);
+            setNodes(prev => prev.map(n => ({ ...n, selected: n.id === nodeId })));
+            setTimeout(() => handleCopyNodes(), 0);
+          }}
+          onDuplicateNode={(nodeId) => {
+            // Select and duplicate the single node
+            setSelectedNodeIds(new Set([nodeId]));
+            setSelectedNodeId(nodeId);
+            setNodes(prev => prev.map(n => ({ ...n, selected: n.id === nodeId })));
+            setTimeout(() => handleDuplicateNodes(), 0);
+          }}
         />
 
         {/* Asset Generation Modal */}
