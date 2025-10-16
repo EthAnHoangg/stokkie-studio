@@ -4,6 +4,7 @@ export interface ContextMenuProps {
   isDark: boolean;
   contextMenu: { x: number; y: number; nodeId: string } | null;
   nodes: CanvasNode[];
+  selectedNodeIds: string[]; // For batch operations
   onClose: () => void;
   onUploadToEmptyNode: (file: File) => void;
   onDeleteNode: (nodeId: string) => void;
@@ -11,6 +12,7 @@ export interface ContextMenuProps {
   onGenerateVariation: (nodeId: string) => void;
   onGenerateAssets: (nodeId: string) => void;
   onDeepAnalyze: (nodeId: string) => void;
+  onBatchDeepAnalyze?: (nodeIds: string[]) => void; // Batch analysis
   onAnalyzeMetadata: (nodeId: string) => void;
   onCopyNode?: (nodeId: string) => void;
   onDuplicateNode?: (nodeId: string) => void;

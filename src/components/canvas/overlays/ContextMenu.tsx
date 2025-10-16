@@ -6,6 +6,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   isDark,
   contextMenu,
   nodes,
+  selectedNodeIds,
   onClose,
   onUploadToEmptyNode,
   onDeleteNode,
@@ -13,6 +14,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   onGenerateVariation,
   onGenerateAssets,
   onDeepAnalyze,
+  onBatchDeepAnalyze,
   onAnalyzeMetadata,
   onCopyNode,
   onDuplicateNode,
@@ -21,6 +23,12 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
 
   const node = nodes.find(n => n.id === contextMenu.nodeId);
   const isEmptyNode = node?.type === 'empty';
+  
+  // Check if multiple nodes with images are selected
+  const selectedNodesWithImages = nodes.filter(n => 
+    selectedNodeIds.includes(n.id) && n.imageData && n.type !== 'empty' && n.type !== 'analysis'
+  );
+  const canBatchAnalyze = selectedNodesWithImages.length > 1;
 
   return (
     <>
@@ -89,6 +97,32 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
                 isDark ? 'text-slate-400' : 'text-slate-600'
               }`}>AI Operations</span>
             </div>
+
+            {canBatchAnalyze && onBatchDeepAnalyze && (
+              <button
+                onClick={() => {
+                  onBatchDeepAnalyze(selectedNodesWithImages.map(n => n.id));
+                  onClose();
+                }}
+                className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+                  isDark ? 'text-slate-200 hover:bg-slate-700 border-b border-slate-700' : 'text-slate-700 hover:bg-slate-100 border-b border-slate-200'
+                }`}
+              >
+                <svg className={`w-4 h-4 ${isDark ? 'text-purple-400' : 'text-purple-600'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="3" width="7" height="7"/>
+                  <rect x="14" y="3" width="7" height="7"/>
+                  <rect x="14" y="14" width="7" height="7"/>
+                  <rect x="3" y="14" width="7" height="7"/>
+                  <circle cx="12" cy="12" r="2" fill="currentColor"/>
+                </svg>
+                <div className="flex flex-col">
+                  <span className="font-medium">Batch Deep Analysis</span>
+                  <span className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    Analyze {selectedNodesWithImages.length} selected images
+                  </span>
+                </div>
+              </button>
+            )}
 
             <button
               onClick={() => onDeepAnalyze(contextMenu.nodeId)}
