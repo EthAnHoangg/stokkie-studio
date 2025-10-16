@@ -40,7 +40,74 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
   zoomPercent,
   onResetView,
   nodeCount,
+  setViewport,
+  onZoomToSelection,
 }) => {
+  const [showZoomMenu, setShowZoomMenu] = React.useState(false);
+
+  // Handle keyboard shortcuts for zoom
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Only handle shortcuts when no input is focused
+      if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') {
+        return;
+      }
+
+      if (e.metaKey || e.ctrlKey) {
+        switch (e.key) {
+          case '=':
+          case '+':
+            e.preventDefault();
+            setViewport(prev => ({ ...prev, zoom: Math.min(3, prev.zoom + 0.1) }));
+            break;
+          case '-':
+            e.preventDefault();
+            setViewport(prev => ({ ...prev, zoom: Math.max(0.1, prev.zoom - 0.1) }));
+            break;
+        }
+      }
+
+      if (e.shiftKey) {
+        switch (e.key) {
+          case '0':
+            e.preventDefault();
+            setViewport(prev => ({ ...prev, zoom: 1 }));
+            break;
+          case '1':
+            e.preventDefault();
+            onResetView();
+            break;
+          case '2':
+            e.preventDefault();
+            if (selectedCount > 0) {
+              onZoomToSelection();
+            }
+            break;
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [setViewport, onResetView, selectedCount, onZoomToSelection]);
+
+  // Close zoom menu when clicking outside
+  React.useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (showZoomMenu) {
+        const target = e.target as Element;
+        if (!target.closest('.zoom-dropdown')) {
+          setShowZoomMenu(false);
+        }
+      }
+    };
+
+    if (showZoomMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [showZoomMenu]);
+
   return (
     <>
       <div className={`absolute top-4 left-4 z-30 w-14 border rounded-xl p-2 space-y-2 shadow-lg backdrop-blur-sm ${isDark ? 'bg-slate-900/90 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
@@ -99,15 +166,8 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
         </button>
       </div>
 
-      <div className={`absolute top-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 backdrop-blur-sm border rounded-lg p-2 shadow-lg ${isDark ? 'bg-slate-900/90 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
-        <button onClick={onUndo} disabled={historyIndex <= 0} className={`p-2 rounded-md transition-all disabled:opacity-30 ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`} title="Undo (Ctrl+Z)">
-          <UndoIcon className="w-4 h-4" />
-        </button>
-        <button onClick={onRedo} disabled={historyIndex >= historyLength - 1} className={`p-2 rounded-md transition-all disabled:opacity-30 ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`} title="Redo (Ctrl+Shift+Z)">
-          <RedoIcon className="w-4 h-4" />
-        </button>
-        <div className={`h-6 w-px mx-1 ${isDark ? 'bg-slate-700/50' : 'bg-slate-300'}`} />
-        {/* Grid view removed for simplicity */}
+      <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 backdrop-blur-sm border rounded-lg p-2 shadow-lg ${isDark ? 'bg-slate-900/90 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
+        {/* Grid view controls */}
         <button onClick={() => setBackgroundPattern('dots')} className={`p-2 rounded-md transition-all ${backgroundPattern === 'dots' ? 'bg-indigo-600 text-white shadow-md' : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`} title="Dot View">
           <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
             <circle cx="5" cy="5" r="1.5" />
@@ -132,10 +192,106 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
           </div>
         )}
         <div className={`w-px h-6 ${isDark ? 'bg-slate-700/50' : 'bg-slate-300'}`} />
-        <span className={`text-sm font-mono px-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{zoomPercent}%</span>
         <button onClick={onResetView} className={`px-3 py-1 text-xs rounded-md transition-all ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`} title="Reset View">Reset</button>
         <div className={`w-px h-6 ${isDark ? 'bg-slate-700/50' : 'bg-slate-300'}`} />
         <span className={`text-xs px-2 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{nodeCount} node{nodeCount !== 1 ? 's' : ''}</span>
+      </div>
+
+      {/* Compact Zoom and Undo/Redo Toolbar - Bottom Left */}
+      <div className={`absolute bottom-4 left-4 z-30 flex items-center gap-2 backdrop-blur-sm border rounded-lg p-2 shadow-lg ${isDark ? 'bg-slate-900/90 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
+        {/* Zoom Dropdown */}
+        <div className="relative zoom-dropdown">
+          <button 
+            onClick={() => setShowZoomMenu(!showZoomMenu)}
+            className={`px-3 py-2 rounded-md transition-all flex items-center gap-2 ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`}
+            title="Zoom Options"
+          >
+            <span className={`text-sm font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{zoomPercent}%</span>
+            <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+          
+          {/* Zoom Menu */}
+          {showZoomMenu && (
+            <div className={`absolute bottom-full left-0 mb-2 w-48 rounded-lg shadow-lg border backdrop-blur-sm ${isDark ? 'bg-slate-800/95 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
+              <div className="py-1">
+                <button 
+                  onClick={() => {
+                    setViewport(prev => ({ ...prev, zoom: Math.min(3, prev.zoom + 0.1) }));
+                    setShowZoomMenu(false);
+                  }}
+                  className={`w-full px-4 py-2 text-left text-sm flex justify-between items-center hover:bg-slate-100 dark:hover:bg-slate-700/50 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}
+                >
+                  <span>Zoom in</span>
+                  <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>⌘ =</span>
+                </button>
+                <button 
+                  onClick={() => {
+                    setViewport(prev => ({ ...prev, zoom: Math.max(0.1, prev.zoom - 0.1) }));
+                    setShowZoomMenu(false);
+                  }}
+                  className={`w-full px-4 py-2 text-left text-sm flex justify-between items-center hover:bg-slate-100 dark:hover:bg-slate-700/50 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}
+                >
+                  <span>Zoom out</span>
+                  <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>⌘ -</span>
+                </button>
+                <button 
+                  onClick={() => {
+                    setViewport(prev => ({ ...prev, zoom: 1 }));
+                    setShowZoomMenu(false);
+                  }}
+                  className={`w-full px-4 py-2 text-left text-sm flex justify-between items-center hover:bg-slate-100 dark:hover:bg-slate-700/50 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}
+                >
+                  <span>Zoom to 100%</span>
+                  <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>⇧ 0</span>
+                </button>
+                <button 
+                  onClick={() => {
+                    onResetView();
+                    setShowZoomMenu(false);
+                  }}
+                  className={`w-full px-4 py-2 text-left text-sm flex justify-between items-center hover:bg-slate-100 dark:hover:bg-slate-700/50 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}
+                >
+                  <span>Zoom to fit</span>
+                  <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>⇧ 1</span>
+                </button>
+                <button 
+                  onClick={() => {
+                    if (selectedCount > 0) {
+                      onZoomToSelection();
+                      setShowZoomMenu(false);
+                    }
+                  }}
+                  disabled={selectedCount === 0}
+                  className={`w-full px-4 py-2 text-left text-sm flex justify-between items-center hover:bg-slate-100 dark:hover:bg-slate-700/50 disabled:opacity-50 disabled:cursor-not-allowed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}
+                >
+                  <span>Zoom to selection</span>
+                  <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>⇧ 2</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+        
+        <div className={`h-6 w-px mx-1 ${isDark ? 'bg-slate-700/50' : 'bg-slate-300'}`} />
+        
+        <button 
+          onClick={onUndo} 
+          disabled={historyIndex <= 0}
+          className={`p-2 rounded-md transition-all disabled:opacity-30 ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`}
+          title="Undo (Ctrl+Z)"
+        >
+          <UndoIcon className="w-4 h-4" />
+        </button>
+        <button 
+          onClick={onRedo} 
+          disabled={historyIndex >= historyLength - 1}
+          className={`p-2 rounded-md transition-all disabled:opacity-30 ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`}
+          title="Redo (Ctrl+Shift+Z)"
+        >
+          <RedoIcon className="w-4 h-4" />
+        </button>
       </div>
     </>
   );

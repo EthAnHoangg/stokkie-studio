@@ -330,6 +330,48 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     }
   }, [historyIndex, history]);
 
+  // Zoom to selection - center selected objects in viewport
+  const handleZoomToSelection = useCallback(() => {
+    if (selectedNodeIds.size === 0) return;
+    
+    const selectedNodes = nodes.filter(n => selectedNodeIds.has(n.id));
+    if (selectedNodes.length === 0) return;
+    
+    // Calculate bounding box of selected nodes
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    
+    selectedNodes.forEach(node => {
+      minX = Math.min(minX, node.x);
+      minY = Math.min(minY, node.y);
+      maxX = Math.max(maxX, node.x + node.width);
+      maxY = Math.max(maxY, node.y + node.height);
+    });
+    
+    const selectionWidth = maxX - minX;
+    const selectionHeight = maxY - minY;
+    const selectionCenterX = minX + selectionWidth / 2;
+    const selectionCenterY = minY + selectionHeight / 2;
+    
+    // Get canvas dimensions
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    
+    const canvasWidth = canvas.clientWidth;
+    const canvasHeight = canvas.clientHeight;
+    
+    // Calculate zoom level to fit selection with some padding
+    const padding = 100; // pixels of padding around selection
+    const zoomX = (canvasWidth - padding * 2) / selectionWidth;
+    const zoomY = (canvasHeight - padding * 2) / selectionHeight;
+    const targetZoom = Math.min(zoomX, zoomY, 3); // Cap at 3x zoom
+    
+    // Calculate viewport position to center the selection
+    const targetX = canvasWidth / 2 - selectionCenterX * targetZoom;
+    const targetY = canvasHeight / 2 - selectionCenterY * targetZoom;
+    
+    setViewport({ x: targetX, y: targetY, zoom: targetZoom });
+  }, [selectedNodeIds, nodes, setViewport]);
+
   // Use shared createImageNode from utils/nodeUtils
 
   // Render canvas
@@ -1018,6 +1060,8 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
           zoomPercent={Math.round(viewport.zoom * 100)}
           onResetView={() => setViewport({ x: 400, y: 300, zoom: 1 })}
           nodeCount={nodes.length}
+          setViewport={setViewport}
+          onZoomToSelection={handleZoomToSelection}
         />
 
         {/* Canvas */}

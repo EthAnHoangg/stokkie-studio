@@ -79,6 +79,8 @@ export interface ToolbarsProps {
   zoomPercent: number;
   onResetView: () => void;
   nodeCount: number;
+  setViewport: (viewport: { x: number; y: number; zoom: number } | ((prev: { x: number; y: number; zoom: number }) => { x: number; y: number; zoom: number })) => void;
+  onZoomToSelection: () => void;
 }
 
 
