@@ -112,25 +112,6 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
     <>
       <div className={`absolute top-4 left-4 z-30 w-14 border rounded-xl p-2 space-y-2 shadow-lg backdrop-blur-sm ${isDark ? 'bg-slate-900/90 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
         <button
-          onClick={() => setActiveTool('select')}
-          className={`w-full aspect-square rounded-lg flex items-center justify-center transition-all ${
-            activeTool === 'select' ? 'bg-indigo-600 text-white shadow-lg' : isDark ? 'bg-slate-800/50 text-slate-400 hover:bg-slate-700/50 hover:text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
-          }`}
-          title="Select (V)"
-        >
-          <MousePointerIcon className="w-5 h-5" />
-        </button>
-        <button
-          onClick={() => setActiveTool('hand')}
-          className={`w-full aspect-square rounded-lg flex items-center justify-center transition-all ${
-            activeTool === 'hand' ? 'bg-indigo-600 text-white shadow-lg' : isDark ? 'bg-slate-800/50 text-slate-400 hover:bg-slate-700/50 hover:text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
-          }`}
-          title="Hand (H / Space)"
-        >
-          <HandIcon className="w-5 h-5" />
-        </button>
-        <div className={`h-px my-2 ${isDark ? 'bg-slate-700/50' : 'bg-slate-300'}`} />
-        <button
           onClick={onAddEmptyNode}
           className={`w-full aspect-square rounded-lg flex items-center justify-center transition-all hover:bg-indigo-600 hover:text-white ${isDark ? 'bg-slate-800/50 text-slate-400' : 'bg-slate-100 text-slate-600'}`}
           title="Add Empty Node"
@@ -167,6 +148,26 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
       </div>
 
       <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 backdrop-blur-sm border rounded-lg p-2 shadow-lg ${isDark ? 'bg-slate-900/90 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
+        {/* Tool selection */}
+        <button
+          onClick={() => setActiveTool('select')}
+          className={`p-2 rounded-md transition-all ${
+            activeTool === 'select' ? 'bg-indigo-600 text-white shadow-md' : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
+          }`}
+          title="Select (V)"
+        >
+          <MousePointerIcon className="w-4 h-4" />
+        </button>
+        <button
+          onClick={() => setActiveTool('hand')}
+          className={`p-2 rounded-md transition-all ${
+            activeTool === 'hand' ? 'bg-indigo-600 text-white shadow-md' : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
+          }`}
+          title="Hand (H / Space)"
+        >
+          <HandIcon className="w-4 h-4" />
+        </button>
+        <div className={`h-6 w-px mx-1 ${isDark ? 'bg-slate-700/50' : 'bg-slate-300'}`} />
         {/* Grid view controls */}
         <button onClick={() => setBackgroundPattern('dots')} className={`p-2 rounded-md transition-all ${backgroundPattern === 'dots' ? 'bg-indigo-600 text-white shadow-md' : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`} title="Dot View">
           <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">

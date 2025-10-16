@@ -79,7 +79,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   
   // Tool state
   const [activeTool, setActiveTool] = useState<Tool>('select');
-  const [backgroundPattern, setBackgroundPattern] = useState<BackgroundPattern>('dots');
+  const [backgroundPattern, setBackgroundPattern] = useState<BackgroundPattern>('plain');
   
   // Interaction state
   const [isDragging, setIsDragging] = useState(false);
