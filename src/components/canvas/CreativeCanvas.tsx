@@ -1,12 +1,11 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import type { GeneratedImage, BatchImage } from '../../types';
+import type { BatchImage } from '../../types';
 import { 
-  SparklesIcon, PaintBrushIcon, PhotoIcon, DownloadIcon,
-  EraserIcon, UndoIcon, RedoIcon, UploadIcon
+  SparklesIcon, PhotoIcon, UploadIcon
 } from '../common/icons';
 // Service calls are routed through hooks; no direct imports here
 import { fileToBase64 } from '../../utils';
-import { getImageFromIDB, getManyImagesFromIDB, saveImageToIDB, deleteImageFromIDB, kvGet, kvSet } from '../../utils/idb';
+import { kvGet, kvSet, saveImageToIDB, getManyImagesFromIDB, deleteImageFromIDB } from '../../utils/idb';
 import { ImageVariationModal } from './modals/ImageVariationModal';
 import { InpaintingModal } from './modals/InpaintingModal';
 import { ContextMenu as ContextMenuOverlay } from './overlays/ContextMenu';
@@ -25,36 +24,15 @@ import {
   getPortAtPosition
 } from './utils/nodeUtils';
 import { runStreamingAnalysisForImage, runMetadataOnlyForImage } from '../../services/analysis';
-import AnalysisModal from './modals/AnalysisModal';
+import { AnalysisModal } from './modals/AnalysisModal';
 import { useCanvasGeneration } from './hooks/useCanvasGeneration';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useViewportControls } from './hooks/useViewportControls';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
-import { getComponentStyles } from '../../constants/design-system';
+//
 import type { SnapGuide } from './utils/snapping';
 
-// Icons
-const HandIcon: React.FC<{className?: string}> = ({className}) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/>
-    <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/>
-    <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/>
-    <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
-  </svg>
-);
-
-const MousePointerIcon: React.FC<{className?: string}> = ({className}) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/>
-    <path d="M13 13l6 6"/>
-  </svg>
-);
-
-const PlayIcon: React.FC<{className?: string}> = ({className}) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <polygon points="5 3 19 12 5 21 5 3"/>
-  </svg>
-);
+//
 
 // Types moved to ./types
 type BackgroundPattern = 'dots' | 'plain';
@@ -68,7 +46,6 @@ interface CreativeCanvasProps {
 export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
-  const styles = getComponentStyles(theme);
   
   // Canvas state (hydrate from IndexedDB on mount)
   const [nodes, setNodes] = useState<CanvasNode[]>([]);
@@ -89,10 +66,12 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedNodeIds, setSelectedNodeIds] = useState<Set<string>>(new Set());
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [hoveredPort, setHoveredPort] = useState<{ nodeId: string; portId: string; type: 'input' | 'output' } | null>(null);
   const [snapGuidesState, setSnapGuidesState] = useState<SnapGuide[]>([]);
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectionRect, setSelectionRect] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; nodeId: string } | null>(null);
+  const pendingChildPlacementRef = useRef<{ x: number; y: number; sourceNodeId: string } | null>(null);
   const lastClickRef = useRef<{ nodeId: string; time: number } | null>(null);
   
   // Clipboard state for copy/paste
@@ -512,16 +491,47 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     setSnapGuidesState(snapGuides);
   }, [snapGuides]);
 
+  // Lightweight animation loop for hover/selection/connection preview
+  const animRef = useRef<number | null>(null);
+  useEffect(() => {
+    const shouldAnimate = hoveredNodeId !== null || hoveredPort !== null || isDrawingConnection || selectedNodeIds.size > 0;
+    if (!shouldAnimate) {
+      if (animRef.current) cancelAnimationFrame(animRef.current);
+      animRef.current = null;
+      return;
+    }
+    const tick = () => {
+      renderCanvas();
+      animRef.current = requestAnimationFrame(tick);
+    };
+    animRef.current = requestAnimationFrame(tick);
+    return () => {
+      if (animRef.current) cancelAnimationFrame(animRef.current);
+      animRef.current = null;
+    };
+  }, [hoveredNodeId, hoveredPort, isDrawingConnection, selectedNodeIds, renderCanvas]);
+
   const handleDeepAnalyze = async (nodeId: string) => {
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return;
     setContextMenu(null);
-    // Place analysis node to the right, vertically centered with parent
-    const parentCenterY = node.y + node.height / 2;
-    const parentRight = node.x + node.width;
-    const ANALYSIS_W = 240; // matches nodeUtils
-    const H_GAP = 80;
-    const childCenterX = parentRight + H_GAP + (ANALYSIS_W / 2);
+    // Use pending drop placement if present, otherwise default at right of parent
+    const pending = (window as any).__VC_PENDING_CHILD_PLACEMENT__ as { x:number; y:number; sourceNodeId:string } | undefined;
+    const toCanvas = (sx:number, sy:number) => screenToCanvas(sx, sy);
+    let childCenterX: number;
+    let parentCenterY: number;
+    if (pending && pending.sourceNodeId === nodeId) {
+      const c = toCanvas(pending.x, pending.y);
+      childCenterX = c.x;
+      parentCenterY = c.y;
+    } else {
+      parentCenterY = node.y + node.height / 2;
+      const parentRight = node.x + node.width;
+      const ANALYSIS_W = 240;
+      const H_GAP = 80;
+      childCenterX = parentRight + H_GAP + (ANALYSIS_W / 2);
+    }
+    (window as any).__VC_PENDING_CHILD_PLACEMENT__ = null;
     const analysisNode = createAnalysisNode(childCenterX, parentCenterY, node.id);
     analysisNode.status = 'processing';
 
@@ -679,8 +689,12 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   
   const handleConfirmInpaintFromModal = async (maskBase64: string, instruction: string) => {
     if (!inpaintingModal.nodeId) return;
+    const sourceId = inpaintingModal.nodeId;
     setInpaintingModal({ isOpen: false, nodeId: null });
-    await inpaintNode(inpaintingModal.nodeId, maskBase64, instruction);
+    const pending = (window as any).__VC_PENDING_CHILD_PLACEMENT__ as { x:number; y:number; sourceNodeId:string } | undefined;
+    const placement = pending && pending.sourceNodeId === sourceId ? screenToCanvas(pending.x, pending.y) : undefined;
+    (window as any).__VC_PENDING_CHILD_PLACEMENT__ = null;
+    await inpaintNode(sourceId, maskBase64, instruction, placement);
   };
 
   const handleGenerateVariation = async (nodeId: string) => {
@@ -695,7 +709,11 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     const node = nodes.find(n => n.id === variationModal.nodeId);
     if (!node || !node.imageData) return;
     setVariationModal({ isOpen: false, nodeId: null });
-    await generateVariation(variationModal.nodeId!, variationPrompt);
+    const sourceId = node.id;
+    const pending = (window as any).__VC_PENDING_CHILD_PLACEMENT__ as { x:number; y:number; sourceNodeId:string } | undefined;
+    const placement = pending && pending.sourceNodeId === sourceId ? screenToCanvas(pending.x, pending.y) : undefined;
+    (window as any).__VC_PENDING_CHILD_PLACEMENT__ = null;
+    await generateVariation(sourceId, variationPrompt, placement);
   };
 
   const handleGenerateAssets = async (nodeId: string) => {
@@ -735,11 +753,22 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return;
     setContextMenu(null);
-    const parentCenterY = node.y + node.height / 2;
-    const parentRight = node.x + node.width;
-    const ANALYSIS_W = 240;
-    const H_GAP = 80;
-    const childCenterX = parentRight + H_GAP + (ANALYSIS_W / 2);
+    // Prefer drop placement if present
+    const pending = (window as any).__VC_PENDING_CHILD_PLACEMENT__ as { x:number; y:number; sourceNodeId:string } | undefined;
+    let childCenterX: number;
+    let parentCenterY: number;
+    if (pending && pending.sourceNodeId === nodeId) {
+      const c = screenToCanvas(pending.x, pending.y);
+      childCenterX = c.x;
+      parentCenterY = c.y;
+    } else {
+      parentCenterY = node.y + node.height / 2;
+      const parentRight = node.x + node.width;
+      const ANALYSIS_W = 240;
+      const H_GAP = 80;
+      childCenterX = parentRight + H_GAP + (ANALYSIS_W / 2);
+    }
+    (window as any).__VC_PENDING_CHILD_PLACEMENT__ = null;
     const analysisNode = createAnalysisNode(childCenterX, parentCenterY, node.id);
     analysisNode.status = 'processing';
     const newConn = {
@@ -1242,9 +1271,9 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   });
 
   return (
-    <div className={`h-full p-4 ${isDark ? 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900' : 'bg-gradient-to-br from-slate-100 via-slate-50 to-slate-100'}`}>
+    <div className="h-full w-full">
       {/* Main Canvas */}
-      <div className={`h-full relative rounded-xl overflow-hidden ${isDark ? 'bg-slate-900/50 border border-slate-700/50' : 'bg-white/70 border border-slate-300'}`}>
+      <div className="h-full w-full relative">
         <Toolbars
           isDark={isDark}
           activeTool={activeTool}
@@ -1274,6 +1303,8 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
           <canvas
             ref={canvasRef}
             className="w-full h-full cursor-default"
+            aria-label="Canvas workspace. Use V for Select, H or Space for Hand/Pan. Cmd/Ctrl + Plus/Minus to zoom."
+            title="Canvas: V=Select, H/Space=Hand, Cmd/Ctrl +/−=Zoom, Shift+F=Fit"
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}

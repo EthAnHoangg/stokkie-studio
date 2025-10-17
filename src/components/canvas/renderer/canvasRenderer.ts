@@ -135,6 +135,7 @@ export function renderCanvas(params: RenderParams) {
     }
   }
 
+  const time = Date.now();
   nodes.forEach(node => {
     ctx.save();
     const isHovered = hoveredNodeId === node.id;
@@ -179,6 +180,20 @@ export function renderCanvas(params: RenderParams) {
     ctx.fillStyle = isSelected ? canvasColors.nodeBackgroundSelected : isHovered ? canvasColors.nodeBackgroundHover : canvasColors.nodeBackground;
     drawRoundedRect(node.x, node.y, node.width, node.height, radius);
     ctx.fill();
+    // Selection glow pulse
+    if (isSelected) {
+      const pulse = (Math.sin(time / 300) + 1) / 2; // 0..1
+      const glow = 6 + pulse * 6;
+      ctx.save();
+      ctx.shadowColor = canvasColors.nodeBorderSelected;
+      ctx.shadowBlur = glow;
+      ctx.strokeStyle = canvasColors.nodeBorderSelected;
+      ctx.lineWidth = 2;
+      drawRoundedRect(node.x, node.y, node.width, node.height, radius);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.strokeStyle = isSelected ? canvasColors.nodeBorderSelected : isHovered ? canvasColors.nodeBorderHover : canvasColors.nodeBorder;
     ctx.lineWidth = isSelected ? 3 : 1;
     ctx.stroke();

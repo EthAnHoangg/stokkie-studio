@@ -1,4 +1,5 @@
 import React from 'react';
+import { Tooltip } from '../../common/ui/Tooltip';
 import { SparklesDiamondIcon, UploadIcon, UndoIcon, RedoIcon } from '../../common/icons';
 import type { ToolbarsProps } from '../types/ui';
 
@@ -108,30 +109,32 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
     <>
       <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 backdrop-blur-sm border rounded-lg p-2 shadow-lg ${isDark ? 'bg-slate-900/90 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
         {/* Tool selection - Moved to front */}
+        <Tooltip label="Select (V)">
         <button
           onClick={() => setActiveTool('select')}
           className={`p-2 rounded-md transition-all ${
             activeTool === 'select' ? 'bg-indigo-600 text-white shadow-md' : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
           }`}
-          title="Select (V)"
         >
           <MousePointerIcon className="w-4 h-4" />
         </button>
+        </Tooltip>
+        <Tooltip label="Hand (H / Space)">
         <button
           onClick={() => setActiveTool('hand')}
           className={`p-2 rounded-md transition-all ${
             activeTool === 'hand' ? 'bg-indigo-600 text-white shadow-md' : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
           }`}
-          title="Hand (H / Space)"
         >
           <HandIcon className="w-4 h-4" />
         </button>
+        </Tooltip>
         <div className={`h-6 w-px mx-1 ${isDark ? 'bg-slate-700/50' : 'bg-slate-300'}`} />
         {/* Main tools - Increased size */}
+        <Tooltip label="Add Empty Node">
         <button
           onClick={onAddEmptyNode}
           className={`p-2.5 rounded-md transition-all ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`}
-          title="Add Empty Node"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -139,21 +142,25 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
             <line x1="8" y1="12" x2="16" y2="12" />
           </svg>
         </button>
-        <label htmlFor="upload-node" className={`p-2.5 rounded-md transition-all cursor-pointer ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`} title="Upload Image Node">
+        </Tooltip>
+        <Tooltip label="Upload Image Node">
+        <label htmlFor="upload-node" className={`p-2.5 rounded-md transition-all cursor-pointer ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`}>
           <UploadIcon className="w-5 h-5" />
           <input id="upload-node" type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && onUploadNode(e.target.files[0])} />
         </label>
+        </Tooltip>
+        <Tooltip label="AI Generation Panel">
         <button
           onClick={() => setShowGenerationPanel(!showGenerationPanel)}
           className={`p-2.5 rounded-md transition-all ${showGenerationPanel ? 'bg-purple-600 text-white shadow-md' : isDark ? 'text-slate-300 hover:text-white hover:bg-purple-600' : 'text-slate-700 hover:text-slate-900 hover:bg-purple-600 hover:text-white'}`}
-          title="AI Generation Panel"
         >
           <SparklesDiamondIcon className="w-5 h-5" />
         </button>
+        </Tooltip>
+        <Tooltip label="Generated Images Gallery">
         <button
           onClick={() => setShowGalleryPanel(!showGalleryPanel)}
           className={`p-2.5 rounded-md transition-all ${showGalleryPanel ? 'bg-purple-600 text-white shadow-md' : isDark ? 'text-slate-300 hover:text-white hover:bg-purple-600' : 'text-slate-700 hover:text-slate-900 hover:bg-purple-600 hover:text-white'}`}
-          title="Generated Images Gallery"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
@@ -161,9 +168,11 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
             <polyline points="21,15 16,10 5,21"/>
           </svg>
         </button>
+        </Tooltip>
         <div className={`h-6 w-px mx-1 ${isDark ? 'bg-slate-700/50' : 'bg-slate-300'}`} />
         {/* Grid view controls */}
-        <button onClick={() => setBackgroundPattern('dots')} className={`p-2 rounded-md transition-all ${backgroundPattern === 'dots' ? 'bg-indigo-600 text-white shadow-md' : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`} title="Dot View">
+        <Tooltip label="Dot View">
+        <button onClick={() => setBackgroundPattern('dots')} className={`p-2 rounded-md transition-all ${backgroundPattern === 'dots' ? 'bg-indigo-600 text-white shadow-md' : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`}>
           <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
             <circle cx="5" cy="5" r="1.5" />
             <circle cx="12" cy="5" r="1.5" />
@@ -176,18 +185,21 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
             <circle cx="19" cy="19" r="1.5" />
           </svg>
         </button>
-        <button onClick={() => setBackgroundPattern('plain')} className={`p-2 rounded-md transition-all ${backgroundPattern === 'plain' ? 'bg-indigo-600 text-white shadow-md' : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`} title="Plain View">
+        </Tooltip>
+        <Tooltip label="Plain View">
+        <button onClick={() => setBackgroundPattern('plain')} className={`p-2 rounded-md transition-all ${backgroundPattern === 'plain' ? 'bg-indigo-600 text-white shadow-md' : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`}>
           <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <rect x="3" y="3" width="18" height="18" rx="2" />
           </svg>
         </button>
+        </Tooltip>
         {selectedCount > 0 && (
           <div className="px-3 py-1 bg-indigo-600/20 border border-indigo-500/30 rounded-md text-sm text-indigo-300 font-medium">
             {selectedCount} selected
           </div>
         )}
         <div className={`w-px h-6 ${isDark ? 'bg-slate-700/50' : 'bg-slate-300'}`} />
-        <button onClick={onResetView} className={`px-3 py-1 text-xs rounded-md transition-all ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`} title="Reset View">Reset</button>
+        <Tooltip label="Reset View (Shift+F)"><button onClick={onResetView} className={`px-3 py-1 text-xs rounded-md transition-all ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`}>Reset</button></Tooltip>
         <div className={`w-px h-6 ${isDark ? 'bg-slate-700/50' : 'bg-slate-300'}`} />
         <span className={`text-xs px-2 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{nodeCount} node{nodeCount !== 1 ? 's' : ''}</span>
       </div>
@@ -196,16 +208,17 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
       <div className={`absolute bottom-4 left-4 z-30 flex items-center gap-2 backdrop-blur-sm border rounded-lg p-2 shadow-lg ${isDark ? 'bg-slate-900/90 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
         {/* Zoom Dropdown */}
         <div className="relative zoom-dropdown">
+          <Tooltip label="Zoom Options">
           <button 
             onClick={() => setShowZoomMenu(!showZoomMenu)}
             className={`px-3 py-2 rounded-md transition-all flex items-center gap-2 ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`}
-            title="Zoom Options"
           >
             <span className={`text-sm font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{zoomPercent}%</span>
             <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <polyline points="6 9 12 15 18 9" />
             </svg>
           </button>
+          </Tooltip>
           
           {/* Zoom Menu */}
           {showZoomMenu && (
@@ -261,22 +274,20 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
         
         <div className={`h-6 w-px mx-1 ${isDark ? 'bg-slate-700/50' : 'bg-slate-300'}`} />
         
-        <button 
+        <Tooltip label="Undo (Ctrl/Cmd+Z)"><button 
           onClick={onUndo} 
           disabled={historyIndex <= 0}
           className={`p-2 rounded-md transition-all disabled:opacity-30 ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`}
-          title="Undo (Ctrl+Z)"
         >
           <UndoIcon className="w-4 h-4" />
-        </button>
-        <button 
+        </button></Tooltip>
+        <Tooltip label="Redo (Ctrl/Cmd+Shift+Z)"><button 
           onClick={onRedo} 
           disabled={historyIndex >= historyLength - 1}
           className={`p-2 rounded-md transition-all disabled:opacity-30 ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`}
-          title="Redo (Ctrl+Shift+Z)"
         >
           <RedoIcon className="w-4 h-4" />
-        </button>
+        </button></Tooltip>
       </div>
     </>
   );

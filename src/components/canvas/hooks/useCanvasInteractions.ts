@@ -24,6 +24,7 @@ interface UseCanvasInteractionsParams {
   setSelectedNodeIds: (ids: Set<string>) => void;
   hoveredNodeId: string | null;
   setHoveredNodeId: (id: string | null) => void;
+  setHoveredPort?: (v: { nodeId: string; portId: string; type: 'input' | 'output' } | null) => void;
 
   isPanning: boolean;
   setIsPanning: (v: boolean) => void;
@@ -72,6 +73,7 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
     selectedNodeIds,
     setSelectedNodeIds,
     setHoveredNodeId,
+    setHoveredPort,
     isPanning,
     setIsPanning,
     isDragging,
@@ -104,6 +106,7 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
   const isResizingRef = useRef(false);
   const resizingNodeIdRef = useRef<string | null>(null);
   const resizeStartRef = useRef<{ startX: number; startY: number; width: number; height: number } | null>(null);
+  const connectionStartScreenRef = useRef<{ x: number; y: number } | null>(null);
   
   // Track velocity for snap resistance
   const lastMoveTimeRef = useRef<number>(Date.now());
@@ -147,14 +150,8 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
       (resizeStartRef as any).current = { startX: canvasPos.x, startY: canvasPos.y, width: hoveredForResize.n.width, height: hoveredForResize.n.height, nodeX: hoveredForResize.n.x, nodeY: hoveredForResize.n.y };
         return;
     }
-
-    const addButtonNode = getAddButtonAtPosition(canvasPos.x, canvasPos.y);
-    if (addButtonNode) {
-      setContextMenu({ x: e.clientX, y: e.clientY, nodeId: addButtonNode.id });
-      return;
-    }
-
     if (e.button === 2) {
+      (window as any).__VC_PENDING_CHILD_PLACEMENT__ = null;
       const node = getNodeAtPosition(canvasPos.x, canvasPos.y);
       if (node) setContextMenu({ x: e.clientX, y: e.clientY, nodeId: node.id });
       return;
@@ -171,6 +168,16 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
       setIsDrawingConnection(true);
       setConnectionStart({ nodeId: outputPort.node.id, portId: outputPort.port.id });
       setConnectionEnd({ x: canvasPos.x, y: canvasPos.y });
+      if (setHoveredPort) setHoveredPort({ nodeId: outputPort.node.id, portId: outputPort.port.id, type: 'output' });
+      connectionStartScreenRef.current = { x: e.clientX, y: e.clientY };
+      return;
+    }
+
+    // Open add-button menu only if not starting a connection from port
+    const addButtonNode = getAddButtonAtPosition(canvasPos.x, canvasPos.y);
+    if (addButtonNode) {
+      (window as any).__VC_PENDING_CHILD_PLACEMENT__ = null;
+      setContextMenu({ x: e.clientX, y: e.clientY, nodeId: addButtonNode.id });
       return;
     }
 
@@ -186,6 +193,7 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
         } else if (clickedNode.type === 'empty') {
           handleEmptyNodeClick(clickedNode.id);
         } else if (clickedNode.imageData) {
+          (window as any).__VC_PENDING_CHILD_PLACEMENT__ = null;
           setContextMenu({ x: e.clientX, y: e.clientY, nodeId: clickedNode.id });
         }
         lastClickRef.current = null;
@@ -306,6 +314,10 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
 
     if (isDrawingConnection) {
       setConnectionEnd({ x: canvasPos.x, y: canvasPos.y });
+      if (setHoveredPort) {
+        const inputHover = getInputPortAt(canvasPos.x, canvasPos.y);
+        setHoveredPort(inputHover ? { nodeId: inputHover.node.id, portId: inputHover.port.id, type: 'input' } : null);
+      }
       return;
     }
 
@@ -357,6 +369,15 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
       ));
       setDragStart({ x: canvasPos.x, y: canvasPos.y });
     }
+
+    // When idle, update hovered port state for visual feedback
+    if (setHoveredPort) {
+      const op = getOutputPortAt(canvasPos.x, canvasPos.y);
+      const ip = getInputPortAt(canvasPos.x, canvasPos.y);
+      if (op) setHoveredPort({ nodeId: op.node.id, portId: op.port.id, type: 'output' });
+      else if (ip) setHoveredPort({ nodeId: ip.node.id, portId: ip.port.id, type: 'input' });
+      else setHoveredPort(null);
+    }
   }, [canvasRef, screenToCanvas, getNodeAtPosition, getAddButtonAtPosition, setHoveredNodeId, activeTool, isPanning, dragStart, setViewport, setDragStart, isDrawingConnection, setConnectionEnd, isSelecting, selectionRect, setSelectionRect, isDragging, selectedNodeIds, setNodes, nodes, viewport.zoom]);
 
   const handleMouseUp = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -381,10 +402,26 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
         }) as Connection;
         setConnections(prev => [...prev, newConnection]);
         saveToHistory();
+      } else {
+        // No valid target: open operations/context menu
+        // Only stash placement if user actually dragged beyond a small threshold
+        const start = connectionStartScreenRef.current;
+        const dx = start ? e.clientX - start.x : 0;
+        const dy = start ? e.clientY - start.y : 0;
+        const distSq = dx * dx + dy * dy;
+        const DRAG_THRESHOLD_PX = 8; // ~8px movement before we consider it a drag
+        if (distSq >= DRAG_THRESHOLD_PX * DRAG_THRESHOLD_PX) {
+          (window as any).__VC_PENDING_CHILD_PLACEMENT__ = { x: e.clientX, y: e.clientY, sourceNodeId: connectionStart.nodeId };
+        } else {
+          (window as any).__VC_PENDING_CHILD_PLACEMENT__ = null;
+        }
+        setContextMenu({ x: e.clientX, y: e.clientY, nodeId: connectionStart.nodeId });
       }
       setIsDrawingConnection(false);
       setConnectionStart(null);
       setConnectionEnd(null);
+      if (setHoveredPort) setHoveredPort(null);
+      connectionStartScreenRef.current = null;
     }
 
     if (isSelecting && selectionRect) {
