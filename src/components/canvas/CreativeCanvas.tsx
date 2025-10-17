@@ -1,7 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import type { BatchImage } from '../../types';
-
-// Service calls are routed through hooks; no direct imports here
 import { fileToBase64 } from '../../utils';
 import { kvGet, kvSet, saveImageToIDB, getManyImagesFromIDB, deleteImageFromIDB } from '../../utils/idb';
 import { ImageVariationModal } from './modals/ImageVariationModal';
@@ -19,7 +17,6 @@ import { useCanvasInteractions } from './hooks/useCanvasInteractions';
 import type { CanvasNode, Connection, Viewport, Tool } from './types';
 import {
   createImageNode,
-  createEmptyNode,
   createAnalysisNode,
   getNodeAtPosition as utilGetNodeAtPosition,
   getAddButtonAtPosition as utilGetAddButtonAtPosition,
@@ -31,15 +28,10 @@ import { useCanvasGeneration } from './hooks/useCanvasGeneration';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useViewportControls } from './hooks/useViewportControls';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
-//
 import type { SnapGuide } from './utils/snapping';
 
-//
-
-// Types moved to ./types
 type BackgroundPattern = 'dots' | 'plain';
 
-// Viewport type moved to ./types
 
 interface CreativeCanvasProps {
   onError: (error: string | null) => void;
@@ -1271,8 +1263,6 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     saveToHistory,
     onError
   });
-
-  //
 
   return (
     <div className="h-full w-full">
