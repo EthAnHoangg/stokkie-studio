@@ -1621,8 +1621,8 @@ export default function App() {
         
         {renderContent()}
         
-        {/* Footer - Hidden in canvas mode */}
-        {appMode !== 'canvas' && (
+        {/* Footer - Only show in dashboard mode */}
+        {appMode === 'dashboard' && (
           <footer className={`border-t mt-16 ${isDark ? 'border-slate-800/50' : 'border-slate-200'}`}>
             <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
