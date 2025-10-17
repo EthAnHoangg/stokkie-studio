@@ -27,6 +27,8 @@ interface FileDropAreaProps {
 const FileDropArea: React.FC<FileDropAreaProps> = ({ onFileUpload, disabled }) => {
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -74,12 +76,12 @@ const FileDropArea: React.FC<FileDropAreaProps> = ({ onFileUpload, disabled }) =
         disabled={disabled}
         className={`
           p-2 rounded-lg cursor-pointer transition-all border
-          ${isDragOver ? 'border-indigo-400 bg-indigo-500/10' : 'border-slate-600/50 bg-slate-800/50'}
+          ${isDragOver ? 'border-indigo-400 bg-indigo-500/10' : isDark ? 'border-slate-600/50 bg-slate-800/50' : 'border-slate-300 bg-slate-100'}
           ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-indigo-500 hover:bg-indigo-500/10'}
         `}
         title={isDragOver ? 'Drop image here' : 'Attach image'}
       >
-        <PhotoIcon className="w-5 h-5 text-slate-400" />
+        <PhotoIcon className={`w-5 h-5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`} />
       </button>
     </div>
   );
@@ -367,7 +369,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
         elements.push(
           <ul key={`list-${elements.length}`} className="list-disc list-inside ml-4 space-y-1 my-2">
             {listItems.map((item, idx) => (
-              <li key={idx} className="text-slate-200">{item}</li>
+              <li key={idx} className={`${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{item}</li>
             ))}
           </ul>
         );
@@ -387,7 +389,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
       if (trimmedLine.startsWith('## ')) {
         flushListItems();
         elements.push(
-          <h3 key={index} className="text-lg font-semibold text-indigo-300 mt-4 mb-2">
+          <h3 key={index} className={`text-lg font-semibold mt-4 mb-2 ${isDark ? 'text-indigo-300' : 'text-indigo-600'}`}>
             {trimmedLine.slice(3)}
           </h3>
         );
@@ -397,7 +399,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
       if (trimmedLine.startsWith('### ')) {
         flushListItems();
         elements.push(
-          <h4 key={index} className="text-base font-medium text-indigo-200 mt-3 mb-1">
+          <h4 key={index} className={`text-base font-medium mt-3 mb-1 ${isDark ? 'text-indigo-200' : 'text-indigo-700'}`}>
             {trimmedLine.slice(4)}
           </h4>
         );
@@ -417,14 +419,14 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
         
         return parts.map((part, partIndex) => {
           if (partIndex % 2 === 1) {
-            return <strong key={partIndex} className="font-semibold text-slate-100">{part}</strong>;
+            return <strong key={partIndex} className={`font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{part}</strong>;
           }
           return part;
         });
       };
       
       elements.push(
-        <p key={index} className="text-slate-200 mb-1 leading-relaxed">
+        <p key={index} className={`mb-1 leading-relaxed ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
           {formatInlineText(trimmedLine)}
         </p>
       );
@@ -442,7 +444,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
         {/* Header */}
         <div className={`p-5 border-b ${isDark ? 'border-slate-700/50 bg-slate-900/30' : 'border-slate-200 bg-slate-100/50'}`}>
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-semibold text-slate-100 flex items-center gap-2">
+            <h2 className={`text-lg font-semibold flex items-center gap-2 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
               <div className="w-8 h-8 rounded-lg bg-indigo-600/20 flex items-center justify-center">
                 <QuestionMarkCircleIcon className="w-4 h-4 text-indigo-400" />
               </div>
@@ -456,7 +458,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
               <PlusIcon className="w-4 h-4" />
             </button>
           </div>
-          <p className="text-sm text-slate-400">
+          <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             Expert guidance on stock photography, SEO, legal requirements, and more.
           </p>
         </div>
@@ -468,8 +470,8 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
               <div className={`w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center ${isDark ? 'bg-slate-700/30' : 'bg-slate-200'}`}>
                 <ChatBubbleIcon className="w-8 h-8 text-slate-500" />
               </div>
-              <p className="text-slate-400 text-sm font-medium mb-1">No conversations yet</p>
-              <p className="text-slate-500 text-xs">Click + to start chatting</p>
+              <p className={`text-sm font-medium mb-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>No conversations yet</p>
+              <p className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>Click + to start chatting</p>
             </div>
           ) : (
             sessions.map(session => (
@@ -478,17 +480,19 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
                 className={`relative group rounded-lg transition-all ${
                   session.id === activeSessionId
                     ? 'bg-indigo-600/20 border-2 border-indigo-500/50 shadow-md'
-                    : 'bg-slate-800/30 hover:bg-slate-800/50 border border-slate-700/30'
+                    : isDark 
+                      ? 'bg-slate-800/30 hover:bg-slate-800/50 border border-slate-700/30'
+                      : 'bg-slate-100 hover:bg-slate-200 border border-slate-300'
                 }`}
               >
                 <button
                   onClick={() => setActiveSessionId(session.id)}
                   className="w-full text-left p-3 pr-10 rounded-lg"
                 >
-                  <h3 className="font-medium text-slate-200 text-sm truncate mb-1">
+                  <h3 className={`font-medium text-sm truncate mb-1 ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
                     {session.title}
                   </h3>
-                  <div className="flex items-center gap-3 text-xs text-slate-400">
+                  <div className={`flex items-center gap-3 text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                     <span>{session.messages.length} messages</span>
                     <span>•</span>
                     <span>{session.updatedAt.toLocaleDateString()}</span>
@@ -501,7 +505,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
                       deleteSession(session.id);
                     }
                   }}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 hover:bg-red-500/20 rounded-md text-slate-400 hover:text-red-400"
+                  className={`absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 hover:bg-red-500/20 rounded-md hover:text-red-400 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}
                   title="Delete conversation"
                 >
                   <XMarkIcon className="w-4 h-4" />
@@ -527,7 +531,9 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
                     className={`max-w-[80%] rounded-2xl p-4 shadow-md ${
                       message.role === 'user'
                         ? 'bg-indigo-600 text-white'
-                        : 'bg-slate-800/80 text-slate-200 border border-slate-700/50'
+                        : isDark 
+                          ? 'bg-slate-800/80 text-slate-200 border border-slate-700/50'
+                          : 'bg-white text-slate-900 border border-slate-300'
                     }`}
                   >
                     {/* Image attachment preview */}
@@ -553,7 +559,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
                           {formatMessage(message.content)}
                           {message.retrievedContext && message.retrievedContext.length > 0 && (
                             <details className="mt-3">
-                              <summary className="text-xs text-slate-400 cursor-pointer hover:text-slate-300 transition-colors">
+                              <summary className={`text-xs cursor-pointer transition-colors ${isDark ? 'text-slate-400 hover:text-slate-300' : 'text-slate-600 hover:text-slate-800'}`}>
                                 View sources ({message.retrievedContext.length})
                               </summary>
                               <div className="mt-3 space-y-2">
@@ -572,7 +578,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
                     </div>
 
                     {/* Message footer */}
-                    <div className="flex items-center justify-between mt-3 pt-2 border-t border-white/10">
+                    <div className={`flex items-center justify-between mt-3 pt-2 border-t ${message.role === 'user' ? 'border-white/10' : isDark ? 'border-slate-700/50' : 'border-slate-300'}`}>
                       <span className="text-xs opacity-60">
                         {message.timestamp.toLocaleTimeString()}
                       </span>
@@ -595,7 +601,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
               {isLoading && (
                 <div className="flex justify-start">
                   <div className={`rounded-2xl p-4 shadow-md ${isDark ? 'bg-slate-800/80 border border-slate-700/50' : 'bg-white border border-slate-300'}`}>
-                    <div className="flex items-center gap-3 text-slate-300">
+                    <div className={`flex items-center gap-3 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                       <div className="animate-spin w-5 h-5 border-2 border-indigo-400 border-t-transparent rounded-full"></div>
                       <span className="text-sm">AI is thinking...</span>
                     </div>
@@ -612,7 +618,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
               {attachedImage && (
                 <div className={`mb-4 p-3 rounded-lg border ${isDark ? 'bg-slate-800/50 border-slate-700/50' : 'bg-slate-100 border-slate-300'}`}>
                   <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2 text-sm text-slate-300">
+                    <div className={`flex items-center gap-2 text-sm ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                       <PhotoIcon className="w-4 h-4" />
                       <span className="font-medium">{attachedImage.file.name}</span>
                     </div>
@@ -651,7 +657,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
                     inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 120)}px`;
                   }}
                   placeholder="Ask me anything about stock photography..."
-                  className="flex-1 bg-transparent border-0 text-slate-200 placeholder-slate-500 resize-none focus:outline-none leading-6 max-h-[120px] py-0.5"
+                  className={`flex-1 bg-transparent border-0 resize-none focus:outline-none leading-6 max-h-[120px] py-0.5 ${isDark ? 'text-slate-200 placeholder-slate-500' : 'text-slate-900 placeholder-slate-500'}`}
                   rows={1}
                   disabled={isLoading}
                 />
@@ -669,7 +675,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
               </div>
 
               {/* Helper text */}
-              <p className="text-xs text-slate-500 mt-3 text-center">
+              <p className={`text-xs mt-3 text-center ${isDark ? 'text-slate-500' : 'text-slate-600'}`}>
                 AI can make mistakes. Double-check important information.
               </p>
             </div>
@@ -681,10 +687,10 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
                 <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-indigo-600/20 flex items-center justify-center">
                   <QuestionMarkCircleIcon className="w-10 h-10 text-indigo-400" />
                 </div>
-                <h3 className="text-2xl font-bold text-slate-100 mb-3">
+                <h3 className={`text-2xl font-bold mb-3 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
                   VisionCraft AI Assistant
                 </h3>
-                <p className="text-slate-300 mb-6 leading-relaxed">
+                <p className={`mb-6 leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                   Get expert guidance on stock photography success. Ask about image composition, 
                   SEO optimization, legal requirements, market trends, and technical techniques.
                 </p>
