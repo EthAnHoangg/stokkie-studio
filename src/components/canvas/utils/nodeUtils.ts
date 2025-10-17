@@ -27,21 +27,6 @@ export const createImageNode = (
   };
 };
 
-export const createEmptyNode = (x: number, y: number): CanvasNode => {
-  return {
-    id: `node-${Date.now()}`,
-    type: 'empty',
-    x: x - 100,
-    y: y - 100,
-    width: 200,
-    height: 200,
-    status: 'idle',
-    selected: false,
-    outputPorts: [],
-    inputPorts: []
-  };
-};
-
 export const getNodeAtPosition = (
   nodes: CanvasNode[],
   x: number,
@@ -125,29 +110,6 @@ export const calculateNodeDimensions = (
     width: nodeWidth,
     height: nodeHeight + 60 // Add padding for header and ports
   };
-};
-
-export const getNodesWithinRect = (
-  nodes: CanvasNode[],
-  rect: { x: number; y: number; width: number; height: number }
-): Set<string> => {
-  const selectedIds = new Set<string>();
-  
-  nodes.forEach(node => {
-    const nodeLeft = node.x;
-    const nodeRight = node.x + node.width;
-    const nodeTop = node.y;
-    const nodeBottom = node.y + node.height;
-    
-    if (nodeLeft < rect.x + rect.width &&
-        nodeRight > rect.x &&
-        nodeTop < rect.y + rect.height &&
-        nodeBottom > rect.y) {
-      selectedIds.add(node.id);
-    }
-  });
-  
-  return selectedIds;
 };
 
 export const createAnalysisNode = (

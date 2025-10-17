@@ -60,7 +60,7 @@ export interface GalleryPanelProps {
   onAddToCanvas: (item: { id: string; base64: string; prompt: string }) => void;
 }
 
-export type BackgroundPattern = 'grid' | 'dots' | 'plain';
+export type BackgroundPattern = 'dots' | 'plain';
 export type Tool = 'select' | 'hand';
 
 export interface ToolbarsProps {

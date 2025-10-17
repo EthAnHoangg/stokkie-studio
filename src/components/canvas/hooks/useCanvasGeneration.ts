@@ -101,15 +101,22 @@ export const useCanvasGeneration = ({
     }
   }, [setNodes, addToGallery, saveToHistory, onError]);
 
-  const enhanceNode = useCallback(async (nodeId: string, instruction: string) => {
+  const enhanceNode = useCallback(async (nodeId: string, instruction: string, placement?: { x: number; y: number }) => {
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return false;
     
-    const parentCenterY = node.y + node.height / 2;
-    const parentRight = node.x + node.width;
-    const CHILD_W = 200;
-    const H_GAP = 80;
-    const childCenterX = parentRight + H_GAP + (CHILD_W / 2);
+    let parentCenterY: number;
+    let childCenterX: number;
+    if (placement) {
+      childCenterX = placement.x;
+      parentCenterY = placement.y;
+    } else {
+      parentCenterY = node.y + node.height / 2;
+      const parentRight = node.x + node.width;
+      const CHILD_W = 200;
+      const H_GAP = 80;
+      childCenterX = parentRight + H_GAP + (CHILD_W / 2);
+    }
     const { node: newNode, connection: newConnection } = createConnectedNode(nodeId, childCenterX, parentCenterY, 'enhance');
     
     setNodes(prev => [...prev, newNode]);
@@ -136,15 +143,22 @@ export const useCanvasGeneration = ({
     }
   }, [nodes, setNodes, setConnections, createConnectedNode, saveToHistory, onError]);
 
-  const inpaintNode = useCallback(async (nodeId: string, maskBase64: string, instruction: string) => {
+  const inpaintNode = useCallback(async (nodeId: string, maskBase64: string, instruction: string, placement?: { x: number; y: number }) => {
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return false;
     
-    const parentCenterY = node.y + node.height / 2;
-    const parentRight = node.x + node.width;
-    const CHILD_W = 200;
-    const H_GAP = 80;
-    const childCenterX = parentRight + H_GAP + (CHILD_W / 2);
+    let parentCenterY: number;
+    let childCenterX: number;
+    if (placement) {
+      childCenterX = placement.x;
+      parentCenterY = placement.y;
+    } else {
+      parentCenterY = node.y + node.height / 2;
+      const parentRight = node.x + node.width;
+      const CHILD_W = 200;
+      const H_GAP = 80;
+      childCenterX = parentRight + H_GAP + (CHILD_W / 2);
+    }
     const { node: newNode, connection: newConnection } = createConnectedNode(nodeId, childCenterX, parentCenterY, 'enhance');
     newNode.type = 'inpaint';
     
@@ -174,14 +188,21 @@ export const useCanvasGeneration = ({
     }
   }, [nodes, setNodes, setConnections, createConnectedNode, addToGallery, saveToHistory, onError]);
 
-  const generateVariation = useCallback(async (nodeId: string, variationPrompt: string) => {
+  const generateVariation = useCallback(async (nodeId: string, variationPrompt: string, placement?: { x: number; y: number }) => {
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return false;
-    const parentCenterY = node.y + node.height / 2;
-    const parentRight = node.x + node.width;
-    const CHILD_W = 200;
-    const H_GAP = 80;
-    const childCenterX = parentRight + H_GAP + (CHILD_W / 2);
+    let parentCenterY: number;
+    let childCenterX: number;
+    if (placement) {
+      childCenterX = placement.x;
+      parentCenterY = placement.y;
+    } else {
+      parentCenterY = node.y + node.height / 2;
+      const parentRight = node.x + node.width;
+      const CHILD_W = 200;
+      const H_GAP = 80;
+      childCenterX = parentRight + H_GAP + (CHILD_W / 2);
+    }
     const { node: newNode, connection: newConnection } = createConnectedNode(nodeId, childCenterX, parentCenterY, 'generate');
     newNode.prompt = variationPrompt.trim();
     setNodes(prev => [...prev, newNode]);

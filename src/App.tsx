@@ -1593,7 +1593,7 @@ export default function App() {
 
       {/* Main Content Area - Adjusted for sidebar and header */}
       <div className={`flex-1 transition-all duration-300 ${isSidebarExpanded ? 'ml-64' : 'ml-16'} pt-16`}>
-        <main className={appMode === 'canvas' ? 'overflow-hidden' : 'container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8'} style={appMode === 'canvas' ? { height: 'calc(100vh - 4rem)', overflow: 'hidden' } : undefined}>
+        <main className={appMode === 'canvas' ? 'h-full w-full' : 'container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8'} style={appMode === 'canvas' ? { height: 'calc(100vh - 4rem)' } : undefined}>
         {/* Toast Notification for Errors */}
         {error && (
           <div className="fixed top-20 right-4 z-50 max-w-md animate-in slide-in-from-top-2">
