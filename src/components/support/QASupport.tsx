@@ -12,6 +12,7 @@ import {
 } from '../common/icons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { getComponentStyles } from '../../constants/design-system';
+import { kvGet, kvSet } from '../../utils/idb';
 
 interface QASupportProps {
   onError: (error: string | null) => void;
@@ -93,42 +94,9 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
   const styles = getComponentStyles(theme);
   
   // Use local state if external state is not provided (for backward compatibility)
-  const [internalSessions, setInternalSessions] = useState<QASession[]>(() => {
-    // Try to load from localStorage on mount
-    if (!externalSessions) {
-      try {
-        const saved = localStorage.getItem('visioncraft-qa-sessions');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          // Convert date strings back to Date objects
-          return parsed.map((session: any) => ({
-            ...session,
-            createdAt: new Date(session.createdAt),
-            updatedAt: new Date(session.updatedAt),
-            messages: session.messages.map((msg: any) => ({
-              ...msg,
-              timestamp: new Date(msg.timestamp)
-            }))
-          }));
-        }
-      } catch (error) {
-        console.error('Failed to load sessions from localStorage:', error);
-      }
-    }
-    return [];
-  });
+  const [internalSessions, setInternalSessions] = useState<QASession[]>([]);
   
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(() => {
-    // Try to load active session ID from localStorage
-    if (!externalSessions) {
-      try {
-        return localStorage.getItem('visioncraft-qa-active-session');
-      } catch (error) {
-        console.error('Failed to load active session ID:', error);
-      }
-    }
-    return null;
-  });
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -140,6 +108,51 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  
+  // Load sessions from IndexedDB on mount (only if using internal state)
+  useEffect(() => {
+    if (!externalSessions) {
+      const loadSessions = async () => {
+        try {
+          const saved = await kvGet<QASession[]>('visioncraft-qa-sessions');
+          if (saved) {
+            // Convert date strings back to Date objects
+            const sessions = saved.map((session: any) => ({
+              ...session,
+              createdAt: new Date(session.createdAt),
+              updatedAt: new Date(session.updatedAt),
+              messages: session.messages.map((msg: any) => ({
+                ...msg,
+                timestamp: new Date(msg.timestamp)
+              }))
+            }));
+            setInternalSessions(sessions);
+          }
+        } catch (error) {
+          console.error('Failed to load sessions from IndexedDB:', error);
+        }
+      };
+      loadSessions();
+    }
+  }, [externalSessions]);
+
+  // Load active session ID from IndexedDB on mount (only if using internal state)
+  useEffect(() => {
+    if (!externalSessions) {
+      const loadActiveSessionId = async () => {
+        try {
+          const saved = await kvGet<string>('visioncraft-qa-active-session');
+          if (saved) {
+            setActiveSessionId(saved);
+          }
+        } catch (error) {
+          console.error('Failed to load active session ID from IndexedDB:', error);
+        }
+      };
+      loadActiveSessionId();
+    }
+  }, [externalSessions]);
   
   // Use external sessions if provided, otherwise use internal state
   const sessions = externalSessions || internalSessions;
@@ -154,30 +167,38 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
     }
   }, [sessions, onSessionsChange]);
 
-  // Save to localStorage whenever sessions change (only if using internal state)
+  // Save to IndexedDB whenever sessions change (only if using internal state)
   useEffect(() => {
     if (!externalSessions && internalSessions.length > 0) {
+      const saveSessions = async () => {
       try {
-        localStorage.setItem('visioncraft-qa-sessions', JSON.stringify(internalSessions));
+          await kvSet('visioncraft-qa-sessions', internalSessions);
       } catch (error) {
-        console.error('Failed to save sessions to localStorage:', error);
+          console.error('Failed to save sessions to IndexedDB:', error);
       }
+      };
+      saveSessions();
     }
   }, [internalSessions, externalSessions]);
   
-  // Save active session ID to localStorage
+  // Save active session ID to IndexedDB
   useEffect(() => {
     if (!externalSessions && activeSessionId) {
+      const saveActiveSessionId = async () => {
       try {
-        localStorage.setItem('visioncraft-qa-active-session', activeSessionId);
+          await kvSet('visioncraft-qa-active-session', activeSessionId);
       } catch (error) {
-        console.error('Failed to save active session ID:', error);
+          console.error('Failed to save active session ID to IndexedDB:', error);
       }
+      };
+      saveActiveSessionId();
     }
   }, [activeSessionId, externalSessions]);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (messagesContainerRef.current) {
+      messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
+    }
   };
 
   // Only scroll when messages change, not when sessions array reference changes
@@ -188,7 +209,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
     // Use a timeout to ensure the DOM has updated before scrolling
     const timer = setTimeout(() => {
       scrollToBottom();
-    }, 100);
+    }, 50);
     return () => clearTimeout(timer);
   }, [messageCount]);
 
@@ -438,7 +459,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
   };
 
   return (
-    <div className={`flex h-[calc(100vh-200px)] min-h-[600px] backdrop-blur-sm rounded-xl overflow-hidden shadow-lg ${styles.card.base}`}>
+    <div className={`flex h-[calc(100vh-120px)] min-h-[700px] backdrop-blur-sm rounded-xl overflow-hidden shadow-lg ${styles.card.base}`}>
       {/* Sidebar - Session List */}
       <div className={`w-80 min-w-[280px] border-r flex flex-col ${isDark ? 'bg-slate-900/50 border-slate-700/50' : 'bg-slate-50 border-slate-300'}`}>
         {/* Header */}
@@ -521,7 +542,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
         {activeSessionId ? (
           <>
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto px-6 pt-6 pb-4 space-y-4">
+            <div ref={messagesContainerRef} className="flex-1 overflow-y-auto px-6 pt-6 pb-4 space-y-4 scroll-smooth">
               {getActiveSession()?.messages.map(message => (
                 <div
                   key={message.id}
