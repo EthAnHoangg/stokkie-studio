@@ -43,6 +43,16 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
   nodeCount,
   setViewport,
   onZoomToSelection,
+  // Collaboration props
+  isCollaborationEnabled = false,
+  isAuthenticated = false,
+  onShare,
+  onToggleComments,
+  onToggleVersionHistory,
+  onSaveVersion,
+  unresolvedCommentCount = 0,
+  connectedUserCount = 0,
+  remoteUsers = [],
 }) => {
   const [showZoomMenu, setShowZoomMenu] = React.useState(false);
 
@@ -203,6 +213,97 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
         <div className={`w-px h-6 ${isDark ? 'bg-slate-700/50' : 'bg-slate-300'}`} />
         <span className={`text-xs px-2 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{nodeCount} node{nodeCount !== 1 ? 's' : ''}</span>
       </div>
+
+      {/* Collaboration Toolbar - Top Right */}
+      {isCollaborationEnabled && isAuthenticated && (
+        <div className={`absolute top-4 right-4 z-30 flex items-center gap-2 backdrop-blur-sm border rounded-lg p-2 shadow-lg ${isDark ? 'bg-slate-900/90 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
+          {/* Connected Users Avatars */}
+          {remoteUsers.length > 0 && (
+            <>
+              <div className="flex -space-x-2">
+                {remoteUsers.slice(0, 3).map((user) => (
+                  <Tooltip key={user.id} label={user.name}>
+                    <div
+                      className="w-8 h-8 rounded-full border-2 border-white flex items-center justify-center text-white text-xs font-bold"
+                      style={{ backgroundColor: user.color }}
+                    >
+                      {user.name.charAt(0).toUpperCase()}
+                    </div>
+                  </Tooltip>
+                ))}
+                {remoteUsers.length > 3 && (
+                  <div className={`w-8 h-8 rounded-full border-2 border-white flex items-center justify-center text-xs font-medium ${isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-200 text-slate-700'}`}>
+                    +{remoteUsers.length - 3}
+                  </div>
+                )}
+              </div>
+              <div className={`h-6 w-px mx-1 ${isDark ? 'bg-slate-700/50' : 'bg-slate-300'}`} />
+            </>
+          )}
+
+          {/* Share Button */}
+          {onShare && (
+            <Tooltip label="Share Project">
+              <button
+                onClick={onShare}
+                className={`p-2 rounded-md transition-all ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`}
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                </svg>
+              </button>
+            </Tooltip>
+          )}
+
+          {/* Comments Button */}
+          {onToggleComments && (
+            <Tooltip label="Comments">
+              <button
+                onClick={onToggleComments}
+                className={`p-2 rounded-md transition-all relative ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`}
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                </svg>
+                {unresolvedCommentCount > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">
+                    {unresolvedCommentCount > 9 ? '9+' : unresolvedCommentCount}
+                  </span>
+                )}
+              </button>
+            </Tooltip>
+          )}
+
+          {/* Version History Button */}
+          {onToggleVersionHistory && (
+            <Tooltip label="Version History">
+              <button
+                onClick={onToggleVersionHistory}
+                className={`p-2 rounded-md transition-all ${isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`}
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </button>
+            </Tooltip>
+          )}
+
+          {/* Save Version Button */}
+          {onSaveVersion && (
+            <Tooltip label="Save Version (Ctrl/Cmd+S)">
+              <button
+                onClick={onSaveVersion}
+                className={`p-2 rounded-md transition-all ${isDark ? 'text-slate-300 hover:text-white hover:bg-green-600/50' : 'text-slate-700 hover:text-slate-900 hover:bg-green-200'}`}
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+                </svg>
+              </button>
+            </Tooltip>
+          )}
+        </div>
+      )}
+    
 
       {/* Compact Zoom and Undo/Redo Toolbar - Bottom Left */}
       <div className={`absolute bottom-4 left-4 z-30 flex items-center gap-2 backdrop-blur-sm border rounded-lg p-2 shadow-lg ${isDark ? 'bg-slate-900/90 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>

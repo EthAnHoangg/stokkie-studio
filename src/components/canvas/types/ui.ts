@@ -16,6 +16,9 @@ export interface ContextMenuProps {
   onAnalyzeMetadata: (nodeId: string) => void;
   onCopyNode?: (nodeId: string) => void;
   onDuplicateNode?: (nodeId: string) => void;
+  // Collaboration props
+  isAuthenticated?: boolean;
+  onAddComment?: (nodeId: string) => void;
 }
 
 export interface GeneratedResult { id: string; base64: string; prompt: string }
@@ -85,6 +88,16 @@ export interface ToolbarsProps {
   nodeCount: number;
   setViewport: (viewport: { x: number; y: number; zoom: number } | ((prev: { x: number; y: number; zoom: number }) => { x: number; y: number; zoom: number })) => void;
   onZoomToSelection: () => void;
+  // Collaboration props
+  isCollaborationEnabled?: boolean;
+  isAuthenticated?: boolean;
+  onShare?: () => void;
+  onToggleComments?: () => void;
+  onToggleVersionHistory?: () => void;
+  onSaveVersion?: () => void;
+  unresolvedCommentCount?: number;
+  connectedUserCount?: number;
+  remoteUsers?: Array<{ id: string; name: string; color: string }>;
 }
 
 
