@@ -30,16 +30,7 @@ import { useViewportControls } from './hooks/useViewportControls';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import type { SnapGuide } from './utils/snapping';
 
-// Collaboration imports
-import { useAuth } from '../../contexts/AuthContext';
-import { useCollaborativeCanvas } from './hooks/useCollaborativeCanvas';
-import { AuthModal } from '../auth/AuthModal';
-import { CommentsPanel } from './overlays/CommentsPanel';
-import { VersionHistoryPanel } from './overlays/VersionHistoryPanel';
-import { ShareDialog } from './overlays/ShareDialog';
-import { PresenceOverlay } from './overlays/PresenceOverlay';
-import { commentService } from '../../services/commentService';
-import { projectService } from '../../services/projectService';
+
 
 type BackgroundPattern = 'dots' | 'plain';
 
@@ -52,19 +43,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
-  // Collaboration: Auth state
-  const { user, session } = useAuth();
-  const isAuthenticated = !!user;
-  const isCollaborationEnabled = import.meta.env.VITE_ENABLE_COLLABORATION === 'true';
 
-  // Collaboration: Project state
-  const [projectId, setProjectId] = useState<string | null>(null);
-  const [projectName, setProjectName] = useState('Untitled Canvas');
-  const [showAuthModal, setShowAuthModal] = useState(false);
-  const [showCommentsPanel, setShowCommentsPanel] = useState(false);
-  const [showVersionHistory, setShowVersionHistory] = useState(false);
-  const [showShareDialog, setShowShareDialog] = useState(false);
-  const [unresolvedCommentCount, setUnresolvedCommentCount] = useState(0);
 
   // Canvas state (hydrate from IndexedDB on mount)
   const [nodes, setNodes] = useState<CanvasNode[]>([]);
@@ -73,24 +52,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   // Guard to avoid overwriting saved data with defaults before hydration completes
   const [isHydrated, setIsHydrated] = useState(false);
 
-  // Collaboration: Initialize collaborative canvas
-  const {
-    nodes: collaborativeNodes,
-    connections: collaborativeConnections,
-    remoteUsers,
-    isConnected,
-    updateNodes,
-    updateConnections,
-    broadcastCursor,
-    broadcastSelection,
-    saveVersion,
-    restoreVersion,
-  } = useCollaborativeCanvas(
-    projectId,
-    user?.id || null,
-    user?.user_metadata?.name || user?.email || null,
-    isCollaborationEnabled && isAuthenticated && !!projectId
-  );
+
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -230,64 +192,6 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     saveNodesToDB(nodes);
   }, [nodes, saveNodesToDB]);
 
-  // Collaboration: Sync local state with collaborative state
-  useEffect(() => {
-    if (isConnected) {
-      setNodes(collaborativeNodes);
-    }
-  }, [collaborativeNodes, isConnected]);
-
-  useEffect(() => {
-    if (isConnected) {
-      setConnections(collaborativeConnections);
-    }
-  }, [collaborativeConnections, isConnected]);
-
-  // Collaboration: Broadcast selection changes
-  useEffect(() => {
-    if (isConnected) {
-      const selectedIds = nodes.filter((node) => node.selected).map((node) => node.id);
-      broadcastSelection(selectedIds);
-    }
-  }, [nodes, isConnected, broadcastSelection]);
-
-  // Collaboration: Load comment counts
-  useEffect(() => {
-    if (projectId && isAuthenticated) {
-      const loadComments = async () => {
-        const { data } = await commentService.getProjectComments(projectId);
-        if (data) {
-          const unresolved = data.filter((c) => !c.resolved).length;
-          setUnresolvedCommentCount(unresolved);
-        }
-      };
-      loadComments();
-      
-      // Subscribe to comment changes
-      const channel = commentService.subscribeToComments(projectId, () => {
-        loadComments();
-      });
-
-      return () => {
-        commentService.unsubscribe(channel);
-      };
-    }
-  }, [projectId, isAuthenticated]);
-
-  // Collaboration: Load project from URL if project ID in query params
-  useEffect(() => {
-    const searchParams = new URLSearchParams(window.location.search);
-    const urlProjectId = searchParams.get('project');
-    if (urlProjectId && isAuthenticated) {
-      setProjectId(urlProjectId);
-      // Load project details
-      projectService.getProject(urlProjectId).then(({ data }) => {
-        if (data) {
-          setProjectName(data.name);
-        }
-      });
-    }
-  }, [isAuthenticated]);
 
   // Hydrate state from IDB on mount
   useEffect(() => {
@@ -334,8 +238,11 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   // Hydrate missing imageData from IndexedDB whenever nodes change and any imageData is missing
   useEffect(() => {
     if (!isHydrated) return;
-    // Find nodes with missing imageData (but type 'image')
-    const missingIds = nodes.filter(n => n.type === 'image' && !n.imageData).map(n => n.id);
+    // Find nodes with missing imageData for any image-bearing node types
+    const IMAGE_BEARING_TYPES = new Set(['image', 'generate', 'enhance', 'inpaint', 'upload']);
+    const missingIds = nodes
+      .filter(n => IMAGE_BEARING_TYPES.has(n.type as any) && !n.imageData)
+      .map(n => n.id);
     if (missingIds.length === 0) return;
     let cancelled = false;
     (async () => {
@@ -344,7 +251,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
         if (cancelled) return;
         let changed = false;
         const hydrated = nodes.map(n => {
-          if (n.type === 'image' && !n.imageData) {
+          if (IMAGE_BEARING_TYPES.has(n.type as any) && !n.imageData) {
             const rec = map[n.id];
             if (rec?.base64) {
               changed = true;
@@ -354,7 +261,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
           return n;
         });
         if (changed) setNodes(hydrated);
-      } catch {}
+      } catch { }
     })();
     return () => { cancelled = true; };
   }, [nodes, isHydrated]);
@@ -1379,84 +1286,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     onError
   });
 
-  // Collaboration: Handlers
-  const handleShare = useCallback(() => {
-    if (!isAuthenticated) {
-      setShowAuthModal(true);
-      return;
-    }
-    setShowShareDialog(true);
-  }, [isAuthenticated]);
-
-  const handleAddComment = useCallback(async (nodeId: string) => {
-    if (!isAuthenticated) {
-      setShowAuthModal(true);
-      return;
-    }
-    
-    const content = prompt('Enter your comment:');
-    if (content && projectId) {
-      await commentService.addComment(projectId, nodeId, content);
-    }
-  }, [isAuthenticated, projectId]);
-
-  const handleSaveVersion = useCallback(async () => {
-    if (!isAuthenticated) {
-      setShowAuthModal(true);
-      return;
-    }
-    
-    if (!projectId) {
-      // Create new project first
-      const { data } = await projectService.createProject(projectName, {
-        nodes: isConnected ? collaborativeNodes : nodes,
-        connections: isConnected ? collaborativeConnections : connections,
-      });
-      if (data) {
-        setProjectId(data.id);
-        // Update URL with project ID
-        const url = new URL(window.location.href);
-        url.searchParams.set('project', data.id);
-        window.history.pushState({}, '', url);
-      }
-      return;
-    }
-    
-    const label = prompt('Enter version label (optional):') || undefined;
-    await saveVersion(label);
-    alert('Version saved successfully!');
-  }, [isAuthenticated, projectId, projectName, nodes, connections, collaborativeNodes, collaborativeConnections, isConnected, saveVersion]);
-
-  const handleRestoreVersion = useCallback((snapshot: any) => {
-    restoreVersion(snapshot);
-    setShowVersionHistory(false);
-  }, [restoreVersion]);
-
-  // Collaboration: Keyboard shortcut for save
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
-        e.preventDefault();
-        handleSaveVersion();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleSaveVersion]);
-
-  // Collaboration: Update handleMouseMove to broadcast cursor
-  const originalHandleMouseMove = handleMouseMove;
-  const enhancedHandleMouseMove = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
-    // Broadcast cursor position if in collaborative mode
-    if (isConnected && activeTool === 'select' && !isDragging && !isPanning) {
-      const rect = e.currentTarget.getBoundingClientRect();
-      const x = (e.clientX - rect.left - viewport.x) / viewport.zoom;
-      const y = (e.clientY - rect.top - viewport.y) / viewport.zoom;
-      broadcastCursor(x, y);
-    }
-    // Call original handler
-    originalHandleMouseMove(e);
-  }, [isConnected, activeTool, isDragging, isPanning, viewport, broadcastCursor, originalHandleMouseMove]);
+  const enhancedHandleMouseMove = handleMouseMove;
 
   return (
     <div className="h-full w-full">
@@ -1484,37 +1314,18 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
           nodeCount={nodes.length}
           setViewport={setViewport}
           onZoomToSelection={handleZoomToSelection}
-          isCollaborationEnabled={isCollaborationEnabled}
-          isAuthenticated={isAuthenticated}
-          onShare={handleShare}
-          onToggleComments={() => setShowCommentsPanel(!showCommentsPanel)}
-          onToggleVersionHistory={() => setShowVersionHistory(!showVersionHistory)}
-          onSaveVersion={handleSaveVersion}
-          unresolvedCommentCount={unresolvedCommentCount}
-          connectedUserCount={remoteUsers.length}
-          remoteUsers={remoteUsers}
+          isCollaborationEnabled={false as any}
+          isAuthenticated={false}
+          onShare={undefined as any}
+          onToggleComments={undefined as any}
+          onToggleVersionHistory={undefined as any}
+          onSaveVersion={undefined as any}
+          unresolvedCommentCount={0}
+          connectedUserCount={0}
+          remoteUsers={[] as any}
         />
 
-        {/* Sign In Button - Always visible when collaboration enabled but not authenticated */}
-        {isCollaborationEnabled && !isAuthenticated && (
-          <div className="absolute top-4 right-4 z-30">
-            <button
-              onClick={() => setShowAuthModal(true)}
-              className={`px-6 py-2.5 rounded-lg font-semibold shadow-lg transition-all ${
-                isDark
-                  ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                  : 'bg-blue-600 hover:bg-blue-700 text-white'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-                <span>Sign In to Collaborate</span>
-              </div>
-            </button>
-          </div>
-        )}
+
 
         {/* Canvas */}
         <div ref={containerRef} className="w-full h-full relative">
@@ -1563,8 +1374,8 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
             setNodes(prev => prev.map(n => ({ ...n, selected: n.id === nodeId })));
             setTimeout(() => handleDuplicateNodes(), 0);
           }}
-          isAuthenticated={isAuthenticated}
-          onAddComment={handleAddComment}
+          isAuthenticated={false}
+          onAddComment={undefined as any}
         />
 
         {/* Asset Generation Modal */}
@@ -1706,58 +1517,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
         onAddToCanvas={handleAddGeneratedToCanvas}
       />
 
-      {/* Collaboration: Auth Modal */}
-      <AuthModal
-        isOpen={showAuthModal}
-        onClose={() => setShowAuthModal(false)}
-      />
 
-      {/* Collaboration: Comments Panel */}
-      {showCommentsPanel && projectId && (
-        <CommentsPanel
-          projectId={projectId}
-          selectedNodeId={nodes.find((n) => n.selected)?.id}
-          onCommentClick={(nodeId) => {
-            // Highlight and focus on the node
-            setNodes((prev) =>
-              prev.map((n) => ({ ...n, selected: n.id === nodeId }))
-            );
-            setSelectedNodeId(nodeId);
-            setSelectedNodeIds(new Set([nodeId]));
-          }}
-          onClose={() => setShowCommentsPanel(false)}
-        />
-      )}
-
-      {/* Collaboration: Version History Panel */}
-      {showVersionHistory && projectId && (
-        <VersionHistoryPanel
-          projectId={projectId}
-          onRestore={handleRestoreVersion}
-          onClose={() => setShowVersionHistory(false)}
-        />
-      )}
-
-      {/* Collaboration: Share Dialog */}
-      {showShareDialog && projectId && (
-        <ShareDialog
-          projectId={projectId}
-          projectName={projectName}
-          onClose={() => setShowShareDialog(false)}
-        />
-      )}
-
-      {/* Collaboration: Presence Overlay - Remote Cursors */}
-      {isConnected && remoteUsers.length > 0 && (
-        <PresenceOverlay
-          remoteUsers={remoteUsers}
-          viewportTransform={{
-            zoom: viewport.zoom,
-            panX: viewport.x,
-            panY: viewport.y,
-          }}
-        />
-      )}
     </div>
   );
 };
