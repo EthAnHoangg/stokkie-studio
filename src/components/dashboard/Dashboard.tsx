@@ -108,7 +108,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, on
       .slice(0, 6)
       .map((n: any) => ({
         id: n.id,
-        file: { file: { name: n.prompt || 'Canvas Image' } as any, previewUrl: `data:${n.mimeType || 'image/png'};base64,${n.imageData || nodeImageMap[n.id]}` },
+        file: {
+          file: { name: n.prompt || 'Canvas Image' } as any,
+          // Only provide a previewUrl if we actually have base64; otherwise leave undefined
+          previewUrl: (n.imageData || nodeImageMap[n.id])
+            ? `data:${n.mimeType || 'image/png'};base64,${n.imageData || nodeImageMap[n.id]}`
+            : undefined
+        },
         status: 'complete'
       }));
     return [...uploadFromCanvas, ...uploadFromBatch].slice(0, 6);
@@ -282,7 +288,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, on
               <div className="grid grid-cols-3 gap-3">
                 {recentUploads.map(img => (
                   <div key={img.id} className={`relative aspect-square rounded-lg overflow-hidden border transition-all group ${isDark ? 'border-slate-700/50 hover:border-slate-600' : 'border-slate-300 hover:border-slate-400'}`}>
-                    <img src={img.file.previewUrl} alt={img.file.file.name} className="w-full h-full object-cover"/>
+                    {img.file.previewUrl
+                      ? <img src={img.file.previewUrl} alt={img.file.file.name} className="w-full h-full object-cover"/>
+                      : <div className={`w-full h-full ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} />}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
                       <div className="absolute bottom-2 left-2 right-2">
                         <p className="text-xs text-white font-medium truncate">{img.file.file.name}</p>
@@ -322,7 +330,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, on
               <div className="grid grid-cols-3 gap-3">
                 {recentGenerated.map(img => (
                   <div key={img.id} className={`relative aspect-square rounded-lg overflow-hidden border transition-all group ${isDark ? 'border-slate-700/50 hover:border-slate-600' : 'border-slate-300 hover:border-slate-400'}`}>
-                    <img src={`data:image/png;base64,${img.base64}`} alt={img.prompt} className="w-full h-full object-cover"/>
+                    {img.base64
+                      ? <img src={`data:image/png;base64,${img.base64}`} alt={img.prompt} className="w-full h-full object-cover"/>
+                      : <div className={`w-full h-full ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} />}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
                       <div className="absolute bottom-2 left-2 right-2">
                         <p className="text-xs text-white font-medium line-clamp-2">{img.prompt}</p>

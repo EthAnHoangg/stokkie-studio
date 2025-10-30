@@ -70,6 +70,8 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   const [nodes, setNodes] = useState<CanvasNode[]>([]);
   const [connections, setConnections] = useState<Connection[]>([]);
   const [viewport, setViewport] = useState<Viewport>({ x: 400, y: 300, zoom: 1 });
+  // Guard to avoid overwriting saved data with defaults before hydration completes
+  const [isHydrated, setIsHydrated] = useState(false);
 
   // Collaboration: Initialize collaborative canvas
   const {
@@ -215,12 +217,13 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
 
   // Helper to persist nodes without imageData in IDB
   const saveNodesToDB = useCallback(async (nodesToSave: CanvasNode[]) => {
+    if (!isHydrated) return; // avoid writing defaults before hydration
     const nodesWithoutImages = nodesToSave.map(node => ({
       ...node,
       imageData: undefined
     }));
     try { await kvSet('canvas-nodes', nodesWithoutImages); } catch { }
-  }, []);
+  }, [isHydrated]);
 
   // Persist canvas nodes to IDB (excluding imageData)
   useEffect(() => {
@@ -312,6 +315,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
         if (savedGallery) {
           setGalleryImages(savedGallery.map((img: any) => ({ ...img, createdAt: new Date(img.createdAt) })));
         }
+        setIsHydrated(true);
       } catch { }
     })();
     return () => { cancelled = true; };
@@ -319,53 +323,61 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
 
   // Persist any available imageData to IndexedDB for durability
   useEffect(() => {
+    if (!isHydrated) return;
     const toPersist = nodes.filter(n => n.imageData);
     if (toPersist.length === 0) return;
     toPersist.forEach(n => {
       saveImageToIDB(n.id, n.imageData as string, n.mimeType);
     });
-  }, [nodes]);
+  }, [nodes, isHydrated]);
 
-  // On first mount, try to hydrate missing imageData from IndexedDB
+  // Hydrate missing imageData from IndexedDB whenever nodes change and any imageData is missing
   useEffect(() => {
-    let cancelled = false;
-    const missingIds = nodes.filter(n => !n.imageData).map(n => n.id);
+    if (!isHydrated) return;
+    // Find nodes with missing imageData (but type 'image')
+    const missingIds = nodes.filter(n => n.type === 'image' && !n.imageData).map(n => n.id);
     if (missingIds.length === 0) return;
+    let cancelled = false;
     (async () => {
       try {
         const map = await getManyImagesFromIDB(missingIds);
         if (cancelled) return;
+        let changed = false;
         const hydrated = nodes.map(n => {
-          if (n.imageData) return n;
-          const rec = map[n.id];
-          if (rec?.base64) {
-            return { ...n, imageData: rec.base64, mimeType: rec.mimeType || n.mimeType } as CanvasNode;
+          if (n.type === 'image' && !n.imageData) {
+            const rec = map[n.id];
+            if (rec?.base64) {
+              changed = true;
+              return { ...n, imageData: rec.base64, mimeType: rec.mimeType || n.mimeType } as CanvasNode;
+            }
           }
           return n;
         });
-        setNodes(hydrated);
-      } catch { }
+        if (changed) setNodes(hydrated);
+      } catch {}
     })();
     return () => { cancelled = true; };
-    // purposefully run only on mount; eslint disabled via dependency list
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [nodes, isHydrated]);
 
   useEffect(() => {
+    if (!isHydrated) return;
     kvSet('canvas-connections', connections).catch(() => { });
-  }, [connections]);
+  }, [connections, isHydrated]);
 
   useEffect(() => {
+    if (!isHydrated) return;
     kvSet('canvas-viewport', viewport).catch(() => { });
-  }, [viewport]);
+  }, [viewport, isHydrated]);
 
   // Persist background pattern preference
   useEffect(() => {
+    if (!isHydrated) return;
     kvSet('canvas-background-pattern', backgroundPattern).catch(() => { });
-  }, [backgroundPattern]);
+  }, [backgroundPattern, isHydrated]);
 
   // Persist gallery images (metadata-only to avoid quota)
   useEffect(() => {
+    if (!isHydrated) return;
     const MAX_PERSISTED = 12;
     const galleryToSave = galleryImages.slice(0, MAX_PERSISTED).map(img => ({
       id: img.id,
@@ -373,7 +385,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
       createdAt: img.createdAt.toISOString()
     }));
     kvSet('canvas-gallery', galleryToSave).catch(() => { });
-  }, [galleryImages]);
+  }, [galleryImages, isHydrated]);
 
   // Convert screen coordinates to canvas coordinates
   const screenToCanvas = useCallback((screenX: number, screenY: number) => {
