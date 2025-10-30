@@ -235,6 +235,27 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     });
   }, [nodes, isHydrated]);
 
+  // Hydrate missing gallery image base64 from IndexedDB
+  useEffect(() => {
+    if (!isHydrated) return;
+    const missing = galleryImages.filter(g => !g.base64).map(g => g.id);
+    if (missing.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const map = await getManyImagesFromIDB(missing);
+        if (cancelled) return;
+        const updated = galleryImages.map(g => {
+          if (g.base64) return g;
+          const rec = map[g.id];
+          return rec?.base64 ? { ...g, base64: rec.base64 } : g;
+        });
+        setGalleryImages(updated);
+      } catch {}
+    })();
+    return () => { cancelled = true; };
+  }, [galleryImages, isHydrated]);
+
   // Hydrate missing imageData from IndexedDB whenever nodes change and any imageData is missing
   useEffect(() => {
     if (!isHydrated) return;
@@ -1225,12 +1246,33 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   };
 
   // Add generated image to canvas as node
-  const handleAddGeneratedToCanvas = (result: { id: string; base64: string; prompt: string }) => {
+  const handleAddGeneratedToCanvas = async (result: { id: string; base64: string; prompt: string }) => {
     const canvasCenter = screenToCanvas(window.innerWidth / 2, window.innerHeight / 2);
     const newNode = createImageNode(canvasCenter.x, canvasCenter.y, result.base64, 'image/png');
     newNode.prompt = result.prompt;
     setNodes(prev => [...prev.map(n => ({ ...n, selected: false })), newNode]);
     setSelectedNodeId(newNode.id);
+
+    // Adjust node size to match image aspect ratio
+    try {
+      const { calculateNodeDimensionsFromImage } = await import('./utils/nodeUtils');
+      const dims = await calculateNodeDimensionsFromImage(result.base64, 'image/png');
+      setNodes(prev => prev.map(n => {
+        if (n.id !== newNode.id) return n;
+        const centerX = n.x + n.width / 2;
+        const centerY = n.y + n.height / 2;
+        return {
+          ...n,
+          width: dims.width,
+          height: dims.height,
+          x: centerX - dims.width / 2,
+          y: centerY - dims.height / 2,
+          inputPorts: [{ id: 'input', type: 'input', x: 0, y: dims.height / 2 }],
+          outputPorts: [{ id: 'output', type: 'output', x: dims.width, y: dims.height / 2 }]
+        };
+      }));
+    } catch {}
+
     setTimeout(() => saveToHistory(), 100);
   };
 

@@ -115,8 +115,8 @@ export const calculateNodeDimensions = (
 export const calculateNodeDimensionsFromImage = (
   base64Image: string,
   mimeType: string = 'image/png',
-  maxWidth: number = 400,
-  maxHeight: number = 400
+  maxWidth: number = 300,
+  maxHeight: number = 300
 ): Promise<{ width: number; height: number }> => {
   return new Promise((resolve) => {
     const img = new Image();
