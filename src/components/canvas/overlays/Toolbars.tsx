@@ -179,30 +179,6 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
           </svg>
         </button>
         </Tooltip>
-        <div className={`h-6 w-px mx-1 ${isDark ? 'bg-slate-700/50' : 'bg-slate-300'}`} />
-        {/* Grid view controls */}
-        <Tooltip label="Dot View">
-        <button onClick={() => setBackgroundPattern('dots')} className={`p-2 rounded-md transition-all ${backgroundPattern === 'dots' ? 'bg-indigo-600 text-white shadow-md' : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`}>
-          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-            <circle cx="5" cy="5" r="1.5" />
-            <circle cx="12" cy="5" r="1.5" />
-            <circle cx="19" cy="5" r="1.5" />
-            <circle cx="5" cy="12" r="1.5" />
-            <circle cx="12" cy="12" r="1.5" />
-            <circle cx="19" cy="12" r="1.5" />
-            <circle cx="5" cy="19" r="1.5" />
-            <circle cx="12" cy="19" r="1.5" />
-            <circle cx="19" cy="19" r="1.5" />
-          </svg>
-        </button>
-        </Tooltip>
-        <Tooltip label="Plain View">
-        <button onClick={() => setBackgroundPattern('plain')} className={`p-2 rounded-md transition-all ${backgroundPattern === 'plain' ? 'bg-indigo-600 text-white shadow-md' : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-700/50' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'}`}>
-          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="3" y="3" width="18" height="18" rx="2" />
-          </svg>
-        </button>
-        </Tooltip>
         {selectedCount > 0 && (
           <div className="px-3 py-1 bg-indigo-600/20 border border-indigo-500/30 rounded-md text-sm text-indigo-300 font-medium">
             {selectedCount} selected

@@ -28,11 +28,10 @@ import { useCanvasGeneration } from './hooks/useCanvasGeneration';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useViewportControls } from './hooks/useViewportControls';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
-import type { SnapGuide } from './utils/snapping';
 
 
 
-type BackgroundPattern = 'dots' | 'plain';
+type BackgroundPattern = 'plain';
 
 
 interface CreativeCanvasProps {
@@ -69,7 +68,6 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   const [selectedNodeIds, setSelectedNodeIds] = useState<Set<string>>(new Set());
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [hoveredPort, setHoveredPort] = useState<{ nodeId: string; portId: string; type: 'input' | 'output' } | null>(null);
-  const [snapGuidesState, setSnapGuidesState] = useState<SnapGuide[]>([]);
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectionRect, setSelectionRect] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; nodeId: string } | null>(null);
@@ -421,10 +419,9 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
       isDark,
       backgroundPattern,
       imageCache: imageCache.current,
-      requestRender: () => requestAnimationFrame(() => renderCanvas()),
-      snapGuides: snapGuidesState
+      requestRender: () => requestAnimationFrame(() => renderCanvas())
     });
-  }, [nodes, connections, viewport, hoveredNodeId, isDrawingConnection, connectionStart, connectionEnd, isSelecting, selectionRect, isDark, backgroundPattern, snapGuidesState]);
+  }, [nodes, connections, viewport, hoveredNodeId, isDrawingConnection, connectionStart, connectionEnd, isSelecting, selectionRect, isDark, backgroundPattern]);
 
   // Render on changes
   useEffect(() => {
@@ -480,7 +477,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     setEmptyNodeModal({ isOpen: true, nodeId });
   }, []);
 
-  const { handleMouseDown, handleMouseMove, handleMouseUp, snapGuides } = useCanvasInteractions({
+  const { handleMouseDown, handleMouseMove, handleMouseUp } = useCanvasInteractions({
     canvasRef,
     nodes,
     setNodes,
@@ -522,11 +519,6 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     getInputPortAt,
     lastClickRef
   });
-
-  // Sync snap guides from hook to component state for rendering
-  useEffect(() => {
-    setSnapGuidesState(snapGuides);
-  }, [snapGuides]);
 
   // Lightweight animation loop for hover/selection/connection preview
   const animRef = useRef<number | null>(null);

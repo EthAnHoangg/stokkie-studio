@@ -55,27 +55,32 @@ export const ImageComparisonSlider: React.FC<ImageComparisonSliderProps> = ({ or
   }, [isDragging, handleMouseMove, handleTouchMove, handleMouseUp, handleTouchEnd]);
 
   return (
-    <div className="w-full text-center">
-      <h3 className="text-lg font-semibold text-blue-300 mb-3" style={{ textShadow: '0 0 10px rgba(59, 130, 246, 0.4)'}}>
-        Before & After Comparison
+    <div className="w-full">
+      <div className="mb-4">
+        <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-1">
+          Before & After Comparison
+        </h3>
         {enhancedImageUrl && originalImageUrl !== enhancedImageUrl && (
-          <span className="block text-sm text-[var(--text-tertiary)] font-normal mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             Drag to compare versions
-          </span>
+          </p>
         )}
-      </h3>
+      </div>
       <div
         ref={containerRef}
-        className="relative w-full aspect-video select-none overflow-hidden rounded-lg group bg-black/40 backdrop-blur-sm border border-[var(--border-secondary)]/60 shadow-lg hover:shadow-xl hover:shadow-blue-500/10 transition-all duration-300"
+        className="relative w-full aspect-video select-none overflow-hidden rounded-xl group bg-slate-900 dark:bg-slate-900 border border-slate-700/50 dark:border-slate-700/50 transition-all duration-300"
         onMouseDown={(e) => { e.preventDefault(); setIsDragging(true); }}
         onTouchStart={(e) => { e.preventDefault(); setIsDragging(true); }}
       >
+        {/* Original Image */}
         <img
           src={originalImageUrl}
           alt="Original"
           className="absolute inset-0 w-full h-full object-contain"
           draggable="false"
         />
+
+        {/* Enhanced Image */}
         <div
           className="absolute inset-0 w-full h-full overflow-hidden"
           style={{ clipPath: `inset(0 ${100 - sliderPosition}% 0 0)` }}
@@ -89,11 +94,11 @@ export const ImageComparisonSlider: React.FC<ImageComparisonSliderProps> = ({ or
           />
         </div>
         <div
-          className="absolute top-0 bottom-0 w-1 bg-gradient-to-b from-blue-400 to-cyan-400 cursor-ew-resize shadow-[0_0_20px_rgba(59,130,246,0.8)]" drop-shadow-lg
+          className="absolute top-0 bottom-0 w-1 bg-sky-500 cursor-ew-resize"
           style={{ left: `${sliderPosition}%`, transform: 'translateX(-50%)' }}
         >
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-br from-blue-400 to-cyan-400 text-slate-900 rounded-full p-2 shadow-lg shadow-blue-500/50 transition-transform group-hover:scale-110">
-            <ArrowsRightLeftIcon className="w-6 h-6" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-slate-800 border-2 border-sky-500 text-sky-600 dark:text-sky-400 rounded-full p-2 transition-transform group-hover:scale-110">
+            <ArrowsRightLeftIcon className="w-5 h-5" />
           </div>
         </div>
       </div>
