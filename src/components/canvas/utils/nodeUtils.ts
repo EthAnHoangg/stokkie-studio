@@ -112,6 +112,61 @@ export const calculateNodeDimensions = (
   };
 };
 
+export const calculateNodeDimensionsFromImage = (
+  base64Image: string,
+  mimeType: string = 'image/png',
+  maxWidth: number = 300,
+  maxHeight: number = 300
+): Promise<{ width: number; height: number }> => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const imgWidth = img.naturalWidth;
+      const imgHeight = img.naturalHeight;
+      const aspectRatio = imgWidth / imgHeight;
+      
+      // Calculate the content area (excluding header)
+      const headerHeight = 40;
+      const padding = 24; // 12px on each side
+      
+      let contentWidth: number;
+      let contentHeight: number;
+      
+      // Fit image within max dimensions while maintaining aspect ratio
+      if (aspectRatio > 1) {
+        // Landscape
+        contentWidth = Math.min(maxWidth - padding, imgWidth);
+        contentHeight = contentWidth / aspectRatio;
+        if (contentHeight > maxHeight - headerHeight - padding) {
+          contentHeight = maxHeight - headerHeight - padding;
+          contentWidth = contentHeight * aspectRatio;
+        }
+      } else {
+        // Portrait or square
+        contentHeight = Math.min(maxHeight - headerHeight - padding, imgHeight);
+        contentWidth = contentHeight * aspectRatio;
+        if (contentWidth > maxWidth - padding) {
+          contentWidth = maxWidth - padding;
+          contentHeight = contentWidth / aspectRatio;
+        }
+      }
+      
+      // Add header and padding to get total node dimensions
+      resolve({
+        width: Math.round(contentWidth + padding),
+        height: Math.round(contentHeight + headerHeight + padding)
+      });
+    };
+    
+    img.onerror = () => {
+      // Fallback to default size on error
+      resolve({ width: 200, height: 240 });
+    };
+    
+    img.src = `data:${mimeType};base64,${base64Image}`;
+  });
+};
+
 export const createAnalysisNode = (
   x: number,
   y: number,

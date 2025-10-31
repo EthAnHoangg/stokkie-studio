@@ -125,11 +125,29 @@ export const useCanvasGeneration = ({
     try {
       const result = await enhanceImage(node.imageData, node.mimeType || 'image/png', instruction);
       
-      setNodes(prev => prev.map(n => 
-        n.id === newNode.id 
-          ? { ...n, imageData: result.base64, status: 'complete' as const }
-          : n
-      ));
+      // Calculate proper dimensions based on the result image
+      const { calculateNodeDimensionsFromImage } = await import('../utils/nodeUtils');
+      const dimensions = await calculateNodeDimensionsFromImage(result.base64, node.mimeType || 'image/png');
+      
+      setNodes(prev => prev.map(n => {
+        if (n.id === newNode.id) {
+          const centerX = n.x + n.width / 2;
+          const centerY = n.y + n.height / 2;
+          return {
+            ...n,
+            imageData: result.base64,
+            status: 'complete' as const,
+            width: dimensions.width,
+            height: dimensions.height,
+            x: centerX - dimensions.width / 2,
+            y: centerY - dimensions.height / 2,
+            inputPorts: [{ id: 'input', type: 'input', x: 0, y: dimensions.height / 2 }],
+            outputPorts: [{ id: 'output', type: 'output', x: dimensions.width, y: dimensions.height / 2 }]
+          };
+        }
+        return n;
+      }));
+      
       saveToHistory();
       return true;
     } catch (err) {
@@ -168,11 +186,28 @@ export const useCanvasGeneration = ({
     try {
       const result = await inpaintImage(node.imageData, node.mimeType || 'image/png', maskBase64, instruction);
       
-      setNodes(prev => prev.map(n => 
-        n.id === newNode.id 
-          ? { ...n, imageData: result.base64, status: 'complete' as const }
-          : n
-      ));
+      // Calculate proper dimensions based on the result image
+      const { calculateNodeDimensionsFromImage } = await import('../utils/nodeUtils');
+      const dimensions = await calculateNodeDimensionsFromImage(result.base64, node.mimeType || 'image/png');
+      
+      setNodes(prev => prev.map(n => {
+        if (n.id === newNode.id) {
+          const centerX = n.x + n.width / 2;
+          const centerY = n.y + n.height / 2;
+          return {
+            ...n,
+            imageData: result.base64,
+            status: 'complete' as const,
+            width: dimensions.width,
+            height: dimensions.height,
+            x: centerX - dimensions.width / 2,
+            y: centerY - dimensions.height / 2,
+            inputPorts: [{ id: 'input', type: 'input', x: 0, y: dimensions.height / 2 }],
+            outputPorts: [{ id: 'output', type: 'output', x: dimensions.width, y: dimensions.height / 2 }]
+          };
+        }
+        return n;
+      }));
       
       addToGallery(result.base64, `Inpaint: ${instruction}`);
       saveToHistory();
@@ -211,7 +246,30 @@ export const useCanvasGeneration = ({
       const mimeType = node.mimeType || 'image/png';
       const results = await generateImageVariation(node.imageData, mimeType, variationPrompt.trim(), 1);
       if (results[0] instanceof Error) throw results[0];
-      setNodes(prev => prev.map(n => n.id === newNode.id ? { ...n, imageData: results[0] as string, status: 'complete' as const } : n));
+      
+      // Calculate proper dimensions based on the result image
+      const { calculateNodeDimensionsFromImage } = await import('../utils/nodeUtils');
+      const dimensions = await calculateNodeDimensionsFromImage(results[0] as string, mimeType);
+      
+      setNodes(prev => prev.map(n => {
+        if (n.id === newNode.id) {
+          const centerX = n.x + n.width / 2;
+          const centerY = n.y + n.height / 2;
+          return {
+            ...n,
+            imageData: results[0] as string,
+            status: 'complete' as const,
+            width: dimensions.width,
+            height: dimensions.height,
+            x: centerX - dimensions.width / 2,
+            y: centerY - dimensions.height / 2,
+            inputPorts: [{ id: 'input', type: 'input', x: 0, y: dimensions.height / 2 }],
+            outputPorts: [{ id: 'output', type: 'output', x: dimensions.width, y: dimensions.height / 2 }]
+          };
+        }
+        return n;
+      }));
+      
       addToGallery(results[0] as string, variationPrompt.trim());
       saveToHistory();
       return true;

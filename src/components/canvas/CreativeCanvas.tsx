@@ -30,6 +30,8 @@ import { useViewportControls } from './hooks/useViewportControls';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import type { SnapGuide } from './utils/snapping';
 
+
+
 type BackgroundPattern = 'dots' | 'plain';
 
 
@@ -41,10 +43,16 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
+
+
   // Canvas state (hydrate from IndexedDB on mount)
   const [nodes, setNodes] = useState<CanvasNode[]>([]);
   const [connections, setConnections] = useState<Connection[]>([]);
   const [viewport, setViewport] = useState<Viewport>({ x: 400, y: 300, zoom: 1 });
+  // Guard to avoid overwriting saved data with defaults before hydration completes
+  const [isHydrated, setIsHydrated] = useState(false);
+
+
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -171,17 +179,19 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
 
   // Helper to persist nodes without imageData in IDB
   const saveNodesToDB = useCallback(async (nodesToSave: CanvasNode[]) => {
+    if (!isHydrated) return; // avoid writing defaults before hydration
     const nodesWithoutImages = nodesToSave.map(node => ({
       ...node,
       imageData: undefined
     }));
     try { await kvSet('canvas-nodes', nodesWithoutImages); } catch { }
-  }, []);
+  }, [isHydrated]);
 
   // Persist canvas nodes to IDB (excluding imageData)
   useEffect(() => {
     saveNodesToDB(nodes);
   }, [nodes, saveNodesToDB]);
+
 
   // Hydrate state from IDB on mount
   useEffect(() => {
@@ -209,6 +219,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
         if (savedGallery) {
           setGalleryImages(savedGallery.map((img: any) => ({ ...img, createdAt: new Date(img.createdAt) })));
         }
+        setIsHydrated(true);
       } catch { }
     })();
     return () => { cancelled = true; };
@@ -216,53 +227,85 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
 
   // Persist any available imageData to IndexedDB for durability
   useEffect(() => {
+    if (!isHydrated) return;
     const toPersist = nodes.filter(n => n.imageData);
     if (toPersist.length === 0) return;
     toPersist.forEach(n => {
       saveImageToIDB(n.id, n.imageData as string, n.mimeType);
     });
-  }, [nodes]);
+  }, [nodes, isHydrated]);
 
-  // On first mount, try to hydrate missing imageData from IndexedDB
+  // Hydrate missing gallery image base64 from IndexedDB
   useEffect(() => {
+    if (!isHydrated) return;
+    const missing = galleryImages.filter(g => !g.base64).map(g => g.id);
+    if (missing.length === 0) return;
     let cancelled = false;
-    const missingIds = nodes.filter(n => !n.imageData).map(n => n.id);
+    (async () => {
+      try {
+        const map = await getManyImagesFromIDB(missing);
+        if (cancelled) return;
+        const updated = galleryImages.map(g => {
+          if (g.base64) return g;
+          const rec = map[g.id];
+          return rec?.base64 ? { ...g, base64: rec.base64 } : g;
+        });
+        setGalleryImages(updated);
+      } catch {}
+    })();
+    return () => { cancelled = true; };
+  }, [galleryImages, isHydrated]);
+
+  // Hydrate missing imageData from IndexedDB whenever nodes change and any imageData is missing
+  useEffect(() => {
+    if (!isHydrated) return;
+    // Find nodes with missing imageData for any image-bearing node types
+    const IMAGE_BEARING_TYPES = new Set(['image', 'generate', 'enhance', 'inpaint', 'upload']);
+    const missingIds = nodes
+      .filter(n => IMAGE_BEARING_TYPES.has(n.type as any) && !n.imageData)
+      .map(n => n.id);
     if (missingIds.length === 0) return;
+    let cancelled = false;
     (async () => {
       try {
         const map = await getManyImagesFromIDB(missingIds);
         if (cancelled) return;
+        let changed = false;
         const hydrated = nodes.map(n => {
-          if (n.imageData) return n;
-          const rec = map[n.id];
-          if (rec?.base64) {
-            return { ...n, imageData: rec.base64, mimeType: rec.mimeType || n.mimeType } as CanvasNode;
+          if (IMAGE_BEARING_TYPES.has(n.type as any) && !n.imageData) {
+            const rec = map[n.id];
+            if (rec?.base64) {
+              changed = true;
+              return { ...n, imageData: rec.base64, mimeType: rec.mimeType || n.mimeType } as CanvasNode;
+            }
           }
           return n;
         });
-        setNodes(hydrated);
+        if (changed) setNodes(hydrated);
       } catch { }
     })();
     return () => { cancelled = true; };
-    // purposefully run only on mount; eslint disabled via dependency list
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [nodes, isHydrated]);
 
   useEffect(() => {
+    if (!isHydrated) return;
     kvSet('canvas-connections', connections).catch(() => { });
-  }, [connections]);
+  }, [connections, isHydrated]);
 
   useEffect(() => {
+    if (!isHydrated) return;
     kvSet('canvas-viewport', viewport).catch(() => { });
-  }, [viewport]);
+  }, [viewport, isHydrated]);
 
   // Persist background pattern preference
   useEffect(() => {
+    if (!isHydrated) return;
     kvSet('canvas-background-pattern', backgroundPattern).catch(() => { });
-  }, [backgroundPattern]);
+  }, [backgroundPattern, isHydrated]);
 
   // Persist gallery images (metadata-only to avoid quota)
   useEffect(() => {
+    if (!isHydrated) return;
     const MAX_PERSISTED = 12;
     const galleryToSave = galleryImages.slice(0, MAX_PERSISTED).map(img => ({
       id: img.id,
@@ -270,7 +313,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
       createdAt: img.createdAt.toISOString()
     }));
     kvSet('canvas-gallery', galleryToSave).catch(() => { });
-  }, [galleryImages]);
+  }, [galleryImages, isHydrated]);
 
   // Convert screen coordinates to canvas coordinates
   const screenToCanvas = useCallback((screenX: number, screenY: number) => {
@@ -1203,12 +1246,33 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   };
 
   // Add generated image to canvas as node
-  const handleAddGeneratedToCanvas = (result: { id: string; base64: string; prompt: string }) => {
+  const handleAddGeneratedToCanvas = async (result: { id: string; base64: string; prompt: string }) => {
     const canvasCenter = screenToCanvas(window.innerWidth / 2, window.innerHeight / 2);
     const newNode = createImageNode(canvasCenter.x, canvasCenter.y, result.base64, 'image/png');
     newNode.prompt = result.prompt;
     setNodes(prev => [...prev.map(n => ({ ...n, selected: false })), newNode]);
     setSelectedNodeId(newNode.id);
+
+    // Adjust node size to match image aspect ratio
+    try {
+      const { calculateNodeDimensionsFromImage } = await import('./utils/nodeUtils');
+      const dims = await calculateNodeDimensionsFromImage(result.base64, 'image/png');
+      setNodes(prev => prev.map(n => {
+        if (n.id !== newNode.id) return n;
+        const centerX = n.x + n.width / 2;
+        const centerY = n.y + n.height / 2;
+        return {
+          ...n,
+          width: dims.width,
+          height: dims.height,
+          x: centerX - dims.width / 2,
+          y: centerY - dims.height / 2,
+          inputPorts: [{ id: 'input', type: 'input', x: 0, y: dims.height / 2 }],
+          outputPorts: [{ id: 'output', type: 'output', x: dims.width, y: dims.height / 2 }]
+        };
+      }));
+    } catch {}
+
     setTimeout(() => saveToHistory(), 100);
   };
 
@@ -1264,6 +1328,8 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     onError
   });
 
+  const enhancedHandleMouseMove = handleMouseMove;
+
   return (
     <div className="h-full w-full">
       {/* Main Canvas */}
@@ -1290,7 +1356,18 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
           nodeCount={nodes.length}
           setViewport={setViewport}
           onZoomToSelection={handleZoomToSelection}
+          isCollaborationEnabled={false as any}
+          isAuthenticated={false}
+          onShare={undefined as any}
+          onToggleComments={undefined as any}
+          onToggleVersionHistory={undefined as any}
+          onSaveVersion={undefined as any}
+          unresolvedCommentCount={0}
+          connectedUserCount={0}
+          remoteUsers={[] as any}
         />
+
+
 
         {/* Canvas */}
         <div ref={containerRef} className="w-full h-full relative">
@@ -1300,7 +1377,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
             aria-label="Canvas workspace. Use V for Select, H or Space for Hand/Pan. Cmd/Ctrl + Plus/Minus to zoom."
             title="Canvas: V=Select, H/Space=Hand, Cmd/Ctrl +/−=Zoom, Shift+F=Fit"
             onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
+            onMouseMove={enhancedHandleMouseMove}
             onMouseUp={handleMouseUp}
             onMouseLeave={handleMouseUp}
             onContextMenu={(e) => e.preventDefault()}
@@ -1339,6 +1416,8 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
             setNodes(prev => prev.map(n => ({ ...n, selected: n.id === nodeId })));
             setTimeout(() => handleDuplicateNodes(), 0);
           }}
+          isAuthenticated={false}
+          onAddComment={undefined as any}
         />
 
         {/* Asset Generation Modal */}
@@ -1479,6 +1558,8 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
         images={galleryImages}
         onAddToCanvas={handleAddGeneratedToCanvas}
       />
+
+
     </div>
   );
 };

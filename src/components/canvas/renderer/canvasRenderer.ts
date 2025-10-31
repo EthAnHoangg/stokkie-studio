@@ -141,7 +141,8 @@ export function renderCanvas(params: RenderParams) {
     const isHovered = hoveredNodeId === node.id;
     const isSelected = node.selected;
     const radius = 20;
-    const drawRoundedRect = (x: number, y: number, width: number, height: number, r: number) => {
+    // Helper for rounded rectangles
+    function drawNodeRoundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, r: number) {
       ctx.beginPath();
       ctx.moveTo(x + r, y);
       ctx.lineTo(x + width - r, y);
@@ -153,140 +154,71 @@ export function renderCanvas(params: RenderParams) {
       ctx.lineTo(x, y + r);
       ctx.quadraticCurveTo(x, y, x + r, y);
       ctx.closePath();
-    };
+    }
 
-    const shadowOffset = 8;
-    const shadowBlur = 16;
-    ctx.save();
-    ctx.shadowColor = canvasColors.nodeShadowDark;
-    ctx.shadowBlur = shadowBlur;
-    ctx.shadowOffsetX = shadowOffset;
-    ctx.shadowOffsetY = shadowOffset;
-    ctx.fillStyle = isSelected ? canvasColors.nodeBackgroundSelected : isHovered ? canvasColors.nodeBackgroundHover : canvasColors.nodeBackground;
-    drawRoundedRect(node.x, node.y, node.width, node.height, radius);
-    ctx.fill();
-    ctx.restore();
+    // Helper to draw node header
+    function drawNodeHeader(ctx: CanvasRenderingContext2D, node: CanvasNode, radius: number, headerHeight: number, canvasColors: RenderColors, fontSize: (basePx: number) => number) {
+      ctx.fillStyle = canvasColors.nodeHeaderBackground;
+      ctx.beginPath();
+      ctx.moveTo(node.x + radius, node.y);
+      ctx.lineTo(node.x + node.width - radius, node.y);
+      ctx.quadraticCurveTo(node.x + node.width, node.y, node.x + node.width, node.y + radius);
+      ctx.lineTo(node.x + node.width, node.y + headerHeight);
+      ctx.lineTo(node.x, node.y + headerHeight);
+      ctx.lineTo(node.x, node.y + radius);
+      ctx.quadraticCurveTo(node.x, node.y, node.x + radius, node.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = canvasColors.nodeBorder;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(node.x + 12, node.y + headerHeight);
+      ctx.lineTo(node.x + node.width - 12, node.y + headerHeight);
+      ctx.stroke();
+      ctx.fillStyle = canvasColors.nodeHeaderText;
+      ctx.font = `600 ${fontSize(11)}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
+      ctx.textAlign = 'left';
+      (ctx as any).letterSpacing = '0.5px';
+      const displayType = node.type === 'empty' ? 'IMAGE' : node.type.toUpperCase();
+      ctx.fillText(displayType, node.x + 16, node.y + 25);
+    }
 
-    ctx.save();
-    ctx.shadowColor = canvasColors.nodeShadowLight;
-    ctx.shadowBlur = shadowBlur;
-    ctx.shadowOffsetX = -shadowOffset / 2;
-    ctx.shadowOffsetY = -shadowOffset / 2;
-    ctx.fillStyle = isSelected ? canvasColors.nodeBackgroundSelected : isHovered ? canvasColors.nodeBackgroundHover : canvasColors.nodeBackground;
-    drawRoundedRect(node.x, node.y, node.width, node.height, radius);
-    ctx.fill();
-    ctx.restore();
-
-    ctx.fillStyle = isSelected ? canvasColors.nodeBackgroundSelected : isHovered ? canvasColors.nodeBackgroundHover : canvasColors.nodeBackground;
-    drawRoundedRect(node.x, node.y, node.width, node.height, radius);
-    ctx.fill();
-    // Selection glow pulse
-    if (isSelected) {
-      const pulse = (Math.sin(time / 300) + 1) / 2; // 0..1
+    // Helper to draw selection glow pulse
+    function drawSelectionPulse(ctx: CanvasRenderingContext2D, node: CanvasNode, radius: number, time: number, color: string) {
+      const pulse = (Math.sin(time / 300) + 1) / 2;
       const glow = 6 + pulse * 6;
       ctx.save();
-      ctx.shadowColor = canvasColors.nodeBorderSelected;
+      ctx.shadowColor = color;
       ctx.shadowBlur = glow;
-      ctx.strokeStyle = canvasColors.nodeBorderSelected;
+      ctx.strokeStyle = color;
       ctx.lineWidth = 2;
-      drawRoundedRect(node.x, node.y, node.width, node.height, radius);
+      drawNodeRoundedRect(ctx, node.x, node.y, node.width, node.height, radius);
       ctx.stroke();
       ctx.restore();
     }
 
-    ctx.strokeStyle = isSelected ? canvasColors.nodeBorderSelected : isHovered ? canvasColors.nodeBorderHover : canvasColors.nodeBorder;
-    ctx.lineWidth = isSelected ? 3 : 1;
-    ctx.stroke();
-
-    // (Selection outline/handles will be drawn AFTER header/content so they stay on top)
-
-    const headerHeight = 40;
-    ctx.fillStyle = canvasColors.nodeHeaderBackground;
-    ctx.beginPath();
-    ctx.moveTo(node.x + radius, node.y);
-    ctx.lineTo(node.x + node.width - radius, node.y);
-    ctx.quadraticCurveTo(node.x + node.width, node.y, node.x + node.width, node.y + radius);
-    ctx.lineTo(node.x + node.width, node.y + headerHeight);
-    ctx.lineTo(node.x, node.y + headerHeight);
-    ctx.lineTo(node.x, node.y + radius);
-    ctx.quadraticCurveTo(node.x, node.y, node.x + radius, node.y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = canvasColors.nodeBorder;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(node.x + 12, node.y + headerHeight);
-    ctx.lineTo(node.x + node.width - 12, node.y + headerHeight);
-    ctx.stroke();
-
-    ctx.fillStyle = canvasColors.nodeHeaderText;
-    ctx.font = `600 ${fontSize(11)}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
-    ctx.textAlign = 'left';
-    (ctx as any).letterSpacing = '0.5px';
-    const displayType = node.type === 'empty' ? 'IMAGE' : node.type.toUpperCase();
-    ctx.fillText(displayType, node.x + 16, node.y + 25);
-
-    // Re-stroke the outer border last so it appears above the header fill
-    ctx.strokeStyle = isSelected ? canvasColors.nodeBorderSelected : isHovered ? canvasColors.nodeBorderHover : canvasColors.nodeBorder;
-    ctx.lineWidth = isSelected ? 3 : 1;
-    drawRoundedRect(node.x, node.y, node.width, node.height, radius);
-    ctx.stroke();
-
-    // Add selection corner handles on top of everything for clear visibility
-    if (isSelected) {
-      const handleSize = 8;
-      const handleRadius = 4;
-      ctx.fillStyle = canvasColors.nodeBorderSelected;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
-
-      const corners = [
-        { x: node.x - handleSize / 2, y: node.y - handleSize / 2 },
-        { x: node.x + node.width - handleSize / 2, y: node.y - handleSize / 2 },
-        { x: node.x - handleSize / 2, y: node.y + node.height - handleSize / 2 },
-        { x: node.x + node.width - handleSize / 2, y: node.y + node.height - handleSize / 2 }
-      ];
-
-      corners.forEach(({ x, y }) => {
-        ctx.beginPath();
-        ctx.roundRect(x, y, handleSize, handleSize, handleRadius);
-        ctx.fill();
-        ctx.stroke();
-      });
-    }
-
-    if (node.type === 'analysis') {
-      // Draw abstract analysis card content with clipping to avoid bleed when zoomed out
+    // Helper to draw analysis effect content
+    function drawAnalysisCardContent(ctx: CanvasRenderingContext2D, node: CanvasNode, isDark: boolean, headerHeight: number, fontSize: (basePx: number) => number, imageCache: Map<string, HTMLImageElement>, requestRender: () => void) {
       const bodyPadding = 12;
       const contentY = node.y + headerHeight + bodyPadding;
       const contentHeight = Math.max(0, node.height - headerHeight - bodyPadding * 2);
       const contentWidth = Math.max(0, node.width - bodyPadding * 2);
       const radiusInner = 10;
-
-      const makeInnerPath = () => {
-        ctx.beginPath();
-        ctx.moveTo(node.x + bodyPadding + radiusInner, contentY);
-        ctx.lineTo(node.x + bodyPadding + contentWidth - radiusInner, contentY);
-        ctx.quadraticCurveTo(node.x + bodyPadding + contentWidth, contentY, node.x + bodyPadding + contentWidth, contentY + radiusInner);
-        ctx.lineTo(node.x + bodyPadding + contentWidth, contentY + contentHeight - radiusInner);
-        ctx.quadraticCurveTo(node.x + bodyPadding + contentWidth, contentY + contentHeight, node.x + bodyPadding + contentWidth - radiusInner, contentY + contentHeight);
-        ctx.lineTo(node.x + bodyPadding + radiusInner, contentY + contentHeight);
-        ctx.quadraticCurveTo(node.x + bodyPadding, contentY + contentHeight, node.x + bodyPadding, contentY + contentHeight - radiusInner);
-        ctx.lineTo(node.x + bodyPadding, contentY + radiusInner);
-        ctx.quadraticCurveTo(node.x + bodyPadding, contentY, node.x + bodyPadding + radiusInner, contentY);
-        ctx.closePath();
-      };
-
+      // Main fill
       ctx.save();
       ctx.fillStyle = isDark ? 'rgba(59, 130, 246, 0.08)' : 'rgba(59, 130, 246, 0.08)';
-      makeInnerPath();
+      ctx.beginPath();
+      ctx.moveTo(node.x + bodyPadding + radiusInner, contentY);
+      ctx.lineTo(node.x + bodyPadding + contentWidth - radiusInner, contentY);
+      ctx.quadraticCurveTo(node.x + bodyPadding + contentWidth, contentY, node.x + bodyPadding + contentWidth, contentY + radiusInner);
+      ctx.lineTo(node.x + bodyPadding + contentWidth, contentY + contentHeight - radiusInner);
+      ctx.quadraticCurveTo(node.x + bodyPadding + contentWidth, contentY + contentHeight, node.x + bodyPadding + contentWidth - radiusInner, contentY + contentHeight);
+      ctx.lineTo(node.x + bodyPadding + radiusInner, contentY + contentHeight);
+      ctx.quadraticCurveTo(node.x + bodyPadding, contentY + contentHeight, node.x + bodyPadding, contentY + contentHeight - radiusInner);
+      ctx.lineTo(node.x + bodyPadding, contentY + radiusInner);
+      ctx.quadraticCurveTo(node.x + bodyPadding, contentY, node.x + bodyPadding + radiusInner, contentY);
+      ctx.closePath();
       ctx.fill();
-
-      // Clip the inner area
-      ctx.save();
-      makeInnerPath();
-      ctx.clip();
-
       // Status pill
       const statusText = node.status === 'processing' ? 'Processing…' : node.status === 'error' ? 'Error' : 'Ready';
       const statusColor = node.status === 'processing' ? (isDark ? '#60a5fa' : '#2563eb') : node.status === 'error' ? (isDark ? '#f87171' : '#dc2626') : (isDark ? '#34d399' : '#059669');
@@ -320,8 +252,7 @@ export function renderCanvas(params: RenderParams) {
       ctx.restore();
       ctx.fillStyle = statusColor;
       ctx.fillText(statusText, pillX + pillPaddingX, pillY + pillH - 6);
-
-      // Abstract lines representing summary
+      // Summary lines
       ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
       const lineStartY = pillY + pillH + 12;
       const lineX = node.x + bodyPadding + 10;
@@ -331,9 +262,60 @@ export function renderCanvas(params: RenderParams) {
         const w = Math.max(0, Math.min(maxLineW, contentWidth * (0.8 - i * 0.12)));
         ctx.fillRect(lineX, y, w, 2);
       }
+      ctx.restore();
+    }
 
-      ctx.restore(); // end clip
-      ctx.restore(); // end analysis panel save
+    // FLAT STYLE: Remove all shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY from node rendering
+
+    // Node body: Only flat fill for selected/hovered, no shadows
+    ctx.fillStyle = isSelected ? canvasColors.nodeBackgroundSelected : isHovered ? canvasColors.nodeBackgroundHover : canvasColors.nodeBackground;
+    drawNodeRoundedRect(ctx, node.x, node.y, node.width, node.height, radius);
+    ctx.fill();
+
+    // Remove pulse shadow as well
+    // Main outline/border (only once, after fill done)
+    ctx.strokeStyle = isSelected ? canvasColors.nodeBorderSelected : isHovered ? canvasColors.nodeBorderHover : canvasColors.nodeBorder;
+    ctx.lineWidth = isSelected ? 3 : 1;
+    drawNodeRoundedRect(ctx, node.x, node.y, node.width, node.height, radius);
+    ctx.stroke();
+
+    // No more selection glow pulse (now gone)
+
+    // Header and analysis card rendering remain (but NO shadows)
+    const headerHeight = 40;
+    drawNodeHeader(ctx, node, radius, headerHeight, canvasColors, fontSize);
+
+    // Re-stroke the outer border last so it appears above the header fill
+    ctx.strokeStyle = isSelected ? canvasColors.nodeBorderSelected : isHovered ? canvasColors.nodeBorderHover : canvasColors.nodeBorder;
+    ctx.lineWidth = isSelected ? 3 : 1;
+    drawNodeRoundedRect(ctx, node.x, node.y, node.width, node.height, radius);
+    ctx.stroke();
+
+    // Add selection corner handles on top of everything for clear visibility
+    if (isSelected) {
+      const handleSize = 8;
+      const handleRadius = 4;
+      ctx.fillStyle = canvasColors.nodeBorderSelected;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+
+      const corners = [
+        { x: node.x - handleSize / 2, y: node.y - handleSize / 2 },
+        { x: node.x + node.width - handleSize / 2, y: node.y - handleSize / 2 },
+        { x: node.x - handleSize / 2, y: node.y + node.height - handleSize / 2 },
+        { x: node.x + node.width - handleSize / 2, y: node.y + node.height - handleSize / 2 }
+      ];
+
+      corners.forEach(({ x, y }) => {
+        ctx.beginPath();
+        ctx.roundRect(x, y, handleSize, handleSize, handleRadius);
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    if (node.type === 'analysis') {
+      drawAnalysisCardContent(ctx, node, isDark, headerHeight, fontSize, imageCache, requestRender);
     } else if (node.imageData) {
       let img = imageCache.get(node.id);
       if (!img) {
@@ -346,23 +328,45 @@ export function renderCanvas(params: RenderParams) {
       if (img.complete && (img as any).naturalHeight !== 0) {
         const imgPadding = 12;
         const imgY = node.y + headerHeight + imgPadding;
-        const imgHeight = node.height - headerHeight - imgPadding * 2;
-        const imgWidth = node.width - imgPadding * 2;
+        const availableHeight = node.height - headerHeight - imgPadding * 2;
+        const availableWidth = node.width - imgPadding * 2;
         const imgRadius = 12;
+        
+        // Calculate aspect ratio and fit the image within available space
+        const imgAspectRatio = (img as any).naturalWidth / (img as any).naturalHeight;
+        const availableAspectRatio = availableWidth / availableHeight;
+        
+        let drawWidth: number;
+        let drawHeight: number;
+        let offsetX = 0;
+        let offsetY = 0;
+        
+        if (imgAspectRatio > availableAspectRatio) {
+          // Image is wider - fit to width
+          drawWidth = availableWidth;
+          drawHeight = availableWidth / imgAspectRatio;
+          offsetY = (availableHeight - drawHeight) / 2;
+        } else {
+          // Image is taller - fit to height
+          drawHeight = availableHeight;
+          drawWidth = availableHeight * imgAspectRatio;
+          offsetX = (availableWidth - drawWidth) / 2;
+        }
+        
         ctx.save();
         ctx.beginPath();
-        ctx.moveTo(node.x + imgPadding + imgRadius, imgY);
-        ctx.lineTo(node.x + imgPadding + imgWidth - imgRadius, imgY);
-        ctx.quadraticCurveTo(node.x + imgPadding + imgWidth, imgY, node.x + imgPadding + imgWidth, imgY + imgRadius);
-        ctx.lineTo(node.x + imgPadding + imgWidth, imgY + imgHeight - imgRadius);
-        ctx.quadraticCurveTo(node.x + imgPadding + imgWidth, imgY + imgHeight, node.x + imgPadding + imgWidth - imgRadius, imgY + imgHeight);
-        ctx.lineTo(node.x + imgPadding + imgRadius, imgY + imgHeight);
-        ctx.quadraticCurveTo(node.x + imgPadding, imgY + imgHeight, node.x + imgPadding, imgY + imgHeight - imgRadius);
-        ctx.lineTo(node.x + imgPadding, imgY + imgRadius);
-        ctx.quadraticCurveTo(node.x + imgPadding, imgY, node.x + imgPadding + imgRadius, imgY);
+        ctx.moveTo(node.x + imgPadding + offsetX + imgRadius, imgY + offsetY);
+        ctx.lineTo(node.x + imgPadding + offsetX + drawWidth - imgRadius, imgY + offsetY);
+        ctx.quadraticCurveTo(node.x + imgPadding + offsetX + drawWidth, imgY + offsetY, node.x + imgPadding + offsetX + drawWidth, imgY + offsetY + imgRadius);
+        ctx.lineTo(node.x + imgPadding + offsetX + drawWidth, imgY + offsetY + drawHeight - imgRadius);
+        ctx.quadraticCurveTo(node.x + imgPadding + offsetX + drawWidth, imgY + offsetY + drawHeight, node.x + imgPadding + offsetX + drawWidth - imgRadius, imgY + offsetY + drawHeight);
+        ctx.lineTo(node.x + imgPadding + offsetX + imgRadius, imgY + offsetY + drawHeight);
+        ctx.quadraticCurveTo(node.x + imgPadding + offsetX, imgY + offsetY + drawHeight, node.x + imgPadding + offsetX, imgY + offsetY + drawHeight - imgRadius);
+        ctx.lineTo(node.x + imgPadding + offsetX, imgY + offsetY + imgRadius);
+        ctx.quadraticCurveTo(node.x + imgPadding + offsetX, imgY + offsetY, node.x + imgPadding + offsetX + imgRadius, imgY + offsetY);
         ctx.closePath();
         ctx.clip();
-        ctx.drawImage(img as any, node.x + imgPadding, imgY, imgWidth, imgHeight);
+        ctx.drawImage(img as any, node.x + imgPadding + offsetX, imgY + offsetY, drawWidth, drawHeight);
         ctx.restore();
       }
     } else {
@@ -425,19 +429,12 @@ export function renderCanvas(params: RenderParams) {
       }
     }
 
+    // In port rendering below, remove radial/gradient glow
     node.inputPorts.forEach(port => {
       const portSize = 8;
       const portX = node.x + port.x;
       const portY = node.y + port.y;
-      const glowGradient = ctx.createRadialGradient(portX, portY, 0, portX, portY, portSize + 4);
-      glowGradient.addColorStop(0, isDark ? 'rgba(59, 130, 246, 0.5)' : 'rgba(59, 130, 246, 0.6)');
-      glowGradient.addColorStop(1, 'rgba(59, 130, 246, 0)');
-      ctx.fillStyle = glowGradient;
-      ctx.beginPath(); ctx.arc(portX, portY, portSize + 4, 0, Math.PI * 2); ctx.fill();
-      const portGradient = ctx.createRadialGradient(portX - portSize * 0.3, portY - portSize * 0.3, 0, portX, portY, portSize);
-      portGradient.addColorStop(0, isDark ? '#60a5fa' : '#93c5fd');
-      portGradient.addColorStop(1, canvasColors.inputPort);
-      ctx.fillStyle = portGradient;
+      ctx.fillStyle = canvasColors.inputPort;
       ctx.beginPath(); ctx.arc(portX, portY, portSize, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(255, 255, 255, 0.8)';
       ctx.lineWidth = 1.5; ctx.stroke();
@@ -447,37 +444,21 @@ export function renderCanvas(params: RenderParams) {
       const portSize = 8;
       const portX = node.x + port.x;
       const portY = node.y + port.y;
-      const glowGradient = ctx.createRadialGradient(portX, portY, 0, portX, portY, portSize + 4);
-      glowGradient.addColorStop(0, isDark ? 'rgba(16, 185, 129, 0.5)' : 'rgba(16, 185, 129, 0.6)');
-      glowGradient.addColorStop(1, 'rgba(16, 185, 129, 0)');
-      ctx.fillStyle = glowGradient;
-      ctx.beginPath(); ctx.arc(portX, portY, portSize + 4, 0, Math.PI * 2); ctx.fill();
-      const portGradient = ctx.createRadialGradient(portX - portSize * 0.3, portY - portSize * 0.3, 0, portX, portY, portSize);
-      portGradient.addColorStop(0, isDark ? '#34d399' : '#6ee7b7');
-      portGradient.addColorStop(1, canvasColors.outputPort);
-      ctx.fillStyle = portGradient;
+      ctx.fillStyle = canvasColors.outputPort;
       ctx.beginPath(); ctx.arc(portX, portY, portSize, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(255, 255, 255, 0.8)';
       ctx.lineWidth = 1.5; ctx.stroke();
     });
 
+    // Button rendering for hovered node gets no shadow, just flat fill
     if (isHovered && node.imageData && node.outputPorts.length > 0) {
       const port = node.outputPorts[0];
       const buttonSize = 26;
       const buttonX = node.x + port.x;
       const buttonY = node.y + port.y;
-      ctx.save();
-      ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.5)' : 'rgba(163, 177, 198, 0.5)';
-      ctx.shadowBlur = 8;
-      ctx.shadowOffsetX = 3;
-      ctx.shadowOffsetY = 3;
-      const buttonGradient = ctx.createRadialGradient(buttonX - buttonSize * 0.15, buttonY - buttonSize * 0.15, 0, buttonX, buttonY, buttonSize / 2);
-      buttonGradient.addColorStop(0, isDark ? '#6366f1' : '#818cf8');
-      buttonGradient.addColorStop(1, isDark ? '#4f46e5' : '#6366f1');
-      ctx.fillStyle = buttonGradient;
+      ctx.fillStyle = isDark ? '#6366f1' : '#6366f1';
       ctx.beginPath(); ctx.arc(buttonX, buttonY, buttonSize / 2, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.9)';
+      ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(buttonX, buttonY, buttonSize / 2, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = '#ffffff';

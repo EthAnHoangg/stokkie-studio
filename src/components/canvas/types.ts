@@ -28,6 +28,28 @@ export interface CanvasNode {
     enhancementPrompt?: string | null;
     error?: string | null;
   };
+  // Collaboration fields
+  createdBy?: string;
+  updatedBy?: string;
+  updatedAt?: Date;
+  comments?: NodeComment[];
+}
+
+export interface NodeComment {
+  id: string;
+  userId: string;
+  userName: string;
+  content: string;
+  resolved: boolean;
+  createdAt: Date;
+}
+
+export interface RemoteUser {
+  id: string;
+  name: string;
+  color: string;
+  cursor?: { x: number; y: number };
+  selectedNodeIds?: string[];
 }
 
 export interface Connection {
