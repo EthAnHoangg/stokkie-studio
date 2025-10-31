@@ -5,7 +5,7 @@ import { runStreamingAnalysisForImage } from './services/analysis';
 // ImageGenerationPlayground removed; generation moved into Canvas
 import { QASupport } from './components/support/QASupport';
 import { CreativeCanvas } from './components/canvas/CreativeCanvas';
-import { UploadIcon, SparklesIcon, CheckIcon, ResetIcon, WarningIcon, PhotoIcon, PaletteIcon, UserIcon, PaintBrushIcon, UndoIcon, RedoIcon, QuestionMarkCircleIcon, BrandLogoIcon } from './components/common/icons';
+import { UploadIcon, SparklesIcon, CheckIcon, ResetIcon, WarningIcon, PhotoIcon, UserIcon, PaintBrushIcon, UndoIcon, RedoIcon, QuestionMarkCircleIcon, BrandLogoIcon } from './components/common/icons';
 import { DEFAULT_ADJUSTMENTS, ACCEPT_IMAGE_MIME_TYPES, MAX_IMAGE_BYTES } from './constants';
 import { fileToBase64 } from './utils';
 import { LoadingOverlay } from './components/common/LoadingOverlay';
@@ -15,12 +15,12 @@ import { ImageUploader } from './components/image-processing/ImageUploader';
 import { MetadataDisplay } from './components/analysis/MetadataDisplay';
 import { FeedbackDisplay } from './components/analysis/FeedbackDisplay';
 import { EditorialInfoDisplay as EditorialInfoDisplayComp } from './components/analysis/EditorialInfoDisplay';
+import { AnalysisResultsTabs } from './components/analysis/AnalysisResultsTabs';
 import { InpaintingCanvas, InpaintingCanvasHandles } from './components/image-processing/InpaintingCanvas';
 import { Dashboard } from './components/dashboard/Dashboard';
-import { ColorAdjustmentPanel } from './components/image-processing/ColorAdjustmentPanel';
-import { PresetPanel } from './components/image-processing/PresetPanel';
 import { ImageBatchGallery } from './components/upload/ImageBatchGallery';
 import { WorkflowChoiceCards } from './components/upload/WorkflowChoiceCards';
+import { CompactGalleryHeader } from './components/upload/CompactGalleryHeader';
 import { useTheme } from './contexts/ThemeContext';
 import { getComponentStyles } from './constants/design-system';
 
@@ -57,6 +57,43 @@ export default function App() {
   // Upload Mode State
   const [batch, setBatch] = useState<BatchImage[]>([]);
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
+
+  // Keyboard Navigation for Images
+  useEffect(() => {
+    const handleKeyPress = (e: KeyboardEvent) => {
+      // Only handle keyboard navigation in upload mode with images
+      if (appMode !== 'upload' || batch.length === 0 || !selectedImageId) return;
+
+      // Ignore if user is typing in an input/textarea
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        (e.target as HTMLElement).isContentEditable
+      ) {
+        return;
+      }
+
+      const currentIndex = batch.findIndex(img => img.id === selectedImageId);
+      if (currentIndex === -1) return;
+
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        // Previous image
+        e.preventDefault();
+        const prevIndex = currentIndex > 0 ? currentIndex - 1 : batch.length - 1;
+        setSelectedImageId(batch[prevIndex].id);
+        resetAllModes();
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        // Next image
+        e.preventDefault();
+        const nextIndex = currentIndex < batch.length - 1 ? currentIndex + 1 : 0;
+        setSelectedImageId(batch[nextIndex].id);
+        resetAllModes();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [appMode, batch, selectedImageId]);
   
   // Generation Mode State
   const [generatedImages, setGeneratedImages] = useState<GeneratedImage[]>([]);
@@ -71,7 +108,6 @@ export default function App() {
   const [isEnhancing, setIsEnhancing] = useState(false);
   const [isApplyingInpainting, setIsApplyingInpainting] = useState(false);
   const [isInpaintingMode, setIsInpaintingMode] = useState(false);
-  const [isColorAdjustmentMode, setIsColorAdjustmentMode] = useState(false);
   const [isAnalysisMode, setIsAnalysisMode] = useState(false);
   const [isAIEditingMode, setIsAIEditingMode] = useState(false);
   const [brushSize, setBrushSize] = useState(40);
@@ -194,7 +230,6 @@ export default function App() {
   // Mode management functions
   const resetAllModes = () => {
     setIsInpaintingMode(false);
-    setIsColorAdjustmentMode(false);
     setIsAnalysisMode(false);
     setIsAIEditingMode(false);
   };
@@ -387,11 +422,6 @@ export default function App() {
     }
   };
 
-  const handleStartColorAdjustment = () => {
-    resetAllModes();
-    setIsColorAdjustmentMode(true);
-    setIsAIEditingMode(true);
-  };
 
   const handleBackToChoices = () => {
     resetAllModes();
@@ -523,17 +553,6 @@ export default function App() {
     }
   };
 
-  const handleAdjustmentChange = (field: keyof ColorAdjustments, value: number) => {
-    if (!selectedImage) return;
-    const baseAdjustments = selectedImage.history[selectedImage.historyIndex]?.adjustments || DEFAULT_ADJUSTMENTS;
-    const newAdjustments = { ...baseAdjustments, [field]: value };
-    applyAdjustments(selectedImage, newAdjustments);
-  };
-
-  const handlePresetApply = (adjustments: ColorAdjustments) => {
-    if (!selectedImage) return;
-    applyAdjustments(selectedImage, adjustments);
-  };
 
   const reset = () => {
     setBatch([]);
@@ -608,7 +627,7 @@ export default function App() {
       <>
         {/* Dashboard - Keep mounted to preserve state */}
         <div style={{ display: appMode === 'dashboard' ? 'block' : 'none' }}>
-          <Dashboard batch={batch} generatedImages={generatedImages} onNavigate={(m) => setAppMode(m as AppMode)} />
+          <Dashboard batch={batch} onNavigate={(m) => setAppMode(m as AppMode)} />
         </div>
         
         {/* Canvas - Keep mounted to preserve imageData in React state */}
@@ -621,111 +640,121 @@ export default function App() {
           batch.length === 0 ? (
             <ImageUploader onImageUpload={handleImageUpload} setIsLoading={setIsUploading} setError={setError} />
           ) : (
-            // Upload/Enhance main workspace UI
-            <div className="flex flex-col gap-8">
-            <ImageBatchGallery
-              batch={batch}
-              selectedImageId={selectedImageId}
-              isDark={isDark}
-              onImageSelect={(id) => { setSelectedImageId(id); resetAllModes(); }}
-              onImageRemove={removeImage}
-              onAddMore={async (files) => {
-                if (!files) return;
-                const fileArray = Array.from(files);
-                if (fileArray.length > 0) {
-                  const supportedMimeTypes = ACCEPT_IMAGE_MIME_TYPES;
-                  const validFiles: File[] = [];
-                  const errors: string[] = [];
-
-                  fileArray.forEach((file: File) => {
-                    if (!file.type.startsWith('image/')) {
-                      errors.push(`${file.name}: Not an image file`);
-                      return;
-                    }
-                    if (!supportedMimeTypes.includes(file.type.toLowerCase())) {
-                      errors.push(`${file.name}: Unsupported format (${file.type}). Please use JPEG, PNG, GIF, or WebP.`);
-                      return;
-                    }
-                    if (file.size > MAX_IMAGE_BYTES) {
-                      errors.push(`${file.name}: File too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Maximum size is ${Math.round(MAX_IMAGE_BYTES / (1024 * 1024))}MB.`);
-                      return;
-                    }
-                    validFiles.push(file);
-                  });
-
-                  if (errors.length > 0) {
-                    setError(`Upload Issues:\n${errors.join('\n')}`);
-                    return;
-                  }
-
-                  if (validFiles.length === 0) {
-                    setError('No valid image files selected. Please use JPEG, PNG, GIF, or WebP formats.');
-                    return;
-                  }
-
-                  try {
-                    setIsUploading(true);
-                    setError(null);
-                    await addMoreImages(validFiles);
-                  } catch (err) {
-                    setError('Failed to add images.');
-                    console.error(err);
-                  } finally {
-                    setIsUploading(false);
-                  }
-                }
-              }}
-            />
-
-            <div className="flex flex-wrap justify-center items-center gap-4">
-                <button
-                    onClick={handleAnalyzeRemaining}
-                    className="group flex items-center gap-3 bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold py-3.5 px-8 rounded-xl shadow-lg shadow-violet-500/25 hover:from-violet-700 hover:to-purple-700 hover:shadow-xl hover:shadow-violet-500/30 hover:scale-[1.02] transform transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100 disabled:hover:shadow-lg"
-                    disabled={anyActionInProgress || batch.every(img => img.status !== 'idle')}
-                >
-                    <SparklesIcon className="w-5 h-5 group-hover:rotate-12 transition-transform"/>
-                    <span>Analyze Remaining</span>
-                </button>
-                <button
-                    onClick={reset}
-                    className={`group flex items-center gap-2 font-semibold py-3.5 px-8 rounded-xl transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed border shadow-sm hover:shadow-md ${isDark ? 'bg-slate-800/50 text-slate-300 hover:bg-slate-700/50 border-slate-700 hover:border-slate-600' : 'bg-white text-slate-700 hover:bg-slate-50 border-slate-300 hover:border-slate-400'}`}
-                    disabled={anyActionInProgress}
-                >
-                    <ResetIcon className="w-5 h-5 group-hover:rotate-180 transition-transform duration-500"/>
-                    <span>Start Over</span>
-                </button>
-            </div>
-
+            // Upload/Enhance main workspace UI - UNIFIED LAYOUT
+            <div className="flex flex-col h-full">
             {selectedImage && (
               <>
-                <div className={`backdrop-blur-lg border rounded-2xl p-8 flex flex-col items-center gap-8 shadow-lg ${isDark ? 'bg-slate-900/40 border-slate-700/50' : 'bg-white border-slate-200'}`}>
+                {/* Horizontal Split Layout: Image Left | Content Right */}
+                <div className={`relative z-10 backdrop-blur-lg border rounded-2xl shadow-lg overflow-hidden ${isDark ? 'bg-slate-900/40 border-slate-700/50' : 'bg-white border-slate-200'}`}>
                     { isWorkspaceLoading ? (
-                        <WorkspaceLoader message={workspaceLoadingMessage} />
+                        <div className="p-8">
+                            <WorkspaceLoader message={workspaceLoadingMessage} />
+                        </div>
                     ) : (
-                        <div className="w-full flex flex-col items-center gap-6">
-                            {currentEnhancedData ? (
-                                <ImageComparisonSlider 
-                                    originalImageUrl={sliderOriginalUrl}
-                                    enhancedImageUrl={currentEnhancedData.base64}
-                                    mimeType={selectedImage.file.mimeType}
-                                    adjustments={currentEnhancedData.adjustments}
-                                />
-                            ) : (
-                                <div className="w-full">
-                                    <div className={`rounded-2xl overflow-hidden border shadow-xl ${isDark ? 'bg-slate-800/50 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
-                                        <div className={`px-6 py-4 border-b ${isDark ? 'bg-slate-800/80 border-slate-700/50' : 'bg-white border-slate-200'}`}>
-                                            <h3 className={`text-lg font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>Selected Image</h3>
-                                            <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{selectedImage.file.file.name}</p>
-                                        </div>
-                                        <div className={`w-full aspect-video flex items-center justify-center p-4 ${isDark ? 'bg-slate-900/50' : 'bg-white'}`}>
-                                            <img src={selectedImage.file.previewUrl} alt="Selected Image" className="max-w-full max-h-full object-contain rounded-lg" />
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-0">
+                            {/* LEFT PANEL: Sticky Image Preview with Header */}
+                            <div className={`lg:sticky lg:top-0 lg:self-start lg:max-h-screen lg:overflow-y-auto border-b lg:border-b-0 lg:border-r ${isDark ? 'border-slate-700/50' : 'border-slate-200'}`}>
+                                {/* Compact Header with Gallery Dropdown */}
+                                <div className={`sticky top-0 z-50 backdrop-blur-lg border-b ${isDark ? 'bg-slate-900/60 border-slate-700/50' : 'bg-white/90 border-slate-200'}`}>
+                                  <div className="px-6 py-4">
+                                    <CompactGalleryHeader
+                                      batch={batch}
+                                      selectedImageId={selectedImageId}
+                                      isDark={isDark}
+                                      anyActionInProgress={anyActionInProgress}
+                                      onImageSelect={(id) => { setSelectedImageId(id); resetAllModes(); }}
+                                      onImageRemove={removeImage}
+                                      onAddMore={async (files) => {
+                                        if (!files) return;
+                                        const fileArray = Array.from(files);
+                                        if (fileArray.length > 0) {
+                                          const supportedMimeTypes = ACCEPT_IMAGE_MIME_TYPES;
+                                          const validFiles: File[] = [];
+                                          const errors: string[] = [];
+
+                                          fileArray.forEach((file: File) => {
+                                            if (!file.type.startsWith('image/')) {
+                                              errors.push(`${file.name}: Not an image file`);
+                                              return;
+                                            }
+                                            if (!supportedMimeTypes.includes(file.type.toLowerCase())) {
+                                              errors.push(`${file.name}: Unsupported format (${file.type}). Please use JPEG, PNG, GIF, or WebP.`);
+                                              return;
+                                            }
+                                            if (file.size > MAX_IMAGE_BYTES) {
+                                              errors.push(`${file.name}: File too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Maximum size is ${Math.round(MAX_IMAGE_BYTES / (1024 * 1024))}MB.`);
+                                              return;
+                                            }
+                                            validFiles.push(file);
+                                          });
+
+                                          if (errors.length > 0) {
+                                            setError(`Upload Issues:\n${errors.join('\n')}`);
+                                            return;
+                                          }
+
+                                          if (validFiles.length === 0) {
+                                            setError('No valid image files selected. Please use JPEG, PNG, GIF, or WebP formats.');
+                                            return;
+                                          }
+
+                                          try {
+                                            setIsUploading(true);
+                                            setError(null);
+                                            await addMoreImages(validFiles);
+                                          } catch (err) {
+                                            setError('Failed to add images.');
+                                            console.error(err);
+                                          } finally {
+                                            setIsUploading(false);
+                                          }
+                                        }
+                                      }}
+                                      onAnalyzeRemaining={handleAnalyzeRemaining}
+                                      onReset={reset}
+                                    />
+                                  </div>
+                                </div>
+
+                                <div className="p-6 space-y-5">
+                                    <div className={`p-4 rounded-xl ${isDark ? 'bg-slate-800/30' : 'bg-slate-50'}`}>
+                                        <div className="flex items-start gap-3">
+                                            <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-indigo-500/10' : 'bg-indigo-50'}`}>
+                                                <svg className={`w-5 h-5 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                                </svg>
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <h3 className={`text-sm font-semibold mb-1 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
+                                                    {currentEnhancedData ? 'Image Comparison' : 'Preview'}
+                                                </h3>
+                                                <p className={`text-xs truncate ${isDark ? 'text-slate-400' : 'text-slate-600'}`} title={selectedImage.file.file.name}>
+                                                    {selectedImage.file.file.name}
+                                                </p>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            )}
 
-                            {/* Step-by-Step Workflow */}
-                                <div className="w-full max-w-4xl flex flex-col items-center gap-6">
+                                    {currentEnhancedData ? (
+                                        <ImageComparisonSlider
+                                            originalImageUrl={sliderOriginalUrl}
+                                            enhancedImageUrl={currentEnhancedData.base64}
+                                            mimeType={selectedImage.file.mimeType}
+                                            adjustments={currentEnhancedData.adjustments}
+                                        />
+                                    ) : (
+                                        <div className={`rounded-xl overflow-hidden border shadow-lg ${isDark ? 'bg-slate-800/50 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
+                                            <div className="aspect-video flex items-center justify-center p-4">
+                                                <img src={selectedImage.file.previewUrl} alt="Selected Image" className="max-w-full max-h-full object-contain rounded-lg" />
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* RIGHT PANEL: Scrollable Content */}
+                            <div className="p-6 lg:max-h-screen lg:overflow-y-auto">
+                                <div className="space-y-6">
                                 
                                 {/* Step 1: Choose Your Path (Default State) */}
                                 {!isAnalysisMode && !isAIEditingMode && (
@@ -740,42 +769,53 @@ export default function App() {
                                 {/* Analysis Mode */}
                                 {isAnalysisMode && (
                                     <div className="w-full space-y-6">
-                                        <div className="flex items-center justify-between">
-                                            <h3 className="text-xl font-semibold text-blue-400">📊 Image Analysis</h3>
-                                            <div className="flex gap-2">
-                                                {selectedImage.status === 'complete' && currentEnhancedData && (
-                                                    <button
-                                                        onClick={handleReAnalysis}
-                                                        className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-semibold px-4 py-2 rounded-md shadow-md shadow-emerald-500/20 hover:shadow-lg hover:shadow-emerald-500/40 hover:from-emerald-700 hover:to-teal-700 transition-all"
-                                                        title="Re-analyze the enhanced version"
-                                                    >
-                                                        🔄 Re-analyze
-                                                    </button>
-                                                )}
-                                                {selectedImage.status === 'complete' && (
+                                        {/* Compact Action Bar */}
+                                        <div className={`flex items-center justify-between gap-3 p-4 rounded-xl border ${isDark ? 'bg-slate-800/30 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
+                                            <button
+                                                onClick={handleBackToChoices}
+                                                className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all ${isDark ? 'text-slate-400 hover:text-slate-300 hover:bg-slate-700/50' : 'text-slate-600 hover:text-slate-700 hover:bg-slate-100'}`}
+                                            >
+                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                                                </svg>
+                                                <span className="text-sm font-medium">Back</span>
+                                            </button>
+
+                                            {selectedImage.status === 'complete' && (
+                                                <div className="flex items-center gap-2">
+                                                    {currentEnhancedData && (
+                                                        <button
+                                                            onClick={handleReAnalysis}
+                                                            className={`group flex items-center gap-2 px-3 py-2 rounded-lg transition-all border text-sm font-medium ${isDark ? 'bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30 text-emerald-400' : 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700'}`}
+                                                            title="Re-analyze the enhanced version"
+                                                        >
+                                                            <svg className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                                            </svg>
+                                                            Re-analyze
+                                                        </button>
+                                                    )}
                                                     <button
                                                         onClick={handleStartAIEditing}
-                                                        className="bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold px-4 py-2 rounded-md shadow-md shadow-violet-500/20 hover:shadow-lg hover:shadow-violet-500/40 hover:from-violet-700 hover:to-purple-700 transition-all"
+                                                        className={`group flex items-center gap-2 px-4 py-2 rounded-lg transition-all text-sm font-medium ${isDark ? 'bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white' : 'bg-gradient-to-r from-violet-500 to-purple-500 hover:from-violet-600 hover:to-purple-600 text-white'}`}
                                                     >
-                                                        → Enhance Image
+                                                        <SparklesIcon className="w-4 h-4 group-hover:rotate-12 transition-transform" />
+                                                        Enhance Image
                                                     </button>
-                                                )}
-                                                <button
-                                                    onClick={handleBackToChoices}
-                                                    className={`font-semibold px-4 py-2 rounded-md transition-colors border ${isDark ? 'bg-white/10 text-slate-300 hover:bg-white/20 border-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border-slate-300'}`}
-                                                >
-                                                    ← Back to Options
-                                                </button>
-                                            </div>
+                                                </div>
+                                            )}
                                         </div>
                                         
                                         {selectedImage.status === 'processing' && (
-                                            <div className="text-center py-8">
-                                                <div className={`w-12 h-12 border-4 border-t-blue-500 rounded-full animate-spin mx-auto mb-4 ${isDark ? 'border-slate-700' : 'border-slate-300'}`}></div>
-                                                <p className={`mb-4 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Analyzing your image...</p>
+                                            <div className={`rounded-2xl border p-8 ${isDark ? 'bg-slate-800/30 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
+                                                <div className="text-center mb-6">
+                                                    <div className={`w-16 h-16 border-4 border-t-sky-500 rounded-full animate-spin mx-auto mb-4 ${isDark ? 'border-slate-700' : 'border-slate-300'}`}></div>
+                                                    <h4 className={`text-lg font-semibold mb-2 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>Analyzing your image...</h4>
+                                                    <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>This may take a few moments</p>
+                                                </div>
 
                                                 {/* Streaming Progress Indicators */}
-                                                <div className="max-w-md mx-auto space-y-3 text-left">
+                                                <div className="max-w-md mx-auto space-y-3">
                                                     <div className="flex items-center space-x-3">
                                                         <div className={`w-4 h-4 rounded-full flex-shrink-0 ${selectedImage.feedback ? 'bg-green-400' : 'bg-blue-400 animate-pulse'}`}></div>
                                                         <span className={`text-sm ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{selectedImage.feedback ? '✅ Content Analysis Complete' : '🔄 Analyzing content...'}</span>
@@ -801,54 +841,22 @@ export default function App() {
                                 {/* AI Editing Mode */}
                                 {isAIEditingMode && (
                                     <div className="w-full space-y-5">
-                                    {isColorAdjustmentMode ? (
-                                            <div className="w-full space-y-5">
-                                                {/* Enhanced Color Adjustment Header */}
-                                                <div className="flex items-center justify-between">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-500/30">
-                                                            <PaletteIcon className="w-5 h-5 text-white" />
-                                                        </div>
-                                                        <div>
-                                                            <h3 className={`text-xl font-bold ${isDark ? 'text-amber-300' : 'text-amber-600'}`}>Color & Tone Playground</h3>
-                                                            <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Fine-tune your image aesthetics</p>
-                                                        </div>
-                                                    </div>
-                                                    <button
-                                                        onClick={() => setIsColorAdjustmentMode(false)}
-                                                        className={`flex items-center gap-2 font-medium px-4 py-2 rounded-lg transition-all border ${isDark ? 'bg-slate-800/50 hover:bg-slate-700/50 text-slate-300 border-slate-600/50' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'}`}
-                                                    >
-                                                        ← Back to AI Tools
-                                                    </button>
-                                                </div>
-                                                
-                                                <div className="space-y-5">
-                                                    <PresetPanel onApply={handlePresetApply} disabled={anyActionInProgress} isDark={isDark} />
-                                                    <div className={`backdrop-blur-sm rounded-xl border p-6 shadow-xl ${isDark ? 'bg-gradient-to-br from-slate-800/80 to-slate-900/80 border-slate-700/50' : 'bg-gradient-to-br from-white to-slate-50 border-slate-300'}`}>
-                                                        <ColorAdjustmentPanel adjustments={currentEnhancedData?.adjustments || DEFAULT_ADJUSTMENTS} onAdjustmentChange={handleAdjustmentChange} disabled={anyActionInProgress} isDark={isDark} />
-                                                    </div>
+                                        {/* Compact Action Bar */}
+                                        <div className={`flex items-center justify-between gap-3 p-4 rounded-xl border ${isDark ? 'bg-slate-800/30 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
+                                            <button
+                                                onClick={handleBackToChoices}
+                                                className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all ${isDark ? 'text-slate-400 hover:text-slate-300 hover:bg-slate-700/50' : 'text-slate-600 hover:text-slate-700 hover:bg-slate-100'}`}
+                                            >
+                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                                                </svg>
+                                                <span className="text-sm font-medium">Back</span>
+                                            </button>
+                                            <div className="flex items-center gap-2">
+                                                <SparklesIcon className={`w-5 h-5 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`} />
+                                                <span className={`text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>AI Enhancement</span>
                                             </div>
                                         </div>
-                                    ) : (
-                                            <div className="w-full space-y-5">
-                                                {/* Enhanced Main Editing Header */}
-                                                <div className="flex items-center justify-between">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-                                                            <SparklesIcon className="w-5 h-5 text-white" />
-                                                        </div>
-                                                        <div>
-                                                            <h3 className={`text-xl font-bold ${isDark ? 'text-indigo-300' : 'text-indigo-600'}`}>AI Enhancement & Color Tools</h3>
-                                                            <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Optimize and fine-tune your images</p>
-                                                        </div>
-                                                    </div>
-                                                    <button
-                                                        onClick={handleBackToChoices}
-                                                        className={`flex items-center gap-2 font-medium px-4 py-2 rounded-lg transition-all border ${isDark ? 'bg-slate-800/50 hover:bg-slate-700/50 text-slate-300 border-slate-600/50' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'}`}
-                                                    >
-                                                        ← Back to Options
-                                                    </button>
-                                                </div>
                                                 
                                                 {/* Enhanced AI Suggestion Card */}
                                                 {selectedImage.feedback && selectedImage.enhancementPrompt === '' && (
@@ -966,19 +974,6 @@ export default function App() {
 
                                                         {/* Enhanced Secondary Actions */}
                                                         <div className="flex flex-wrap items-center gap-2 pt-1">
-                                                            {/* Enhanced Color Adjustment */}
-                                                            {(currentEnhancedData || selectedImage.historyIndex === -1) && (
-                                                                <button 
-                                                                    onClick={handleStartColorAdjustment}
-                                                                    className="flex items-center gap-2 bg-gradient-to-r from-amber-600/20 to-orange-600/20 hover:from-amber-600/30 hover:to-orange-600/30 text-amber-300 font-medium px-4 py-2 rounded-lg border border-amber-500/30 transition-all disabled:opacity-50 shadow-sm hover:shadow-md" 
-                                                                    disabled={anyActionInProgress}
-                                                                    title="Fine-tune colors and tones"
-                                                                >
-                                                                    <PaletteIcon className="w-4 h-4"/> 
-                                                                    <span>Adjust Colors</span>
-                                                                </button>
-                                                            )}
-                                                            
                                                             {/* Enhanced Re-analyze */}
                                                             {currentEnhancedData && (
                                                                 <button 
@@ -994,32 +989,37 @@ export default function App() {
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </div>
-                                        )}
                                     </div>
                                 )}
+
+                                {/* Analysis Results - Now inside right panel */}
+                                {(selectedImage.feedback || selectedImage.metadata || selectedImage.editorialInfo) && (
+                                    <AnalysisResultsTabs
+                                        image={selectedImage}
+                                        isDark={isDark}
+                                        onEnhance={() => {
+                                            handleStartAIEditing();
+                                        }}
+                                        onExportMetadata={() => {
+                                            if (!selectedImage.metadata) return;
+                                            const data = `Title: ${selectedImage.metadata.title}\n\nDescription: ${selectedImage.metadata.description}\n\nKeywords: ${selectedImage.metadata.keywords.join(', ')}`;
+                                            const blob = new Blob([data], { type: 'text/plain' });
+                                            const url = URL.createObjectURL(blob);
+                                            const link = document.createElement('a');
+                                            link.href = url;
+                                            link.download = `${selectedImage.file.file.name.split('.')[0]}_metadata.txt`;
+                                            document.body.appendChild(link);
+                                            link.click();
+                                            document.body.removeChild(link);
+                                            URL.revokeObjectURL(url);
+                                        }}
+                                    />
+                                )}
+                                </div>
                             </div>
                         </div>
                     )}
                 </div>
-            
-                {(selectedImage.feedback || selectedImage.metadata || selectedImage.editorialInfo) && (
-                    <div className={`backdrop-blur-lg border rounded-2xl p-8 shadow-xl ${isDark ? 'bg-slate-900/40 border-slate-700/50' : 'bg-white border-slate-200'}`}>
-                        <div className="mb-6">
-                            <h2 className={`text-2xl font-bold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>Analysis Results</h2>
-                            <p className={`text-sm mt-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Detailed insights and recommendations for your image</p>
-                        </div>
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                            <div className={`space-y-8 ${isDark ? 'lg:border-r lg:border-slate-700/50 lg:pr-8' : 'lg:border-r lg:border-slate-200 lg:pr-8'}`}>
-                                <EditorialInfoDisplay info={selectedImage.editorialInfo} isDark={isDark} />
-                                <FeedbackDisplay feedback={selectedImage.feedback} isDark={isDark} />
-                            </div>
-                            <div>
-                                <MetadataDisplay metadata={selectedImage.metadata} isDark={isDark} />
-                            </div>
-                        </div>
-                    </div>
-                )}
               </>
             )}
           </div>

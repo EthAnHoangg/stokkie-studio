@@ -183,28 +183,19 @@ POLICY BASELINE (from contributor guide):
    - **recommendedSubmissionType**: "commercial" | "editorial"
    - **reasons**: array of short strings
 
-8. **intellectualProperty**:
-   - **trademarkOrLogoPresent**: boolean
-   - **copyrightedArtPresent**: boolean
-   - **identifiableProductsPrimarySubject**: boolean
-   - **governmentSymbolsOrDocuments**: boolean
-   - **currencyOrFinancialInstruments**: boolean
-   - **restrictedLocations**: string[]
-   - **notes**: short string
-
-9. **namesAndCharacters**:
+8. **namesAndCharacters**:
    - **realPersonNamesDetected**: string[]
    - **celebrityOrPublicFigureReferences**: string[]
    - **fictionalCharacterReferences**: string[]
    - **artistNamesOrStyles**: string[]
    - **requiresEditorialOnly**: boolean
 
-10. **aiDisclosure**:
+9. **aiDisclosure**:
    - **likelyAIGenerated**: boolean
    - **disclosureRecommended**: boolean
    - **suggestedCategory**: "Photo" | "Illustration"
 
-11. **technicalFlags**:
+10. **technicalFlags**:
    - **focusIssues**: boolean
    - **exposureIssues**: boolean
    - **compositionIssues**: boolean
@@ -212,7 +203,7 @@ POLICY BASELINE (from contributor guide):
    - **colorProfileIssues**: boolean
    - **explanation**: short string
 
-12. **recommendations**:
+11. **recommendations**:
    - **mustFixBeforeSubmission**: string[]
    - **niceToImprove**: string[]
    - **suggestedCategories**: string[]
@@ -247,18 +238,6 @@ POLICY BASELINE (from contributor guide):
               isCommerciallySuitable: { type: Type.BOOLEAN },
               recommendedSubmissionType: { type: Type.STRING },
               reasons: { type: Type.ARRAY, items: { type: Type.STRING } },
-            },
-          },
-          intellectualProperty: {
-            type: Type.OBJECT,
-            properties: {
-              trademarkOrLogoPresent: { type: Type.BOOLEAN },
-              copyrightedArtPresent: { type: Type.BOOLEAN },
-              identifiableProductsPrimarySubject: { type: Type.BOOLEAN },
-              governmentSymbolsOrDocuments: { type: Type.BOOLEAN },
-              currencyOrFinancialInstruments: { type: Type.BOOLEAN },
-              restrictedLocations: { type: Type.ARRAY, items: { type: Type.STRING } },
-              notes: { type: Type.STRING },
             },
           },
           namesAndCharacters: {
@@ -371,15 +350,6 @@ POLICY BASELINE (from contributor guide):
               recommendedSubmissionType: 'editorial',
               reasons: ['Blocked by AI safety filters']
             },
-            intellectualProperty: {
-              trademarkOrLogoPresent: false,
-              copyrightedArtPresent: false,
-              identifiableProductsPrimarySubject: false,
-              governmentSymbolsOrDocuments: false,
-              currencyOrFinancialInstruments: false,
-              restrictedLocations: [],
-              notes: 'Analysis unavailable due to safety block'
-            },
             namesAndCharacters: {
               realPersonNamesDetected: [],
               celebrityOrPublicFigureReferences: [],
@@ -426,6 +396,37 @@ POLICY BASELINE (from contributor guide):
 
     try {
       const result = JSON.parse(jsonText) as EditorialInfo;
+
+      // Cross-field consistency: force editorial when any blocking condition exists
+      const requiresEditorialOnly = Boolean(
+        result.namesAndCharacters && result.namesAndCharacters.requiresEditorialOnly
+      );
+      const highRiskContent = result.contentSafety && result.contentSafety.riskLevel === 'high';
+      const releaseRequired = Boolean(result.modelReleaseRequired || result.propertyReleaseRequired);
+
+      if (requiresEditorialOnly || highRiskContent || releaseRequired) {
+        const reasons: string[] = [];
+        if (result.modelReleaseRequired) {
+          reasons.push('Recognizable person present (model release required)');
+        }
+        if (result.propertyReleaseRequired) {
+          reasons.push('Recognizable private property/unique architecture present (property release required)');
+        }
+        if (requiresEditorialOnly) {
+          reasons.push('Names/characters detected require editorial-only submission');
+        }
+        if (highRiskContent) {
+          reasons.push('High content risk for commercial use');
+        }
+
+        const mergedReasons = Array.from(new Set([...(result.commercialSuitability?.reasons || []), ...reasons]));
+        result.commercialSuitability = {
+          isCommerciallySuitable: false,
+          recommendedSubmissionType: 'editorial',
+          reasons: mergedReasons,
+        };
+      }
+
       return result;
     } catch (parseError) {
       console.error('Editorial info JSON parsing failed:', parseError);
@@ -456,15 +457,6 @@ POLICY BASELINE (from contributor guide):
             isCommerciallySuitable: false,
             recommendedSubmissionType: 'editorial',
             reasons: ['Blocked by AI safety filters']
-          },
-          intellectualProperty: {
-            trademarkOrLogoPresent: false,
-            copyrightedArtPresent: false,
-            identifiableProductsPrimarySubject: false,
-            governmentSymbolsOrDocuments: false,
-            currencyOrFinancialInstruments: false,
-            restrictedLocations: [],
-            notes: 'Analysis unavailable due to safety block'
           },
           namesAndCharacters: {
             realPersonNamesDetected: [],

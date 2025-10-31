@@ -105,75 +105,63 @@ export const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info
         </div>
       )}
 
-      {info.intellectualProperty && (
-        <div>
-          <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-sky-400' : 'text-sky-700'}`}>Intellectual Property Checks</label>
-          <div className={`p-3 rounded-lg space-y-3 ${isDark ? 'bg-slate-500/10' : 'bg-slate-100'} border-0`}>
-            <div className="flex flex-wrap gap-2">
-              {info.intellectualProperty.trademarkOrLogoPresent && (
-                <span className={`${isDark ? 'bg-red-500/10 text-red-200 border-red-500/20' : 'bg-red-100 text-red-800 border-red-200'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Trademarks/Logos Present</span>
-              )}
-              {info.intellectualProperty.copyrightedArtPresent && (
-                <span className={`${isDark ? 'bg-red-500/10 text-red-200 border-red-500/20' : 'bg-red-100 text-red-800 border-red-200'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Copyrighted Art Present</span>
-              )}
-              {info.intellectualProperty.identifiableProductsPrimarySubject && (
-                <span className={`${isDark ? 'bg-amber-500/10 text-amber-200 border-amber-500/20' : 'bg-amber-100 text-amber-800 border-amber-200'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Identifiable Product Subject</span>
-              )}
-              {info.intellectualProperty.governmentSymbolsOrDocuments && (
-                <span className={`${isDark ? 'bg-amber-500/10 text-amber-200 border-amber-500/20' : 'bg-amber-100 text-amber-800 border-amber-200'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Gov Symbols/Documents</span>
-              )}
-              {info.intellectualProperty.currencyOrFinancialInstruments && (
-                <span className={`${isDark ? 'bg-amber-500/10 text-amber-200 border-amber-500/20' : 'bg-amber-100 text-amber-800 border-amber-200'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Currency/Financial Instruments</span>
-              )}
-            </div>
-            {info.intellectualProperty.restrictedLocations && info.intellectualProperty.restrictedLocations.length > 0 && (
-              <div>
-                <h5 className={`font-semibold mb-1 ${isDark ? 'text-[var(--text-secondary)]' : 'text-slate-700'}`}>Restricted Locations</h5>
-                <div className="flex flex-wrap gap-2">
-                  {info.intellectualProperty.restrictedLocations.map((loc, i) => (
-                    <span key={i} className={`${isDark ? 'bg-slate-400/10 text-[var(--text-primary)] border-slate-400/20' : 'bg-slate-100 text-slate-800 border-slate-300'} text-xs font-medium px-2.5 py-1 rounded-full border`}>{loc}</span>
-                  ))}
-                </div>
-              </div>
-            )}
-            {info.intellectualProperty.notes && (
-              <p className={`text-sm ${isDark ? 'text-[var(--text-secondary)]' : 'text-slate-700'}`}>{info.intellectualProperty.notes}</p>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Intellectual Property Checks removed as requested */}
 
-      {info.namesAndCharacters && (
-        <div>
-          <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-sky-400' : 'text-sky-700'}`}>Names & Characters</label>
-          <div className={`p-3 rounded-lg space-y-3 ${isDark ? 'bg-slate-500/10' : 'bg-slate-100'} border-0`}>
-            {info.namesAndCharacters.requiresEditorialOnly && (
+      <div>
+        <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-sky-400' : 'text-sky-700'}`}>Names & Characters</label>
+        {info.namesAndCharacters ? (
+          (() => {
+            const nc = info.namesAndCharacters;
+            const arraysEmpty =
+              (!nc.realPersonNamesDetected || nc.realPersonNamesDetected.length === 0) &&
+              (!nc.celebrityOrPublicFigureReferences || nc.celebrityOrPublicFigureReferences.length === 0) &&
+              (!nc.fictionalCharacterReferences || nc.fictionalCharacterReferences.length === 0) &&
+              (!nc.artistNamesOrStyles || nc.artistNamesOrStyles.length === 0);
+            const showGoodDefault = !nc.requiresEditorialOnly && arraysEmpty;
+            if (showGoodDefault) {
+              return (
+                <div className={`p-3 rounded-lg flex items-center gap-2 ${isDark ? 'bg-green-500/10 border border-green-500/20' : 'bg-green-50 border border-green-200'}`}>
+                  <CheckIcon className={`w-5 h-5 ${isDark ? 'text-green-400' : 'text-green-600'}`} />
+                  <p className={`text-sm ${isDark ? 'text-green-300' : 'text-green-700'}`}>No celebrity names, fictional characters, or editorial-only content detected</p>
+                </div>
+              );
+            }
+            return (
+              <div className={`p-3 rounded-lg space-y-3 ${isDark ? 'bg-slate-500/10' : 'bg-slate-100'} border-0`}>
+            {nc.requiresEditorialOnly && (
               <div className="flex items-center gap-2">
                 <WarningIcon className={`w-5 h-5 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}/>
                 <span className={`text-sm ${isDark ? 'text-amber-200' : 'text-amber-700'}`}>Requires editorial-only due to detected names/characters</span>
               </div>
             )}
             <div className="flex flex-wrap gap-2">
-              {info.namesAndCharacters.realPersonNamesDetected?.map((n, i) => (
+              {nc.realPersonNamesDetected?.map((n, i) => (
                 <span key={`real-${i}`} className={`${isDark ? 'bg-slate-400/10 text-[var(--text-primary)] border-slate-400/20' : 'bg-slate-100 text-slate-800 border-slate-300'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Real Name: {n}</span>
               ))}
-              {info.namesAndCharacters.celebrityOrPublicFigureReferences?.map((n, i) => (
+              {nc.celebrityOrPublicFigureReferences?.map((n, i) => (
                 <span key={`cel-${i}`} className={`${isDark ? 'bg-red-500/10 text-red-200 border-red-500/20' : 'bg-red-100 text-red-800 border-red-200'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Celebrity: {n}</span>
               ))}
-              {info.namesAndCharacters.fictionalCharacterReferences?.map((n, i) => (
+              {nc.fictionalCharacterReferences?.map((n, i) => (
                 <span key={`fic-${i}`} className={`${isDark ? 'bg-red-500/10 text-red-200 border-red-500/20' : 'bg-red-100 text-red-800 border-red-200'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Fictional: {n}</span>
               ))}
-              {info.namesAndCharacters.artistNamesOrStyles?.map((n, i) => (
+              {nc.artistNamesOrStyles?.map((n, i) => (
                 <span key={`art-${i}`} className={`${isDark ? 'bg-amber-500/10 text-amber-200 border-amber-500/20' : 'bg-amber-100 text-amber-800 border-amber-200'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Artist/Style: {n}</span>
               ))}
             </div>
           </div>
-        </div>
-      )}
+            );
+          })()
+        ) : (
+          <div className={`p-3 rounded-lg flex items-center gap-2 ${isDark ? 'bg-green-500/10 border border-green-500/20' : 'bg-green-50 border border-green-200'}`}>
+            <CheckIcon className={`w-5 h-5 ${isDark ? 'text-green-400' : 'text-green-600'}`} />
+            <p className={`text-sm ${isDark ? 'text-green-300' : 'text-green-700'}`}>No celebrity names, fictional characters, or editorial-only content detected</p>
+          </div>
+        )}
+      </div>
 
-      {info.aiDisclosure && (
-        <div>
-          <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-sky-400' : 'text-sky-700'}`}>AI Disclosure</label>
+      <div>
+        <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-sky-400' : 'text-sky-700'}`}>AI Disclosure</label>
+        {info.aiDisclosure ? (
           <div className={`p-3 rounded-lg flex items-center gap-3 flex-wrap ${isDark ? 'bg-slate-500/10' : 'bg-slate-100'} border-0`}>
             {info.aiDisclosure.likelyAIGenerated ? (
               <span className={`${isDark ? 'bg-indigo-500/10 text-indigo-200 border-indigo-500/20' : 'bg-indigo-100 text-indigo-800 border-indigo-200'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Likely AI-generated</span>
@@ -185,12 +173,17 @@ export const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info
             )}
             <span className={`${isDark ? 'bg-sky-500/10 text-sky-200 border-sky-500/20' : 'bg-sky-100 text-sky-800 border-sky-200'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Category: {info.aiDisclosure.suggestedCategory}</span>
           </div>
-        </div>
-      )}
+        ) : (
+          <div className={`p-3 rounded-lg flex items-center gap-2 ${isDark ? 'bg-green-500/10 border border-green-500/20' : 'bg-green-50 border border-green-200'}`}>
+            <CheckIcon className={`w-5 h-5 ${isDark ? 'text-green-400' : 'text-green-600'}`} />
+            <p className={`text-sm ${isDark ? 'text-green-300' : 'text-green-700'}`}>Image appears to be authentic photography (not AI-generated)</p>
+          </div>
+        )}
+      </div>
 
-      {info.technicalFlags && (
-        <div>
-          <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-sky-400' : 'text-sky-700'}`}>Technical Flags</label>
+      <div>
+        <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-sky-400' : 'text-sky-700'}`}>Technical Flags</label>
+        {info.technicalFlags ? (
           <div className={`p-3 rounded-lg space-y-3 ${isDark ? 'bg-slate-500/10' : 'bg-slate-100'} border-0`}>
             <div className="flex flex-wrap gap-2">
               {info.technicalFlags.focusIssues && (
@@ -213,8 +206,13 @@ export const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info
               <p className={`text-sm ${isDark ? 'text-[var(--text-secondary)]' : 'text-slate-700'}`}>{info.technicalFlags.explanation}</p>
             )}
           </div>
-        </div>
-      )}
+        ) : (
+          <div className={`p-3 rounded-lg flex items-center gap-2 ${isDark ? 'bg-green-500/10 border border-green-500/20' : 'bg-green-50 border border-green-200'}`}>
+            <CheckIcon className={`w-5 h-5 ${isDark ? 'text-green-400' : 'text-green-600'}`} />
+            <p className={`text-sm ${isDark ? 'text-green-300' : 'text-green-700'}`}>No technical issues detected (focus, exposure, composition, noise all acceptable)</p>
+          </div>
+        )}
+      </div>
 
       {info.recommendations && (
         <div>

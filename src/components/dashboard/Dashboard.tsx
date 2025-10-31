@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { kvGet, getManyImagesFromIDB } from '../../utils/idb';
-import type { BatchImage, GeneratedImage } from '../../types';
+import type { BatchImage } from '../../types';
 import { PhotoIcon, SparklesIcon, WarningIcon, CheckIcon, QuestionMarkCircleIcon, UploadIcon } from '../common/icons';
 import { Card, SectionHeader } from '../common/ui/Card';
 import { StatCard } from '../common/ui/StatCard';
@@ -16,11 +16,10 @@ const TrendingUpIcon: React.FC<{className?: string}> = ({className}) => (
 
 interface DashboardProps {
   batch: BatchImage[];
-  generatedImages: GeneratedImage[];
   onNavigate?: (mode: 'dashboard' | 'canvas' | 'upload' | 'qa') => void;
 }
 
-export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, onNavigate }) => {
+export const Dashboard: React.FC<DashboardProps> = ({ batch, onNavigate }) => {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   
@@ -81,25 +80,22 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, on
     const processing = batch.filter(i => i.status === 'processing').length;
     const pending = batch.filter(i => i.status === 'idle').length;
     const batchErrors = batch.filter(i => i.status === 'error').length;
-    const generatedErrors = generatedImages.filter(i => i.status === 'error').length;
-    const errors = batchErrors + generatedErrors;
-    const generated = generatedImages.filter(i => i.status === 'complete').length;
-    
+
     // Add canvas statistics
     const canvasImages = canvasNodes.filter(n => n.type === 'image' && n.status === 'complete').length;
     const canvasProcessing = canvasNodes.filter(n => n.status === 'processing').length;
     const canvasErrors = canvasNodes.filter(n => n.status === 'error').length;
     const canvasGallery = galleryImages.length;
-    
-    return { 
-      total: total + canvasImages, 
-      processed: processed + canvasImages, 
-      processing: processing + canvasProcessing, 
-      pending, 
-      errors: errors + canvasErrors, 
-      generated: generated + canvasGallery 
+
+    return {
+      total: total + canvasImages,
+      processed: processed + canvasImages,
+      processing: processing + canvasProcessing,
+      pending,
+      errors: batchErrors + canvasErrors,
+      generated: canvasGallery
     };
-  }, [batch, generatedImages, canvasNodes, galleryImages]);
+  }, [batch, canvasNodes, galleryImages]);
 
   const recentUploads = useMemo(() => {
     const uploadFromBatch = batch.slice(0, 6);
@@ -120,15 +116,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, on
     return [...uploadFromCanvas, ...uploadFromBatch].slice(0, 6);
   }, [batch, canvasNodes, nodeImageMap]);
   const recentGenerated = useMemo(() => {
-    // Completed items from AI generator
-    const fromGenerator = generatedImages.filter(i => i.status === 'complete').map(img => ({
-      id: img.id,
-      base64: img.base64,
-      prompt: img.prompt,
-      source: 'generator' as const,
-      status: 'complete' as const
-    }));
-
     // Items saved by canvas gallery (explicit saves)
     const fromCanvasGallery = galleryImages.slice(0, 6).map((img: any) => ({
       id: img.id,
@@ -151,8 +138,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, on
       }));
 
     // Merge with preference and de-duplicate by content (prefer Canvas gallery entry that shows the tag)
-    // New preference order: canvas gallery → canvas nodes → generator
-    const mergedInPreference = [...fromCanvasGallery, ...fromCanvasNodes, ...fromGenerator];
+    // Preference order: canvas gallery → canvas nodes
+    const mergedInPreference = [...fromCanvasGallery, ...fromCanvasNodes];
     const seen = new Set<string>();
     const deduped: typeof mergedInPreference = [];
     for (const item of mergedInPreference) {
@@ -164,7 +151,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, generatedImages, on
       }
     }
     return deduped.slice(0, 6);
-  }, [generatedImages, galleryImages, canvasNodes, nodeImageMap, galleryImageMap]);
+  }, [galleryImages, canvasNodes, nodeImageMap, galleryImageMap]);
 
   return (
     <div className="space-y-6">
