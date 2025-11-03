@@ -908,7 +908,7 @@ export const answerQuestion = async (
     }
 
     // Create the system prompt based on context
-    const systemPrompt = `You are VisionCraft AI Assistant, an expert consultant for stock photography contributors. You specialize in helping photographers and content creators succeed on platforms like Adobe Stock, Shutterstock, Getty Images, and Unsplash.
+    const systemPrompt = `You are Stokkie Assistant, an expert consultant for stock photography contributors. You specialize in helping photographers and content creators succeed on platforms like Adobe Stock, Shutterstock, Getty Images, and Unsplash.
 
 Your expertise includes:
 - Image composition, lighting, and technical quality assessment
@@ -1006,7 +1006,7 @@ export const answerQuestionWithContext = async (
       .join('\n');
   }
 
-  const systemPrompt = `You are VisionCraft AI Assistant, an expert consultant for stock photography contributors. Be direct and concise.\n${conversationContext ? `\nConversation Context:\n${conversationContext}\n` : ''}${ragContext}`;
+  const systemPrompt = `You are Stokkie Assistant, an expert consultant for stock photography contributors. Be direct and concise.\n${conversationContext ? `\nConversation Context:\n${conversationContext}\n` : ''}${ragContext}`;
 
   if (imageContext) {
     parts.push(fileToGenerativePart(imageContext.base64, imageContext.mimeType));

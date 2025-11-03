@@ -1,6 +1,6 @@
-# VisionCraft AI 🎨📸
+# Stokkie 🎨📸
 
-> **Professional Stock Photography Support Platform**  
+> **Where Intelligence meets Imagery**  
 > Transform your images into commercial success with AI-powered analysis, enhancement, and optimization tools.
 
 [![React](https://img.shields.io/badge/React-19.1.1-blue.svg)](https://reactjs.org/)
@@ -10,7 +10,7 @@
 
 ## 🌟 Overview
 
-VisionCraft AI is a comprehensive AI-powered toolkit designed to empower stock photography contributors across platforms like Adobe Stock, Shutterstock, Getty Images, and Unsplash. The platform addresses critical pain points in the stock photography workflow by providing intelligent image analysis, automated metadata generation, professional enhancement tools, and AI-powered content creation capabilities.
+Stokkie is a comprehensive AI-powered toolkit designed to empower stock photography contributors across platforms like Adobe Stock, Shutterstock, Getty Images, and Unsplash. The platform addresses critical pain points in the stock photography workflow by providing intelligent image analysis, automated metadata generation, professional enhancement tools, and AI-powered content creation capabilities.
 
 ### 🎯 Key Benefits
 
@@ -192,7 +192,7 @@ For detailed documentation, see [BATCH_ANALYSIS.md](docs/BATCH_ANALYSIS.md)
    ```
 
 5. **Open your browser**
-   Navigate to `http://localhost:3000` to start using VisionCraft AI!
+   Navigate to `http://localhost:3000` to start using Stokkie!
 
 ### Build for Production
 
@@ -367,8 +367,8 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 - **Project Lead**: [Your Name]
 - **Email**: [your.email@example.com]
-- **Website**: [https://visioncraft-ai.com](https://visioncraft-ai.com)
-- **Demo**: [https://demo.visioncraft-ai.com](https://demo.visioncraft-ai.com)
+- **Website**: [https://stokkie.app](https://stokkie.app)
+- **Demo**: [https://demo.stokkie.app](https://demo.stokkie.app)
 
 ---
 
