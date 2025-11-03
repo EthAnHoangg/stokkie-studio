@@ -4,6 +4,8 @@ import type { BatchImage } from '../../types';
 import { PhotoIcon, SparklesIcon, WarningIcon, CheckIcon, QuestionMarkCircleIcon, UploadIcon } from '../common/icons';
 import { Card, SectionHeader } from '../common/ui/Card';
 import { StatCard } from '../common/ui/StatCard';
+import { ActivityTimeline } from './ActivityTimeline';
+import { NavigationCard } from './NavigationCard';
 import { useTheme } from '../../contexts/ThemeContext';
 
 // TrendingUpIcon component
@@ -153,245 +155,221 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, onNavigate }) => {
     return deduped.slice(0, 6);
   }, [galleryImages, canvasNodes, nodeImageMap, galleryImageMap]);
 
+  // Unified activity timeline
+  const activityItems = useMemo(() => {
+    const allActivities: any[] = [];
+
+    // Add recent uploads
+    recentUploads.forEach(img => {
+      allActivities.push({
+        id: img.id,
+        type: 'upload' as const,
+        title: img.file.file.name,
+        timestamp: 'Recently',
+        thumbnail: img.file.previewUrl,
+        status: img.status
+      });
+    });
+
+    // Add recent generations
+    recentGenerated.forEach(img => {
+      allActivities.push({
+        id: img.id,
+        type: img.source === 'canvas' ? 'generate' : 'enhance' as 'generate' | 'enhance',
+        title: img.prompt,
+        timestamp: 'Recently',
+        thumbnail: img.base64 ? `data:image/png;base64,${img.base64}` : undefined,
+        status: img.status
+      });
+    });
+
+    return allActivities.slice(0, 8);
+  }, [recentUploads, recentGenerated]);
+
+  // Smart CTA based on user state
+  const primaryAction = useMemo(() => {
+    if (batch.length === 0 && canvasNodes.length === 0) {
+      return {
+        label: 'Start Creating',
+        subtitle: 'Begin your creative journey',
+        mode: 'canvas' as const,
+        icon: <SparklesIcon className="w-5 h-5" />
+      };
+    }
+    if (stats.pending > 0) {
+      return {
+        label: `Analyze ${stats.pending} Image${stats.pending > 1 ? 's' : ''}`,
+        subtitle: 'Continue your workflow',
+        mode: 'workspace' as const,
+        icon: <PhotoIcon className="w-5 h-5" />
+      };
+    }
+    return {
+      label: 'Create New',
+      subtitle: 'Start a new project',
+      mode: 'canvas' as const,
+      icon: <SparklesIcon className="w-5 h-5" />
+    };
+  }, [batch.length, canvasNodes.length, stats.pending]);
+
+  const successRate = stats.total > 0 ? Math.round((stats.processed / stats.total) * 100) : 0;
+
   return (
     <div className="space-y-6">
-      {/* Hero Section */}
-      <div className={`bg-gradient-to-r rounded-2xl p-8 backdrop-blur-sm ${isDark ? 'from-indigo-600/20 to-purple-600/20 border border-indigo-500/30' : 'from-indigo-100 to-purple-100 border border-indigo-300'}`}>
-        <div className="flex items-center justify-between">
+      {/* Hero Section - Condensed with Smart CTA */}
+      <div className={`rounded-2xl p-6 backdrop-blur-sm border ${isDark ? 'bg-gradient-to-r from-indigo-600/10 to-purple-600/10 border-indigo-500/20' : 'bg-gradient-to-r from-indigo-50 to-purple-50 border-indigo-200'}`}>
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="flex-1">
-            <h2 className={`text-3xl font-bold mb-3 ${isDark ? 'text-white' : 'text-slate-900'}`}>Welcome to Stokkie</h2>
-            <p className={`max-w-2xl mb-4 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-              Transform your images into professional stock photography with AI-powered analysis, enhancement, and generation tools.
+            <h2 className={`text-2xl font-bold mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              Welcome back to Stokkie
+            </h2>
+            <p className={`text-sm mb-3 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+              AI-powered tools for professional stock photography
             </p>
-            <div className="flex flex-wrap gap-3">
-              <button
-                onClick={() => onNavigate && onNavigate('canvas')}
-                className="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold px-6 py-3 rounded-lg transition-all shadow-lg hover:shadow-xl"
-              >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                  <path d="M3 9h18"/>
-                  <path d="M9 21V9"/>
-                </svg>
-                Creative Canvas
-              </button>
-              <button
-                onClick={() => onNavigate && onNavigate('workspace')}
-                className={`flex items-center gap-2 font-semibold px-6 py-3 rounded-lg transition-all ${isDark ? 'bg-slate-700 hover:bg-slate-600 text-white' : 'bg-white hover:bg-slate-50 text-slate-900 border border-slate-300'}`}
-              >
-                <UploadIcon className="w-4 h-4" />
-                Batch Analysis
-              </button>
+
+            {/* Inline Quick Stats */}
+            <div className="flex items-center gap-4 text-sm">
+              {stats.processed > 0 && (
+                <div className="flex items-center gap-1.5">
+                  <div className="w-2 h-2 rounded-full bg-emerald-400"></div>
+                  <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>
+                    {stats.processed} Processed
+                  </span>
+                </div>
+              )}
+              {stats.processing > 0 && (
+                <div className="flex items-center gap-1.5">
+                  <div className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></div>
+                  <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>
+                    {stats.processing} In Progress
+                  </span>
+                </div>
+              )}
+              {stats.generated > 0 && (
+                <div className="flex items-center gap-1.5">
+                  <div className="w-2 h-2 rounded-full bg-purple-400"></div>
+                  <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>
+                    {stats.generated} Generated
+                  </span>
+                </div>
+              )}
             </div>
           </div>
+
+          {/* Smart Primary CTA */}
+          <button
+            onClick={() => onNavigate && onNavigate(primaryAction.mode)}
+            className="flex items-center gap-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold px-6 py-3 rounded-xl transition-all shadow-lg hover:shadow-xl group"
+          >
+            {primaryAction.icon}
+            <div className="text-left">
+              <div className="font-bold">{primaryAction.label}</div>
+              <div className="text-xs text-indigo-100">{primaryAction.subtitle}</div>
+            </div>
+            <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <StatCard 
-          label="Total Images" 
-          value={stats.total} 
-          icon={<PhotoIcon className="w-5 h-5" />}
-        />
-        <StatCard 
-          label="Processed" 
-          value={<span className="text-emerald-400">{stats.processed}</span>} 
-          icon={<CheckIcon className="w-5 h-5" />}
-        />
-        <StatCard 
-          label="In Progress" 
-          value={<span className="text-indigo-400">{stats.processing}</span>} 
-          icon={
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2"/>
-              <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="2"/>
-            </svg>
-          }
-        />
-        <StatCard 
-          label="Pending" 
-          value={stats.pending} 
-          icon={
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2"/>
-              <path d="M12 8v5l3 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-            </svg>
-          }
-        />
-        <StatCard 
-          label="Errors" 
-          value={<span className="text-red-400">{stats.errors}</span>} 
-          icon={<WarningIcon className="w-5 h-5" />}
-        />
-        <StatCard 
-          label="Generated" 
-          value={<span className="text-fuchsia-400">{stats.generated}</span>} 
-          icon={<SparklesIcon className="w-5 h-5" />}
-        />
-      </div>
-
-      {/* Start Your Creative Workflow Section */}
-      <Card padding="lg">
-        <SectionHeader
-          title="Start Your Creative Workflow"
-          icon={<SparklesIcon className="w-5 h-5 text-purple-400" />}
-        />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <button
-            onClick={() => onNavigate && onNavigate('canvas')}
-            className={`flex items-center justify-center gap-4 p-8 rounded-xl transition-all shadow-lg hover:shadow-xl bg-gradient-to-br from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 group`}
-          >
-            <div className="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-              <svg className="w-7 h-7 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                <path d="M3 9h18"/>
-                <path d="M9 21V9"/>
-              </svg>
-            </div>
-            <div className="text-left">
-              <h3 className="text-xl font-bold text-white mb-1">Creative Canvas</h3>
-              <p className="text-sm text-indigo-100">Design, generate, and enhance with AI tools</p>
-            </div>
-          </button>
-
-          <button
+      {/* Key Metrics - Visual Hierarchy */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* PRIMARY METRIC - Large */}
+        <div className="col-span-2 lg:col-span-1">
+          <StatCard
+            size="large"
+            label="Total Processed"
+            value={stats.processed}
+            subtitle={`${stats.total} total images`}
+            icon={<CheckIcon className="w-5 h-5" />}
+            color="emerald"
+            progress={stats.total > 0 ? (stats.processed / stats.total) * 100 : 0}
             onClick={() => onNavigate && onNavigate('workspace')}
-            className={`flex items-center justify-center gap-4 p-8 rounded-xl transition-all shadow-lg hover:shadow-xl bg-gradient-to-br from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 group`}
-          >
-            <div className="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-              <UploadIcon className="w-7 h-7 text-white" />
-            </div>
-            <div className="text-left">
-              <h3 className="text-xl font-bold text-white mb-1">Image Workspace</h3>
-              <p className="text-sm text-purple-100">Analyze, enhance, and optimize your stock images</p>
-            </div>
-          </button>
+          />
         </div>
-      </Card>
 
-      {/* Recent Activity Grid - Only show if there's content */}
-      {(recentUploads.length > 0 || recentGenerated.length > 0) && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Recent Uploads */}
-          {recentUploads.length > 0 && (
-            <Card hover padding="lg">
-              <SectionHeader
-                title="Recent Images"
-                icon={<PhotoIcon className="w-5 h-5 text-indigo-400" />}
-                right={
-                <button
-                  onClick={() => onNavigate && onNavigate('workspace')}
-                  className={`text-sm font-medium transition-colors ${isDark ? 'text-indigo-400 hover:text-indigo-300' : 'text-indigo-600 hover:text-indigo-700'}`}
-                >
-                  Analyze more →
-                </button>
-                }
-              />
-              <div className="grid grid-cols-3 gap-3">
-                {recentUploads.map(img => (
-                  <div key={img.id} className={`relative aspect-square rounded-lg overflow-hidden border transition-all group ${isDark ? 'border-slate-700/50 hover:border-slate-600' : 'border-slate-300 hover:border-slate-400'}`}>
-                    {img.file.previewUrl
-                      ? <img src={img.file.previewUrl} alt={img.file.file.name} className="w-full h-full object-cover"/>
-                      : <div className={`w-full h-full ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} />}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
-                      <div className="absolute bottom-2 left-2 right-2">
-                        <p className="text-xs text-white font-medium truncate">{img.file.file.name}</p>
-                      </div>
-                    </div>
-                    {img.status === 'complete' && (
-                      <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-green-500 border-2 border-white flex items-center justify-center">
-                        <CheckIcon className="w-3 h-3 text-white" />
-                      </div>
-                    )}
-                    {img.status === 'error' && (
-                      <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-red-500 border-2 border-white flex items-center justify-center">
-                        <WarningIcon className="w-3 h-3 text-white" />
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
+        {/* SECONDARY METRICS - Compact */}
+        <StatCard
+          label="In Progress"
+          value={stats.processing}
+          icon={
+            <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+              <path fillRule="evenodd" d="M11 16a2 2 0 1 1 0 4a2 2 0 0 1 0-4Zm-6.259-3a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5Zm11.578.5a2 2 0 1 1 0 4a2 2 0 0 1 0-4ZM18.5 9.319a1.5 1.5 0 1 1 0 3a1.5 1.5 0 0 1 0-3ZM2.5 6a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5Zm15.286-.793a1 1 0 1 1 0 2a1 1 0 0 1 0-2ZM8 0a3 3 0 1 1 0 6a3 3 0 0 1 0-6Zm7.5 3a.5.5 0 1 1 0 1a.5.5 0 0 1 0-1Z"/>
+            </svg>
+          }
+          color="indigo"
+          onClick={() => stats.processing > 0 && onNavigate && onNavigate('workspace')}
+        />
+        <StatCard
+          label="Generated"
+          value={stats.generated}
+          icon={<SparklesIcon className="w-5 h-5" />}
+          color="purple"
+          onClick={() => stats.generated > 0 && onNavigate && onNavigate('canvas')}
+        />
+        <StatCard
+          label="Success Rate"
+          value={`${successRate}%`}
+          subtitle={stats.errors > 0 ? `${stats.errors} errors` : 'All good'}
+          icon={successRate >= 90 ? <CheckIcon className="w-5 h-5" /> : <WarningIcon className="w-5 h-5" />}
+          color={successRate >= 90 ? 'emerald' : stats.errors > 0 ? 'red' : 'default'}
+        />
+      </div>
 
-          {/* Recent Generates */}
-          {recentGenerated.length > 0 && (
-            <Card hover padding="lg">
-              <SectionHeader 
-                title="Recent Generations" 
-                icon={<SparklesIcon className="w-5 h-5 text-purple-400" />}
-              />
-              <div className="grid grid-cols-3 gap-3">
-                {recentGenerated.map(img => (
-                  <div key={img.id} className={`relative aspect-square rounded-lg overflow-hidden border transition-all group ${isDark ? 'border-slate-700/50 hover:border-slate-600' : 'border-slate-300 hover:border-slate-400'}`}>
-                    {img.base64
-                      ? <img src={`data:image/png;base64,${img.base64}`} alt={img.prompt} className="w-full h-full object-cover"/>
-                      : <div className={`w-full h-full ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} />}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
-                      <div className="absolute bottom-2 left-2 right-2">
-                        <p className="text-xs text-white font-medium line-clamp-2">{img.prompt}</p>
-                        {img.source === 'canvas' && (
-                          <span className="inline-block mt-1 px-2 py-0.5 bg-indigo-600 text-white text-xs rounded">Canvas</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
-        </div>
+      {/* Navigation Cards - Unified Section */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <NavigationCard
+          title="Creative Canvas"
+          description="Generate, enhance, and compose with AI-powered visual tools"
+          icon={
+            <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <path d="M3 9h18"/>
+              <path d="M9 21V9"/>
+            </svg>
+          }
+          gradient="indigo-purple"
+          stats={canvasNodes.length > 0 ? `${canvasNodes.length} project${canvasNodes.length > 1 ? 's' : ''}` : 'Start creating'}
+          onClick={() => onNavigate && onNavigate('canvas')}
+        />
+
+        <NavigationCard
+          title="Batch Analysis"
+          description="Analyze multiple images at once with AI feedback and metadata"
+          icon={<UploadIcon className="w-7 h-7" />}
+          gradient="purple-pink"
+          stats={stats.pending > 0 ? `${stats.pending} pending` : batch.length > 0 ? `${batch.length} image${batch.length > 1 ? 's' : ''}` : 'Upload images'}
+          badge={stats.pending}
+          onClick={() => onNavigate && onNavigate('workspace')}
+        />
+
+        <NavigationCard
+          title="AI Assistant"
+          description="Get expert help and learn stock photography best practices"
+          icon={<QuestionMarkCircleIcon className="w-7 h-7" />}
+          gradient="emerald-teal"
+          stats="Ask anything"
+          onClick={() => onNavigate && onNavigate('qa')}
+        />
+      </div>
+
+      {/* Unified Activity Timeline */}
+      {activityItems.length > 0 && (
+        <Card padding="lg">
+          <SectionHeader
+            title="Recent Activity"
+            icon={<TrendingUpIcon className="w-5 h-5 text-cyan-400" />}
+            right={
+              <span className={`text-sm ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+                Last {activityItems.length} items
+              </span>
+            }
+          />
+          <ActivityTimeline items={activityItems} maxItems={8} />
+        </Card>
       )}
 
-      {/* Quick Actions */}
-      <Card padding="lg">
-        <SectionHeader title="Quick Actions" icon={<TrendingUpIcon className="w-5 h-5 text-cyan-400" />} />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <button
-            onClick={() => onNavigate && onNavigate('canvas')}
-            className={`flex items-start gap-4 p-6 rounded-lg transition-all text-left group ${isDark ? 'bg-slate-700/30 hover:bg-slate-700/50 border border-slate-600/50 hover:border-slate-500' : 'bg-slate-100 hover:bg-slate-200 border border-slate-300 hover:border-slate-400'}`}
-          >
-            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-              <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                <path d="M3 9h18"/>
-                <path d="M9 21V9"/>
-              </svg>
-            </div>
-            <div className="flex-1">
-              <h4 className={`font-semibold mb-1 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>Creative Canvas</h4>
-              <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Unified workspace for AI creation</p>
-            </div>
-          </button>
-
-          <button
-            onClick={() => onNavigate && onNavigate('workspace')}
-            className={`flex items-start gap-4 p-6 rounded-lg transition-all text-left group ${isDark ? 'bg-slate-700/30 hover:bg-slate-700/50 border border-slate-600/50 hover:border-slate-500' : 'bg-slate-100 hover:bg-slate-200 border border-slate-300 hover:border-slate-400'}`}
-          >
-            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-              <UploadIcon className="w-6 h-6 text-white" />
-            </div>
-            <div className="flex-1">
-              <h4 className={`font-semibold mb-1 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>Batch Analysis</h4>
-              <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Process multiple images with AI analysis and color tools</p>
-            </div>
-          </button>
-
-          <button
-            onClick={() => onNavigate && onNavigate('qa')}
-            className={`flex items-start gap-4 p-6 rounded-lg transition-all text-left group ${isDark ? 'bg-slate-700/30 hover:bg-slate-700/50 border border-slate-600/50 hover:border-slate-500' : 'bg-slate-100 hover:bg-slate-200 border border-slate-300 hover:border-slate-400'}`}
-          >
-            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-emerald-600 to-teal-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-              <QuestionMarkCircleIcon className="w-6 h-6 text-white" />
-            </div>
-            <div className="flex-1">
-              <h4 className={`font-semibold mb-1 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>AI Support</h4>
-              <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Get expert help with stock photography</p>
-            </div>
-          </button>
-        </div>
-      </Card>
     </div>
   );
 };

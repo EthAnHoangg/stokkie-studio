@@ -1,4 +1,5 @@
 import type { CanvasNode } from '../types';
+import { getSnapGuideColor } from '../../../constants/design-system';
 
 export interface SnapGuide {
   type: 'vertical' | 'horizontal';
@@ -211,7 +212,7 @@ export function drawSnapGuides(
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0); // Reset transform to screen coordinates
   
-  const guideColor = isDark ? '#3b82f6' : '#2563eb';
+  const guideColor = getSnapGuideColor(isDark);
   ctx.strokeStyle = guideColor;
   ctx.lineWidth = 1;
   ctx.setLineDash([5, 5]);

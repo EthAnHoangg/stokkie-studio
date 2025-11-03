@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
+import { maskColors } from '../../constants/design-system';
 
 export interface InpaintingCanvasHandles {
   clearMask: () => void;
@@ -16,7 +17,7 @@ export const InpaintingCanvas = React.forwardRef<InpaintingCanvasHandles, Inpain
   const maskCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const lastPoint = useRef<{ x: number; y: number } | null>(null);
-  const MASK_COLOR = 'rgba(14, 165, 233, 0.5)';
+  const MASK_COLOR = maskColors.overlay;
 
   useEffect(() => {
     const canvas = canvasRef.current;

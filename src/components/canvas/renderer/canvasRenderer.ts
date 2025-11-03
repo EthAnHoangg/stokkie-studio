@@ -1,33 +1,8 @@
 import type { CanvasNode, Connection } from '../types';
+import { getCanvasRenderColors, getButtonHoverColor, getPortStrokeColor, type CanvasRenderColors } from '../../../constants/design-system';
 
-export interface RenderColors {
-  background: string;
-  grid: string;
-  connection: string;
-  connectionActive: string;
-  nodeBackground: string;
-  nodeBackgroundHover: string;
-  nodeBackgroundSelected: string;
-  nodeBorder: string;
-  nodeBorderHover: string;
-  nodeBorderSelected: string;
-  nodeShadowLight: string;
-  nodeShadowDark: string;
-  nodeHeaderBackground: string;
-  nodeHeaderText: string;
-  nodePlaceholder: string;
-  nodePlaceholderText: string;
-  processingOverlay: string;
-  processingText: string;
-  inputPort: string;
-  inputPortBorder: string;
-  outputPort: string;
-  outputPortBorder: string;
-  addButton: string;
-  addButtonIcon: string;
-  selection: string;
-  selectionFill: string;
-}
+// Re-export for backward compatibility
+export type RenderColors = CanvasRenderColors;
 
 export type BackgroundPattern = 'plain';
 
@@ -52,11 +27,10 @@ export interface RenderParams {
 export function renderCanvas(params: RenderParams) {
   const { ctx, canvas, nodes, connections, viewport, hoveredNodeId, isDrawingConnection, connectionStart, connectionEnd, isSelecting, selectionRect, isDark, backgroundPattern, imageCache, requestRender } = params;
 
-  const canvasColors: RenderColors = isDark ? {
-    background: '#0f172a', grid: '#1e293b', connection: '#3b82f6', connectionActive: '#60a5fa', nodeBackground: '#1a2332', nodeBackgroundHover: '#1f2937', nodeBackgroundSelected: '#1e3a5f', nodeBorder: 'rgba(255, 255, 255, 0.05)', nodeBorderHover: 'rgba(255, 255, 255, 0.1)', nodeBorderSelected: '#3b82f6', nodeShadowLight: 'rgba(255, 255, 255, 0.05)', nodeShadowDark: 'rgba(0, 0, 0, 0.6)', nodeHeaderBackground: 'rgba(30, 41, 59, 0.5)', nodeHeaderText: '#e2e8f0', nodePlaceholder: '#1e293b', nodePlaceholderText: '#475569', processingOverlay: 'rgba(0, 0, 0, 0.7)', processingText: '#3b82f6', inputPort: '#3b82f6', inputPortBorder: '#1e40af', outputPort: '#10b981', outputPortBorder: '#059669', addButton: '#3b82f6', addButtonIcon: '#ffffff', selection: '#3b82f6', selectionFill: 'rgba(59, 130, 246, 0.1)'
-  } : {
-    background: '#e8ecf0', grid: '#d1d9e2', connection: '#3b82f6', connectionActive: '#60a5fa', nodeBackground: '#e8ecf0', nodeBackgroundHover: '#ecf0f4', nodeBackgroundSelected: '#dbeafe', nodeBorder: 'rgba(0, 0, 0, 0.05)', nodeBorderHover: 'rgba(0, 0, 0, 0.08)', nodeBorderSelected: '#3b82f6', nodeShadowLight: 'rgba(255, 255, 255, 0.9)', nodeShadowDark: 'rgba(163, 177, 198, 0.6)', nodeHeaderBackground: 'rgba(226, 232, 240, 0.5)', nodeHeaderText: '#475569', nodePlaceholder: '#d1d9e2', nodePlaceholderText: '#94a3b8', processingOverlay: 'rgba(255, 255, 255, 0.9)', processingText: '#3b82f6', inputPort: '#3b82f6', inputPortBorder: '#1e40af', outputPort: '#10b981', outputPortBorder: '#059669', addButton: '#3b82f6', addButtonIcon: '#ffffff', selection: '#3b82f6', selectionFill: 'rgba(59, 130, 246, 0.15)'
-  };
+  // Use centralized color configuration
+  const canvasColors = getCanvasRenderColors(isDark);
+  const buttonHoverColor = getButtonHoverColor(isDark);
+  const portStrokeColor = getPortStrokeColor(isDark);
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = canvasColors.background;
@@ -416,7 +390,7 @@ export function renderCanvas(params: RenderParams) {
       const portY = node.y + port.y;
       ctx.fillStyle = canvasColors.inputPort;
       ctx.beginPath(); ctx.arc(portX, portY, portSize, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(255, 255, 255, 0.8)';
+      ctx.strokeStyle = portStrokeColor;
       ctx.lineWidth = 1.5; ctx.stroke();
     });
 
@@ -426,7 +400,7 @@ export function renderCanvas(params: RenderParams) {
       const portY = node.y + port.y;
       ctx.fillStyle = canvasColors.outputPort;
       ctx.beginPath(); ctx.arc(portX, portY, portSize, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(255, 255, 255, 0.8)';
+      ctx.strokeStyle = portStrokeColor;
       ctx.lineWidth = 1.5; ctx.stroke();
     });
 
@@ -436,7 +410,7 @@ export function renderCanvas(params: RenderParams) {
       const buttonSize = 26;
       const buttonX = node.x + port.x;
       const buttonY = node.y + port.y;
-      ctx.fillStyle = isDark ? '#6366f1' : '#6366f1';
+      ctx.fillStyle = buttonHoverColor;
       ctx.beginPath(); ctx.arc(buttonX, buttonY, buttonSize / 2, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2;

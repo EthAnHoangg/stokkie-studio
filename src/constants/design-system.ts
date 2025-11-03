@@ -213,3 +213,229 @@ export const layout = {
   },
   container: `w-full mx-auto px-4 sm:px-6 lg:px-8`,
 };
+
+// ============================================================================
+// EXTENDED DESIGN TOKENS - Canvas, Gradients, Component Colors
+// ============================================================================
+
+// Canvas Render Colors Interface
+export interface CanvasRenderColors {
+  background: string;
+  grid: string;
+  connection: string;
+  connectionActive: string;
+  nodeBackground: string;
+  nodeBackgroundHover: string;
+  nodeBackgroundSelected: string;
+  nodeBorder: string;
+  nodeBorderHover: string;
+  nodeBorderSelected: string;
+  nodeShadowLight: string;
+  nodeShadowDark: string;
+  nodeHeaderBackground: string;
+  nodeHeaderText: string;
+  nodePlaceholder: string;
+  nodePlaceholderText: string;
+  processingOverlay: string;
+  processingText: string;
+  inputPort: string;
+  inputPortBorder: string;
+  outputPort: string;
+  outputPortBorder: string;
+  addButton: string;
+  addButtonIcon: string;
+  selection: string;
+  selectionFill: string;
+}
+
+// Canvas color configurations
+const canvasRenderColorsConfig = {
+  dark: {
+    background: '#0f172a',
+    grid: '#1e293b',
+    connection: '#3b82f6',
+    connectionActive: '#60a5fa',
+    nodeBackground: '#1a2332',
+    nodeBackgroundHover: '#1f2937',
+    nodeBackgroundSelected: '#1e3a5f',
+    nodeBorder: 'rgba(255, 255, 255, 0.05)',
+    nodeBorderHover: 'rgba(255, 255, 255, 0.1)',
+    nodeBorderSelected: '#3b82f6',
+    nodeShadowLight: 'rgba(255, 255, 255, 0.05)',
+    nodeShadowDark: 'rgba(0, 0, 0, 0.6)',
+    nodeHeaderBackground: 'rgba(30, 41, 59, 0.5)',
+    nodeHeaderText: '#e2e8f0',
+    nodePlaceholder: '#1e293b',
+    nodePlaceholderText: '#475569',
+    processingOverlay: 'rgba(0, 0, 0, 0.7)',
+    processingText: '#3b82f6',
+    inputPort: '#3b82f6',
+    inputPortBorder: '#1e40af',
+    outputPort: '#10b981',
+    outputPortBorder: '#059669',
+    addButton: '#3b82f6',
+    addButtonIcon: '#ffffff',
+    selection: '#3b82f6',
+    selectionFill: 'rgba(59, 130, 246, 0.1)',
+  },
+  light: {
+    background: '#e8ecf0',
+    grid: '#d1d9e2',
+    connection: '#3b82f6',
+    connectionActive: '#60a5fa',
+    nodeBackground: '#e8ecf0',
+    nodeBackgroundHover: '#ecf0f4',
+    nodeBackgroundSelected: '#dbeafe',
+    nodeBorder: 'rgba(0, 0, 0, 0.05)',
+    nodeBorderHover: 'rgba(0, 0, 0, 0.08)',
+    nodeBorderSelected: '#3b82f6',
+    nodeShadowLight: 'rgba(255, 255, 255, 0.9)',
+    nodeShadowDark: 'rgba(163, 177, 198, 0.6)',
+    nodeHeaderBackground: 'rgba(226, 232, 240, 0.5)',
+    nodeHeaderText: '#475569',
+    nodePlaceholder: '#d1d9e2',
+    nodePlaceholderText: '#94a3b8',
+    processingOverlay: 'rgba(255, 255, 255, 0.9)',
+    processingText: '#3b82f6',
+    inputPort: '#3b82f6',
+    inputPortBorder: '#1e40af',
+    outputPort: '#10b981',
+    outputPortBorder: '#059669',
+    addButton: '#3b82f6',
+    addButtonIcon: '#ffffff',
+    selection: '#3b82f6',
+    selectionFill: 'rgba(59, 130, 246, 0.15)',
+  },
+} as const;
+
+// Gradient variants
+export type GradientVariant = 'indigo-purple' | 'purple-pink' | 'emerald-teal' | 'orange-red';
+
+const gradientConfig = {
+  light: {
+    'indigo-purple': 'from-indigo-600 to-purple-600',
+    'purple-pink': 'from-purple-600 to-pink-600',
+    'emerald-teal': 'from-emerald-600 to-teal-600',
+    'orange-red': 'from-orange-600 to-red-600',
+  },
+  dark: {
+    'indigo-purple': 'from-indigo-500 to-purple-500',
+    'purple-pink': 'from-purple-500 to-pink-500',
+    'emerald-teal': 'from-emerald-500 to-teal-500',
+    'orange-red': 'from-orange-500 to-red-500',
+  },
+} as const;
+
+const gradientHoverConfig = {
+  light: {
+    'indigo-purple': 'hover:from-indigo-700 hover:to-purple-700',
+    'purple-pink': 'hover:from-purple-700 hover:to-pink-700',
+    'emerald-teal': 'hover:from-emerald-700 hover:to-teal-700',
+    'orange-red': 'hover:from-orange-700 hover:to-red-700',
+  },
+  dark: {
+    'indigo-purple': 'hover:from-indigo-600 hover:to-purple-600',
+    'purple-pink': 'hover:from-purple-600 hover:to-pink-600',
+    'emerald-teal': 'hover:from-emerald-600 hover:to-teal-600',
+    'orange-red': 'hover:from-orange-600 hover:to-red-600',
+  },
+} as const;
+
+// Color variants for components
+export type ColorVariant = 'default' | 'indigo' | 'purple' | 'emerald' | 'red';
+
+// Status types
+export type StatusType = 'processing' | 'error' | 'ready';
+
+// Mask colors for image processing
+export const maskColors = {
+  overlay: 'rgba(14, 165, 233, 0.5)',
+  strokeColor: 'rgba(14, 165, 233, 0.8)',
+} as const;
+
+// ============================================================================
+// UTILITY FUNCTIONS
+// ============================================================================
+
+/**
+ * Get canvas rendering colors based on theme
+ */
+export function getCanvasRenderColors(isDark: boolean): CanvasRenderColors {
+  return isDark ? canvasRenderColorsConfig.dark : canvasRenderColorsConfig.light;
+}
+
+/**
+ * Get gradient classes for a specific variant and theme
+ */
+export function getGradientClass(theme: Theme, variant: GradientVariant): string {
+  return `${gradientConfig[theme][variant]} ${gradientHoverConfig[theme][variant]}`;
+}
+
+/**
+ * Get color classes for component text/icons
+ */
+export function getColorClasses(theme: Theme) {
+  const isDark = theme === 'dark';
+  return {
+    default: isDark ? 'text-slate-100' : 'text-slate-900',
+    indigo: 'text-indigo-400',
+    purple: 'text-purple-400',
+    emerald: 'text-emerald-400',
+    red: 'text-red-400',
+  };
+}
+
+/**
+ * Get icon background classes
+ */
+export function getIconBgClasses(theme: Theme) {
+  const isDark = theme === 'dark';
+  return {
+    default: isDark ? 'bg-slate-700/50' : 'bg-slate-100',
+    indigo: isDark ? 'bg-indigo-500/20' : 'bg-indigo-100',
+    purple: isDark ? 'bg-purple-500/20' : 'bg-purple-100',
+    emerald: isDark ? 'bg-emerald-500/20' : 'bg-emerald-100',
+    red: isDark ? 'bg-red-500/20' : 'bg-red-100',
+  };
+}
+
+/**
+ * Get progress bar gradient based on color variant
+ */
+export function getProgressGradient(theme: Theme, variant: ColorVariant): string {
+  if (variant === 'indigo') return 'from-indigo-600 to-purple-600';
+  if (variant === 'emerald') return 'from-emerald-600 to-teal-600';
+  if (variant === 'purple') return 'from-purple-600 to-pink-600';
+  return 'from-slate-600 to-slate-700';
+}
+
+/**
+ * Get status color based on status type and theme
+ */
+export function getStatusColor(theme: Theme, status: StatusType): string {
+  const isDark = theme === 'dark';
+  if (status === 'processing') return isDark ? '#60a5fa' : '#2563eb';
+  if (status === 'error') return isDark ? '#f87171' : '#dc2626';
+  return isDark ? '#34d399' : '#059669'; // ready/success
+}
+
+/**
+ * Get snap guide color for canvas
+ */
+export function getSnapGuideColor(isDark: boolean): string {
+  return isDark ? '#3b82f6' : '#2563eb';
+}
+
+/**
+ * Get button hover state color
+ */
+export function getButtonHoverColor(isDark: boolean): string {
+  return isDark ? '#6366f1' : '#6366f1';
+}
+
+/**
+ * Get port stroke colors for canvas nodes
+ */
+export function getPortStrokeColor(isDark: boolean): string {
+  return isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(255, 255, 255, 0.8)';
+}
