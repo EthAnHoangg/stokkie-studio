@@ -88,9 +88,9 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
               </svg>
             </button>
 
-            {/* Dropdown Gallery */}
+            {/* Dropdown Gallery - Responsive width for 2-column layout */}
             {isGalleryOpen && (
-              <div className={`absolute top-full left-0 mt-2 w-[600px] max-w-[90vw] rounded-2xl border shadow-2xl z-[100] ${isDark ? 'bg-slate-900/95 backdrop-blur-xl border-slate-700' : 'bg-white/95 backdrop-blur-xl border-slate-200'}`}>
+              <div className={`absolute top-full left-0 right-0 mt-2 rounded-2xl border shadow-2xl z-[100] ${isDark ? 'bg-slate-900/95 backdrop-blur-xl border-slate-700' : 'bg-white/95 backdrop-blur-xl border-slate-200'}`}>
                 <div className="p-4">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className={`font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
@@ -106,7 +106,7 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[400px] overflow-y-auto">
+                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 max-h-[400px] overflow-y-auto p-1 -m-1">
                     {batch.map(image => {
                       const commercialScore = image.feedback?.match(/Commercial Potential:\s*(\d+)\/5/i)?.[1];
                       const isSelected = image.id === selectedImageId;

@@ -94,7 +94,7 @@ export function renderCanvas(params: RenderParams) {
     ctx.save();
     const isHovered = hoveredNodeId === node.id;
     const isSelected = node.selected;
-    const radius = 20;
+    const radius = 16; // Modern, refined corner radius
     // Helper for rounded rectangles
     function drawNodeRoundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, r: number) {
       ctx.beginPath();
@@ -219,17 +219,26 @@ export function renderCanvas(params: RenderParams) {
       ctx.restore();
     }
 
-    // FLAT STYLE: Remove all shadowColor, shadowBlur, shadowOffsetX, shadowOffsetY from node rendering
+    // Modern card design with subtle shadow for depth
+    ctx.shadowColor = canvasColors.nodeShadowDark;
+    ctx.shadowBlur = isHovered ? 16 : 12;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = isHovered ? 6 : 4;
 
-    // Node body: Only flat fill for selected/hovered, no shadows
+    // Node body with smooth background
     ctx.fillStyle = isSelected ? canvasColors.nodeBackgroundSelected : isHovered ? canvasColors.nodeBackgroundHover : canvasColors.nodeBackground;
     drawNodeRoundedRect(ctx, node.x, node.y, node.width, node.height, radius);
     ctx.fill();
 
-    // Remove pulse shadow as well
-    // Main outline/border (only once, after fill done)
+    // Reset shadow for border
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+
+    // Clean border with proper weight
     ctx.strokeStyle = isSelected ? canvasColors.nodeBorderSelected : isHovered ? canvasColors.nodeBorderHover : canvasColors.nodeBorder;
-    ctx.lineWidth = isSelected ? 3 : 1;
+    ctx.lineWidth = isSelected ? 2.5 : 1.5;
     drawNodeRoundedRect(ctx, node.x, node.y, node.width, node.height, radius);
     ctx.stroke();
 
@@ -241,17 +250,17 @@ export function renderCanvas(params: RenderParams) {
 
     // Re-stroke the outer border last so it appears above the header fill
     ctx.strokeStyle = isSelected ? canvasColors.nodeBorderSelected : isHovered ? canvasColors.nodeBorderHover : canvasColors.nodeBorder;
-    ctx.lineWidth = isSelected ? 3 : 1;
+    ctx.lineWidth = isSelected ? 2.5 : 1.5;
     drawNodeRoundedRect(ctx, node.x, node.y, node.width, node.height, radius);
     ctx.stroke();
 
-    // Add selection corner handles on top of everything for clear visibility
+    // Modern selection handles with refined styling
     if (isSelected) {
-      const handleSize = 8;
-      const handleRadius = 4;
+      const handleSize = 10;
+      const handleRadius = 5;
       ctx.fillStyle = canvasColors.nodeBorderSelected;
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.5;
 
       const corners = [
         { x: node.x - handleSize / 2, y: node.y - handleSize / 2 },

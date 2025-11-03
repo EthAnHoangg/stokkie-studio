@@ -248,63 +248,71 @@ export interface CanvasRenderColors {
   selectionFill: string;
 }
 
-// Canvas color configurations
+// Canvas color configurations - Modern minimal design
 const canvasRenderColorsConfig = {
   dark: {
     background: '#0f172a',
     grid: '#1e293b',
-    connection: '#3b82f6',
-    connectionActive: '#60a5fa',
-    nodeBackground: '#1a2332',
-    nodeBackgroundHover: '#1f2937',
+    connection: '#6366f1', // Softer indigo
+    connectionActive: '#818cf8',
+    // Elevated card design with subtle depth
+    nodeBackground: '#1e293b',
+    nodeBackgroundHover: '#1e3a52',
     nodeBackgroundSelected: '#1e3a5f',
-    nodeBorder: 'rgba(255, 255, 255, 0.05)',
-    nodeBorderHover: 'rgba(255, 255, 255, 0.1)',
-    nodeBorderSelected: '#3b82f6',
-    nodeShadowLight: 'rgba(255, 255, 255, 0.05)',
-    nodeShadowDark: 'rgba(0, 0, 0, 0.6)',
-    nodeHeaderBackground: 'rgba(30, 41, 59, 0.5)',
-    nodeHeaderText: '#e2e8f0',
+    // Refined borders with better contrast
+    nodeBorder: 'rgba(148, 163, 184, 0.15)',
+    nodeBorderHover: 'rgba(148, 163, 184, 0.25)',
+    nodeBorderSelected: '#6366f1',
+    nodeShadowLight: 'rgba(255, 255, 255, 0.03)',
+    nodeShadowDark: 'rgba(0, 0, 0, 0.5)',
+    // Modern header with gradient feel
+    nodeHeaderBackground: 'rgba(51, 65, 85, 0.4)',
+    nodeHeaderText: '#f1f5f9',
     nodePlaceholder: '#1e293b',
-    nodePlaceholderText: '#475569',
-    processingOverlay: 'rgba(0, 0, 0, 0.7)',
-    processingText: '#3b82f6',
-    inputPort: '#3b82f6',
-    inputPortBorder: '#1e40af',
+    nodePlaceholderText: '#64748b',
+    processingOverlay: 'rgba(15, 23, 42, 0.85)',
+    processingText: '#818cf8',
+    // Vibrant but professional port colors
+    inputPort: '#6366f1',
+    inputPortBorder: '#4f46e5',
     outputPort: '#10b981',
     outputPortBorder: '#059669',
-    addButton: '#3b82f6',
+    addButton: '#6366f1',
     addButtonIcon: '#ffffff',
-    selection: '#3b82f6',
-    selectionFill: 'rgba(59, 130, 246, 0.1)',
+    selection: '#6366f1',
+    selectionFill: 'rgba(99, 102, 241, 0.12)',
   },
   light: {
-    background: '#e8ecf0',
-    grid: '#d1d9e2',
-    connection: '#3b82f6',
-    connectionActive: '#60a5fa',
-    nodeBackground: '#e8ecf0',
-    nodeBackgroundHover: '#ecf0f4',
-    nodeBackgroundSelected: '#dbeafe',
-    nodeBorder: 'rgba(0, 0, 0, 0.05)',
-    nodeBorderHover: 'rgba(0, 0, 0, 0.08)',
-    nodeBorderSelected: '#3b82f6',
-    nodeShadowLight: 'rgba(255, 255, 255, 0.9)',
-    nodeShadowDark: 'rgba(163, 177, 198, 0.6)',
-    nodeHeaderBackground: 'rgba(226, 232, 240, 0.5)',
-    nodeHeaderText: '#475569',
-    nodePlaceholder: '#d1d9e2',
-    nodePlaceholderText: '#94a3b8',
-    processingOverlay: 'rgba(255, 255, 255, 0.9)',
-    processingText: '#3b82f6',
-    inputPort: '#3b82f6',
-    inputPortBorder: '#1e40af',
+    background: '#f1f5f9',
+    grid: '#e2e8f0',
+    connection: '#6366f1', // Modern indigo
+    connectionActive: '#818cf8',
+    // Crisp white cards with subtle elevation
+    nodeBackground: '#ffffff',
+    nodeBackgroundHover: '#fafbfc',
+    nodeBackgroundSelected: '#eef2ff',
+    // Clean borders with good definition
+    nodeBorder: 'rgba(100, 116, 139, 0.2)',
+    nodeBorderHover: 'rgba(99, 102, 241, 0.3)',
+    nodeBorderSelected: '#6366f1',
+    nodeShadowLight: 'rgba(255, 255, 255, 1)',
+    nodeShadowDark: 'rgba(0, 0, 0, 0.06)',
+    // Subtle header separation with modern feel
+    nodeHeaderBackground: 'rgba(241, 245, 249, 0.6)',
+    nodeHeaderText: '#1e293b',
+    nodePlaceholder: '#f8fafc',
+    nodePlaceholderText: '#64748b',
+    processingOverlay: 'rgba(255, 255, 255, 0.96)',
+    processingText: '#6366f1',
+    // Consistent modern port colors
+    inputPort: '#6366f1',
+    inputPortBorder: '#4f46e5',
     outputPort: '#10b981',
     outputPortBorder: '#059669',
-    addButton: '#3b82f6',
+    addButton: '#6366f1',
     addButtonIcon: '#ffffff',
-    selection: '#3b82f6',
-    selectionFill: 'rgba(59, 130, 246, 0.15)',
+    selection: '#6366f1',
+    selectionFill: 'rgba(99, 102, 241, 0.1)',
   },
 } as const;
 
@@ -313,10 +321,11 @@ export type GradientVariant = 'indigo-purple' | 'purple-pink' | 'emerald-teal' |
 
 const gradientConfig = {
   light: {
-    'indigo-purple': 'from-indigo-600 to-purple-600',
-    'purple-pink': 'from-purple-600 to-pink-600',
-    'emerald-teal': 'from-emerald-600 to-teal-600',
-    'orange-red': 'from-orange-600 to-red-600',
+    // Brighter, more vibrant gradients for light theme with better contrast
+    'indigo-purple': 'from-indigo-500 via-purple-500 to-purple-600',
+    'purple-pink': 'from-purple-500 via-fuchsia-500 to-pink-500',
+    'emerald-teal': 'from-emerald-500 via-teal-500 to-cyan-600',
+    'orange-red': 'from-orange-500 via-red-500 to-rose-600',
   },
   dark: {
     'indigo-purple': 'from-indigo-500 to-purple-500',
@@ -328,10 +337,11 @@ const gradientConfig = {
 
 const gradientHoverConfig = {
   light: {
-    'indigo-purple': 'hover:from-indigo-700 hover:to-purple-700',
-    'purple-pink': 'hover:from-purple-700 hover:to-pink-700',
-    'emerald-teal': 'hover:from-emerald-700 hover:to-teal-700',
-    'orange-red': 'hover:from-orange-700 hover:to-red-700',
+    // Slightly deeper on hover for better interaction feedback
+    'indigo-purple': 'hover:from-indigo-600 hover:via-purple-600 hover:to-purple-700',
+    'purple-pink': 'hover:from-purple-600 hover:via-fuchsia-600 hover:to-pink-600',
+    'emerald-teal': 'hover:from-emerald-600 hover:via-teal-600 hover:to-cyan-700',
+    'orange-red': 'hover:from-orange-600 hover:via-red-600 hover:to-rose-700',
   },
   dark: {
     'indigo-purple': 'hover:from-indigo-600 hover:to-purple-600',

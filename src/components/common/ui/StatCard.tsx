@@ -33,7 +33,7 @@ export const StatCard: React.FC<StatCardProps> = ({
   const { theme } = useTheme();
   const styles = getComponentStyles(theme);
   const isDark = theme === 'dark';
-  
+
   // Use centralized color utilities
   const colorClasses = getColorClasses(theme);
   const iconBgClasses = getIconBgClasses(theme);
