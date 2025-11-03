@@ -1,8 +1,7 @@
 import React from 'react';
 import type { CanvasNode } from '../../canvas/types';
-import { FeedbackDisplay } from '../../analysis/FeedbackDisplay';
-import { MetadataDisplay } from '../../analysis/MetadataDisplay';
-import { EditorialInfoDisplay } from '../../analysis/EditorialInfoDisplay';
+import type { BatchImage } from '../../../types';
+import { AnalysisResultsTabs } from '../../analysis/AnalysisResultsTabs';
 
 interface AnalysisModalProps {
   isOpen: boolean;
@@ -19,14 +18,38 @@ export const AnalysisModal: React.FC<AnalysisModalProps> = ({ isOpen, node, node
   const currentNode = displayNodes[selectedNodeIndex];
 
   if (!isOpen || displayNodes.length === 0) return null;
-  
+
   const analysis = currentNode.analysis || {};
   const status = currentNode.status;
+
+  // Transform canvas node to BatchImage format for AnalysisResultsTabs
+  const batchImage: BatchImage = React.useMemo(() => {
+    const mimeType = currentNode.mimeType || 'image/png';
+    const base64 = currentNode.imageData || '';
+    const previewUrl = base64 ? `data:${mimeType};base64,${base64}` : '';
+
+    return {
+      id: currentNode.id,
+      file: {
+        file: new File([], `${currentNode.id}.${mimeType.split('/')[1] || 'png'}`),
+        previewUrl,
+        base64,
+        mimeType,
+      },
+      status: status || 'idle',
+      feedback: analysis.feedback || null,
+      metadata: analysis.metadata || null,
+      editorialInfo: analysis.editorialInfo || null,
+      enhancementPrompt: analysis.enhancementPrompt || '',
+      history: [],
+      historyIndex: -1,
+    } as BatchImage;
+  }, [currentNode, analysis, status]);
   
   // Keyboard navigation for batch mode
   React.useEffect(() => {
     if (!isBatchMode) return;
-    
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
@@ -39,29 +62,10 @@ export const AnalysisModal: React.FC<AnalysisModalProps> = ({ isOpen, node, node
         onClose();
       }
     };
-    
+
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isBatchMode, displayNodes.length, onClose]);
-  const availableTabs = React.useMemo(() => {
-    const tabs: Array<{ key: 'feedback' | 'metadata' | 'editorial'; label: string }> = [];
-    if (analysis?.feedback) tabs.push({ key: 'feedback', label: 'AI Analysis & Feedback' });
-    if (analysis?.metadata) tabs.push({ key: 'metadata', label: 'Generated Metadata' });
-    if (analysis?.editorialInfo) tabs.push({ key: 'editorial', label: 'Editorial Information' });
-    // Fallback: if no data yet but processing, show metadata tab placeholder to avoid empty UI bounce
-    if (tabs.length === 0 && status === 'processing') {
-      tabs.push({ key: 'metadata', label: 'Generated Metadata' });
-    }
-    return tabs;
-  }, [analysis, status]);
-
-  const [activeTab, setActiveTab] = React.useState<'feedback' | 'metadata' | 'editorial'>(() => (analysis?.metadata ? 'metadata' : 'feedback'));
-  React.useEffect(() => {
-    // Ensure activeTab is always one of the available tabs
-    if (!availableTabs.some(t => t.key === activeTab)) {
-      setActiveTab(availableTabs[0]?.key || 'metadata');
-    }
-  }, [availableTabs, activeTab]);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className={`w-full max-w-3xl rounded-2xl overflow-hidden ${isDark ? 'bg-slate-900 border border-slate-700' : 'bg-white border border-slate-300'}`}>
@@ -155,29 +159,10 @@ export const AnalysisModal: React.FC<AnalysisModalProps> = ({ isOpen, node, node
           </>
         )}
 
-        <div className={`px-6 pt-4 pb-3 sticky top-0 z-10 ${isDark ? 'bg-slate-900/95 backdrop-blur supports-[backdrop-filter]:backdrop-blur border-b border-slate-800' : 'bg-white/95 backdrop-blur supports-[backdrop-filter]:backdrop-blur border-b border-slate-200'}`}>
-          <div role="tablist" aria-label="Analysis Sections" className="flex gap-2">
-            {availableTabs.map(t => (
-              <button
-                key={t.key}
-                role="tab"
-                aria-selected={activeTab === (t.key as any)}
-                onClick={() => setActiveTab(t.key as any)}
-                className={`px-3 py-2 text-sm font-medium rounded-md border transition-colors focus:outline-none focus:ring-2 ${
-                  activeTab === t.key
-                    ? (isDark ? 'bg-slate-800 text-white border-slate-700 ring-indigo-500' : 'bg-slate-100 text-slate-900 border-slate-300 ring-indigo-500')
-                    : (isDark ? 'bg-transparent text-slate-300 border-slate-700 hover:bg-slate-800/60' : 'bg-transparent text-slate-600 border-slate-300 hover:bg-slate-100')
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="p-6 space-y-8 max-h-[68vh] overflow-y-auto">
-          {/* Batch summary */}
-          {isBatchMode && (
-            <div className={`grid grid-cols-3 gap-3 p-4 rounded-lg ${isDark ? 'bg-slate-800/50 border border-slate-700' : 'bg-slate-50 border border-slate-200'}`}>
+        {/* Batch summary */}
+        {isBatchMode && (
+          <div className={`px-6 py-4 border-b ${isDark ? 'bg-slate-800/50 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+            <div className="grid grid-cols-3 gap-4">
               <div className="text-center">
                 <div className={`text-2xl font-bold ${isDark ? 'text-green-400' : 'text-green-600'}`}>
                   {displayNodes.filter(n => n.status === 'complete' || (n.analysis?.feedback || n.analysis?.metadata)).length}
@@ -197,29 +182,47 @@ export const AnalysisModal: React.FC<AnalysisModalProps> = ({ isOpen, node, node
                 <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Errors</div>
               </div>
             </div>
-          )}
-          
-          {status === 'processing' && (
-            <div className={`${isDark ? 'bg-blue-500/10 border border-blue-500/30 text-blue-200' : 'bg-blue-50 border border-blue-200 text-blue-800'} p-3 rounded-lg text-sm`}>Processing analysis...</div>
-          )}
-          {analysis.error && (
-            <div className={`${isDark ? 'bg-red-500/10 border border-red-500/30 text-red-200' : 'bg-red-50 border border-red-200 text-red-800'} p-3 rounded-lg text-sm`}>{analysis.error}</div>
-          )}
-          {activeTab === 'feedback' && analysis.feedback && (
-            <FeedbackDisplay feedback={analysis.feedback || null} isDark={isDark} />
-          )}
-          {activeTab === 'metadata' && analysis.metadata && (
-            <MetadataDisplay metadata={analysis.metadata || null} isDark={isDark} />
-          )}
-          {activeTab === 'editorial' && analysis.editorialInfo && (
-            <EditorialInfoDisplay info={analysis.editorialInfo || null} isDark={isDark} />
-          )}
-          {analysis.enhancementPrompt && (
-            <div>
-              <h3 className={`text-lg font-semibold ${isDark ? 'text-[var(--text-primary)]' : 'text-slate-900'} mb-2`}>Suggested Enhancement Prompt</h3>
-              <p className={`${isDark ? 'text-[var(--text-secondary)] bg-black/20 border border-[var(--border-primary)]/80' : 'text-slate-800 bg-white border border-slate-300'} p-3 rounded-md`}>{analysis.enhancementPrompt}</p>
-            </div>
-          )}
+          </div>
+        )}
+
+        {/* Status messages */}
+        {(status === 'processing' || analysis.error) && (
+          <div className="px-6 pt-6">
+            {status === 'processing' && (
+              <div className={`${isDark ? 'bg-blue-500/10 border border-blue-500/30 text-blue-200' : 'bg-blue-50 border border-blue-200 text-blue-800'} p-3 rounded-lg text-sm`}>
+                Processing analysis...
+              </div>
+            )}
+            {analysis.error && (
+              <div className={`${isDark ? 'bg-red-500/10 border border-red-500/30 text-red-200' : 'bg-red-50 border border-red-200 text-red-800'} p-3 rounded-lg text-sm mt-3`}>
+                {analysis.error}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Analysis Results Tabs */}
+        <div className="p-6 max-h-[68vh] overflow-y-auto">
+          <AnalysisResultsTabs
+            image={batchImage}
+            isDark={isDark}
+            onEnhance={() => {
+              // No-op for canvas - enhancement is done via context menu
+            }}
+            onExportMetadata={() => {
+              if (!analysis.metadata) return;
+              const data = `Title: ${analysis.metadata.title}\n\nDescription: ${analysis.metadata.description}\n\nKeywords: ${analysis.metadata.keywords.join(', ')}`;
+              const blob = new Blob([data], { type: 'text/plain' });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = `analysis_${currentNode.id}_metadata.txt`;
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              URL.revokeObjectURL(url);
+            }}
+          />
         </div>
       </div>
     </div>

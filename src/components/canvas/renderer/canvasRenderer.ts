@@ -254,28 +254,7 @@ export function renderCanvas(params: RenderParams) {
     drawNodeRoundedRect(ctx, node.x, node.y, node.width, node.height, radius);
     ctx.stroke();
 
-    // Modern selection handles with refined styling
-    if (isSelected) {
-      const handleSize = 10;
-      const handleRadius = 5;
-      ctx.fillStyle = canvasColors.nodeBorderSelected;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.5;
-
-      const corners = [
-        { x: node.x - handleSize / 2, y: node.y - handleSize / 2 },
-        { x: node.x + node.width - handleSize / 2, y: node.y - handleSize / 2 },
-        { x: node.x - handleSize / 2, y: node.y + node.height - handleSize / 2 },
-        { x: node.x + node.width - handleSize / 2, y: node.y + node.height - handleSize / 2 }
-      ];
-
-      corners.forEach(({ x, y }) => {
-        ctx.beginPath();
-        ctx.roundRect(x, y, handleSize, handleSize, handleRadius);
-        ctx.fill();
-        ctx.stroke();
-      });
-    }
+    // Selection handles removed for cleaner minimal design
 
     if (node.type === 'analysis') {
       drawAnalysisCardContent(ctx, node, isDark, headerHeight, fontSize, imageCache, requestRender);

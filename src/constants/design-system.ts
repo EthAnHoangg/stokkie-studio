@@ -321,11 +321,11 @@ export type GradientVariant = 'indigo-purple' | 'purple-pink' | 'emerald-teal' |
 
 const gradientConfig = {
   light: {
-    // Brighter, more vibrant gradients for light theme with better contrast
-    'indigo-purple': 'from-indigo-500 via-purple-500 to-purple-600',
-    'purple-pink': 'from-purple-500 via-fuchsia-500 to-pink-500',
-    'emerald-teal': 'from-emerald-500 via-teal-500 to-cyan-600',
-    'orange-red': 'from-orange-500 via-red-500 to-rose-600',
+    // Softer, more subtle gradients for light theme with reduced intensity
+    'indigo-purple': 'from-indigo-400 via-purple-400 to-purple-500',
+    'purple-pink': 'from-purple-400 via-fuchsia-400 to-pink-400',
+    'emerald-teal': 'from-emerald-400 via-teal-400 to-cyan-500',
+    'orange-red': 'from-orange-400 via-red-400 to-rose-500',
   },
   dark: {
     'indigo-purple': 'from-indigo-500 to-purple-500',
@@ -337,11 +337,11 @@ const gradientConfig = {
 
 const gradientHoverConfig = {
   light: {
-    // Slightly deeper on hover for better interaction feedback
-    'indigo-purple': 'hover:from-indigo-600 hover:via-purple-600 hover:to-purple-700',
-    'purple-pink': 'hover:from-purple-600 hover:via-fuchsia-600 hover:to-pink-600',
-    'emerald-teal': 'hover:from-emerald-600 hover:via-teal-600 hover:to-cyan-700',
-    'orange-red': 'hover:from-orange-600 hover:via-red-600 hover:to-rose-700',
+    // Slightly deeper on hover for better interaction feedback while maintaining subtlety
+    'indigo-purple': 'hover:from-indigo-500 hover:via-purple-500 hover:to-purple-600',
+    'purple-pink': 'hover:from-purple-500 hover:via-fuchsia-500 hover:to-pink-500',
+    'emerald-teal': 'hover:from-emerald-500 hover:via-teal-500 hover:to-cyan-600',
+    'orange-red': 'hover:from-orange-500 hover:via-red-500 hover:to-rose-600',
   },
   dark: {
     'indigo-purple': 'hover:from-indigo-600 hover:to-purple-600',
