@@ -1,5 +1,5 @@
 /**
- * VisionCraft AI Design System
+ * Stokkie Design System
  * Centralized design tokens for consistent UI/UX
  */
 

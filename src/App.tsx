@@ -5,40 +5,17 @@ import { runStreamingAnalysisForImage } from './services/analysis';
 // ImageGenerationPlayground removed; generation moved into Canvas
 import { QASupport } from './components/support/QASupport';
 import { CreativeCanvas } from './components/canvas/CreativeCanvas';
-import { UploadIcon, SparklesIcon, CheckIcon, ResetIcon, WarningIcon, PhotoIcon, UserIcon, PaintBrushIcon, UndoIcon, RedoIcon, QuestionMarkCircleIcon, BrandLogoIcon } from './components/common/icons';
-import { DEFAULT_ADJUSTMENTS, ACCEPT_IMAGE_MIME_TYPES, MAX_IMAGE_BYTES } from './constants';
+import { UploadIcon, WarningIcon, PhotoIcon, UserIcon, PaintBrushIcon, QuestionMarkCircleIcon, BrandLogoIcon, AnalyzeLogoIcon } from './components/common/icons';
+import { DEFAULT_ADJUSTMENTS } from './constants';
 import { fileToBase64 } from './utils';
 import { LoadingOverlay } from './components/common/LoadingOverlay';
-import { WorkspaceLoader as WorkspaceLoaderComp } from './components/common/WorkspaceLoader';
-import { ImageComparisonSlider } from './components/image-processing/ImageComparisonSlider';
-import { ImageUploader } from './components/image-processing/ImageUploader';
-import { MetadataDisplay } from './components/analysis/MetadataDisplay';
-import { FeedbackDisplay } from './components/analysis/FeedbackDisplay';
-import { EditorialInfoDisplay as EditorialInfoDisplayComp } from './components/analysis/EditorialInfoDisplay';
-import { AnalysisResultsTabs } from './components/analysis/AnalysisResultsTabs';
-import { InpaintingCanvas, InpaintingCanvasHandles } from './components/image-processing/InpaintingCanvas';
 import { Dashboard } from './components/dashboard/Dashboard';
-import { ImageBatchGallery } from './components/upload/ImageBatchGallery';
-import { WorkflowChoiceCards } from './components/upload/WorkflowChoiceCards';
-import { CompactGalleryHeader } from './components/upload/CompactGalleryHeader';
+import { ImageWorkspace } from './components/workspace/ImageWorkspace';
 import { useTheme } from './contexts/ThemeContext';
 import { getComponentStyles } from './constants/design-system';
+import { PricingModal } from './components/pricing/PricingModal';
 
-// --- Sub-components ---
-
-const WorkspaceLoader: React.FC<{ message: string }> = ({ message }) => (
-    <WorkspaceLoaderComp message={message} />
-);
-
-interface EditorialInfoDisplayProps {
-    info: EditorialInfo | null;
-    isDark?: boolean;
-}
-const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info, isDark }) => (
-    <EditorialInfoDisplayComp info={info} isDark={isDark} />
-);
-
-// moved to components/InpaintingCanvas
+// --- Sub-components --- (moved to separate files)
 
 
 // --- Main App Component ---
@@ -61,8 +38,8 @@ export default function App() {
   // Keyboard Navigation for Images
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
-      // Only handle keyboard navigation in upload mode with images
-      if (appMode !== 'upload' || batch.length === 0 || !selectedImageId) return;
+      // Only handle keyboard navigation in workspace mode with images
+      if (appMode !== 'workspace' || batch.length === 0 || !selectedImageId) return;
 
       // Ignore if user is typing in an input/textarea
       if (
@@ -122,7 +99,6 @@ export default function App() {
   const [showPricingModal, setShowPricingModal] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
-  const inpaintingCanvasRef = useRef<InpaintingCanvasHandles>(null);
   
   // Auto-dismiss global error messages after a short delay
   useEffect(() => {
@@ -215,10 +191,10 @@ export default function App() {
       error: null
     };
 
-    // Add to batch and switch to upload mode
+    // Add to batch and switch to workspace mode
     setBatch(prev => [batchImage, ...prev]);
     setSelectedImageId(batchImage.id);
-    setAppMode('upload');
+    setAppMode('workspace');
     
     // Activate AI editing mode
     setTimeout(() => {
@@ -462,96 +438,7 @@ export default function App() {
     }
   };
 
-  const handleInpainting = async () => {
-    if (!selectedImage || !inpaintingCanvasRef.current) return;
-    const maskBase64 = inpaintingCanvasRef.current.getMaskAsBase64();
-    if (!maskBase64) {
-        setError("Could not generate a mask. Please draw on the image to indicate the area to edit.");
-        return;
-    }
-    if (!selectedImage.enhancementPrompt.trim()) {
-        setError("Please provide instructions for what you want to edit in the masked area.");
-        return;
-    }
-    
-    setIsApplyingInpainting(true);
-    setError(null);
-    
-    try {
-        const sourceBase64 = currentEnhancedData ? currentEnhancedData.base64 : selectedImage.file.base64;
-        
-        const result = await inpaintImage(sourceBase64, selectedImage.file.mimeType, maskBase64, selectedImage.enhancementPrompt);
-        handleHistoryUpdate(selectedImage, result);
-        setIsInpaintingMode(false);
-        
-        // Show success message if fallback was used
-        if (result.text.includes('fallback')) {
-            setError(`Success! ${result.text} The edit has been applied using an alternative method.`);
-            // Clear the error after a few seconds since it's actually a success message
-            setTimeout(() => setError(null), 5000);
-        }
-        
-    } catch (err) {
-        console.error('Inpainting error:', err);
-        const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
-        
-        // Provide user-friendly error messages for different types of errors
-        if (errorMessage.includes('Unsupported MIME type')) {
-            const mimeMatch = errorMessage.match(/Unsupported MIME type: (.+?)["']/);
-            const mimeType = mimeMatch ? mimeMatch[1] : 'this format';
-            setError(`🚫 Unsupported Image Format: ${mimeType} is not supported for AI inpainting. Please use JPEG, PNG, GIF, or WebP formats.`);
-        } else if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || 
-            errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') || 
-            errorMessage.includes('safety') || errorMessage.includes('SAFETY') ||
-            errorMessage.includes('blocked at prompt level')) {
-            setError('🚫 AI Inpainting Blocked: This image contains content that cannot be processed by AI editing tools due to safety restrictions. This may include sensitive, copyrighted, or inappropriate material that violates platform guidelines.');
-        } else if (errorMessage.includes('File too large') || errorMessage.includes('exceed')) {
-            setError('🚫 File Too Large: Please reduce the image size and try again. Maximum supported size is 20MB.');
-        } else if (errorMessage.includes('Inpainting failed to return an image')) {
-            setError("🚫 Inpainting Unavailable: The AI inpainting feature is temporarily unavailable. Please try using the regular AI Enhancement instead, which can still make targeted improvements to your image.");
-        } else if (errorMessage.includes('fallback enhancement also failed')) {
-            setError("🚫 Both Methods Failed: Both inpainting and enhancement methods failed. Please check your internet connection and try again with a simpler instruction.");
-        } else {
-            setError(`🚫 Inpainting Failed: ${errorMessage.includes('ApiError') ? 'Unable to process this image for inpainting. Please try a different image or format.' : errorMessage}`);
-        }
-    } finally {
-        setIsApplyingInpainting(false);
-    }
-  };
-
-  const handleUndo = () => {
-    if (!canUndo || !selectedImage) return;
-    updateBatchImage(selectedImage.id, { historyIndex: selectedImage.historyIndex - 1 });
-  };
-  
-  const handleRedo = () => {
-    if (!canRedo || !selectedImage) return;
-    updateBatchImage(selectedImage.id, { historyIndex: selectedImage.historyIndex + 1 });
-  };
-
-  const handlePromptChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      if (!selectedImageId) return;
-      updateBatchImage(selectedImageId, { enhancementPrompt: e.target.value });
-  }
-
-  const applyAdjustments = (image: BatchImage, newAdjustments: ColorAdjustments) => {
-    if (image.historyIndex === -1) {
-      // First edit: create history from original image
-      const newHistoryEntry: EnhancedImageData = {
-        base64: image.file.base64,
-        text: 'Manual adjustment applied.',
-        adjustments: newAdjustments,
-      };
-      updateBatchImage(image.id, { history: [newHistoryEntry], historyIndex: 0 });
-    } else {
-      // Subsequent edit: update current history entry
-      const currentHistoryEntry = image.history[image.historyIndex];
-      const newHistoryEntry = { ...currentHistoryEntry, adjustments: newAdjustments };
-      const newHistory = [...image.history];
-      newHistory[image.historyIndex] = newHistoryEntry;
-      updateBatchImage(image.id, { history: newHistory });
-    }
-  };
+  // Handlers moved to UploadWorkspace component
 
 
   const reset = () => {
@@ -635,399 +522,35 @@ export default function App() {
           <CreativeCanvas onError={setError} />
         </div>
         
-        {/* Upload/Other modes - render conditionally as before */}
-        {appMode === 'upload' && (
-          batch.length === 0 ? (
-            <ImageUploader onImageUpload={handleImageUpload} setIsLoading={setIsUploading} setError={setError} />
-          ) : (
-            // Upload/Enhance main workspace UI - UNIFIED LAYOUT
-            <div className="flex flex-col h-full">
-            {selectedImage && (
-              <>
-                {/* Horizontal Split Layout: Image Left | Content Right */}
-                <div className={`relative z-10 backdrop-blur-lg border rounded-2xl shadow-lg overflow-hidden ${isDark ? 'bg-slate-900/40 border-slate-700/50' : 'bg-white border-slate-200'}`}>
-                    { isWorkspaceLoading ? (
-                        <div className="p-8">
-                            <WorkspaceLoader message={workspaceLoadingMessage} />
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-0">
-                            {/* LEFT PANEL: Sticky Image Preview with Header */}
-                            <div className={`lg:sticky lg:top-0 lg:self-start lg:max-h-screen lg:overflow-y-auto border-b lg:border-b-0 lg:border-r ${isDark ? 'border-slate-700/50' : 'border-slate-200'}`}>
-                                {/* Compact Header with Gallery Dropdown */}
-                                <div className={`sticky top-0 z-50 backdrop-blur-lg border-b ${isDark ? 'bg-slate-900/60 border-slate-700/50' : 'bg-white/90 border-slate-200'}`}>
-                                  <div className="px-6 py-4">
-                                    <CompactGalleryHeader
+        {/* Workspace mode - Image analysis and enhancement */}
+        {appMode === 'workspace' && (
+          <ImageWorkspace
                                       batch={batch}
                                       selectedImageId={selectedImageId}
                                       isDark={isDark}
+            isUploading={isUploading}
+            isProcessingBatch={isProcessingBatch}
+            isEnhancing={isEnhancing}
+            isApplyingInpainting={isApplyingInpainting}
                                       anyActionInProgress={anyActionInProgress}
-                                      onImageSelect={(id) => { setSelectedImageId(id); resetAllModes(); }}
-                                      onImageRemove={removeImage}
-                                      onAddMore={async (files) => {
-                                        if (!files) return;
-                                        const fileArray = Array.from(files);
-                                        if (fileArray.length > 0) {
-                                          const supportedMimeTypes = ACCEPT_IMAGE_MIME_TYPES;
-                                          const validFiles: File[] = [];
-                                          const errors: string[] = [];
-
-                                          fileArray.forEach((file: File) => {
-                                            if (!file.type.startsWith('image/')) {
-                                              errors.push(`${file.name}: Not an image file`);
-                                              return;
-                                            }
-                                            if (!supportedMimeTypes.includes(file.type.toLowerCase())) {
-                                              errors.push(`${file.name}: Unsupported format (${file.type}). Please use JPEG, PNG, GIF, or WebP.`);
-                                              return;
-                                            }
-                                            if (file.size > MAX_IMAGE_BYTES) {
-                                              errors.push(`${file.name}: File too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Maximum size is ${Math.round(MAX_IMAGE_BYTES / (1024 * 1024))}MB.`);
-                                              return;
-                                            }
-                                            validFiles.push(file);
-                                          });
-
-                                          if (errors.length > 0) {
-                                            setError(`Upload Issues:\n${errors.join('\n')}`);
-                                            return;
-                                          }
-
-                                          if (validFiles.length === 0) {
-                                            setError('No valid image files selected. Please use JPEG, PNG, GIF, or WebP formats.');
-                                            return;
-                                          }
-
-                                          try {
-                                            setIsUploading(true);
-                                            setError(null);
-                                            await addMoreImages(validFiles);
-                                          } catch (err) {
-                                            setError('Failed to add images.');
-                                            console.error(err);
-                                          } finally {
-                                            setIsUploading(false);
-                                          }
-                                        }
-                                      }}
+            onImageUpload={handleImageUpload}
+            onAddMoreImages={addMoreImages}
                                       onAnalyzeRemaining={handleAnalyzeRemaining}
                                       onReset={reset}
-                                    />
-                                  </div>
-                                </div>
-
-                                <div className="p-6 space-y-5">
-                                    <div className={`p-4 rounded-xl ${isDark ? 'bg-slate-800/30' : 'bg-slate-50'}`}>
-                                        <div className="flex items-start gap-3">
-                                            <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-indigo-500/10' : 'bg-indigo-50'}`}>
-                                                <svg className={`w-5 h-5 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                </svg>
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <h3 className={`text-sm font-semibold mb-1 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
-                                                    {currentEnhancedData ? 'Image Comparison' : 'Preview'}
-                                                </h3>
-                                                <p className={`text-xs truncate ${isDark ? 'text-slate-400' : 'text-slate-600'}`} title={selectedImage.file.file.name}>
-                                                    {selectedImage.file.file.name}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {currentEnhancedData ? (
-                                        <ImageComparisonSlider
-                                            originalImageUrl={sliderOriginalUrl}
-                                            enhancedImageUrl={currentEnhancedData.base64}
-                                            mimeType={selectedImage.file.mimeType}
-                                            adjustments={currentEnhancedData.adjustments}
-                                        />
-                                    ) : (
-                                        <div className={`rounded-xl overflow-hidden border shadow-lg ${isDark ? 'bg-slate-800/50 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
-                                            <div className="aspect-video flex items-center justify-center p-4">
-                                                <img src={selectedImage.file.previewUrl} alt="Selected Image" className="max-w-full max-h-full object-contain rounded-lg" />
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* RIGHT PANEL: Scrollable Content */}
-                            <div className="p-6 lg:max-h-screen lg:overflow-y-auto">
-                                <div className="space-y-6">
-                                
-                                {/* Step 1: Choose Your Path (Default State) */}
-                                {!isAnalysisMode && !isAIEditingMode && (
-                                    <WorkflowChoiceCards
-                                        isDark={isDark}
-                                        anyActionInProgress={anyActionInProgress}
-                                        onStartAnalysis={handleStartAnalysis}
-                                        onStartAIEditing={handleStartAIEditing}
-                                    />
-                                )}
-
-                                {/* Analysis Mode */}
-                                {isAnalysisMode && (
-                                    <div className="w-full space-y-6">
-                                        {/* Compact Action Bar */}
-                                        <div className={`flex items-center justify-between gap-3 p-4 rounded-xl border ${isDark ? 'bg-slate-800/30 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
-                                            <button
-                                                onClick={handleBackToChoices}
-                                                className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all ${isDark ? 'text-slate-400 hover:text-slate-300 hover:bg-slate-700/50' : 'text-slate-600 hover:text-slate-700 hover:bg-slate-100'}`}
-                                            >
-                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                                                </svg>
-                                                <span className="text-sm font-medium">Back</span>
-                                            </button>
-
-                                            {selectedImage.status === 'complete' && (
-                                                <div className="flex items-center gap-2">
-                                                    {currentEnhancedData && (
-                                                        <button
-                                                            onClick={handleReAnalysis}
-                                                            className={`group flex items-center gap-2 px-3 py-2 rounded-lg transition-all border text-sm font-medium ${isDark ? 'bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30 text-emerald-400' : 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700'}`}
-                                                            title="Re-analyze the enhanced version"
-                                                        >
-                                                            <svg className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                                                            </svg>
-                                                            Re-analyze
-                                                        </button>
-                                                    )}
-                                                    <button
-                                                        onClick={handleStartAIEditing}
-                                                        className={`group flex items-center gap-2 px-4 py-2 rounded-lg transition-all text-sm font-medium ${isDark ? 'bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white' : 'bg-gradient-to-r from-violet-500 to-purple-500 hover:from-violet-600 hover:to-purple-600 text-white'}`}
-                                                    >
-                                                        <SparklesIcon className="w-4 h-4 group-hover:rotate-12 transition-transform" />
-                                                        Enhance Image
-                                                    </button>
-                                                </div>
-                                            )}
-                                        </div>
-                                        
-                                        {selectedImage.status === 'processing' && (
-                                            <div className={`rounded-2xl border p-8 ${isDark ? 'bg-slate-800/30 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
-                                                <div className="text-center mb-6">
-                                                    <div className={`w-16 h-16 border-4 border-t-sky-500 rounded-full animate-spin mx-auto mb-4 ${isDark ? 'border-slate-700' : 'border-slate-300'}`}></div>
-                                                    <h4 className={`text-lg font-semibold mb-2 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>Analyzing your image...</h4>
-                                                    <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>This may take a few moments</p>
-                                                </div>
-
-                                                {/* Streaming Progress Indicators */}
-                                                <div className="max-w-md mx-auto space-y-3">
-                                                    <div className="flex items-center space-x-3">
-                                                        <div className={`w-4 h-4 rounded-full flex-shrink-0 ${selectedImage.feedback ? 'bg-green-400' : 'bg-blue-400 animate-pulse'}`}></div>
-                                                        <span className={`text-sm ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{selectedImage.feedback ? '✅ Content Analysis Complete' : '🔄 Analyzing content...'}</span>
-                                                    </div>
-                                                    <div className="flex items-center space-x-3">
-                                                        <div className={`w-4 h-4 rounded-full flex-shrink-0 ${selectedImage.metadata ? 'bg-green-400' : 'bg-blue-400 animate-pulse'}`}></div>
-                                                        <span className={`text-sm ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{selectedImage.metadata ? '✅ Metadata Generated' : '🔄 Generating metadata...'}</span>
-                                                    </div>
-                                                    <div className="flex items-center space-x-3">
-                                                        <div className={`w-4 h-4 rounded-full flex-shrink-0 ${selectedImage.editorialInfo ? 'bg-green-400' : 'bg-blue-400 animate-pulse'}`}></div>
-                                                        <span className={`text-sm ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{selectedImage.editorialInfo ? '✅ Editorial Analysis Complete' : '🔄 Analyzing editorial info...'}</span>
-                                                    </div>
-                                                    <div className="flex items-center space-x-3">
-                                                        <div className={`w-4 h-4 rounded-full flex-shrink-0 ${selectedImage.enhancementPrompt ? 'bg-green-400' : 'bg-blue-400 animate-pulse'}`}></div>
-                                                        <span className={`text-sm ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{selectedImage.enhancementPrompt ? '✅ Enhancement Suggestions Ready' : '🔄 Generating suggestions...'}</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-
-                                {/* AI Editing Mode */}
-                                {isAIEditingMode && (
-                                    <div className="w-full space-y-5">
-                                        {/* Compact Action Bar */}
-                                        <div className={`flex items-center justify-between gap-3 p-4 rounded-xl border ${isDark ? 'bg-slate-800/30 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
-                                            <button
-                                                onClick={handleBackToChoices}
-                                                className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all ${isDark ? 'text-slate-400 hover:text-slate-300 hover:bg-slate-700/50' : 'text-slate-600 hover:text-slate-700 hover:bg-slate-100'}`}
-                                            >
-                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                                                </svg>
-                                                <span className="text-sm font-medium">Back</span>
-                                            </button>
-                                            <div className="flex items-center gap-2">
-                                                <SparklesIcon className={`w-5 h-5 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                                                <span className={`text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>AI Enhancement</span>
-                                            </div>
-                                        </div>
-                                                
-                                                {/* Enhanced AI Suggestion Card */}
-                                                {selectedImage.feedback && selectedImage.enhancementPrompt === '' && (
-                                                    <div className="bg-gradient-to-r from-emerald-500/10 to-teal-500/10 border border-emerald-500/20 rounded-xl p-4 shadow-lg">
-                                                        <div className="flex items-start gap-3">
-                                                            <div className="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
-                                                                <span className="text-lg">💡</span>
-                                                            </div>
-                                                            <div className="flex-1">
-                                                                <h4 className="text-emerald-300 font-semibold mb-1">Smart Suggestion Available</h4>
-                                                                <p className="text-sm text-emerald-200/70 mb-3">Based on the analysis, we recommend optimizing lighting and color balance</p>
-                                                                <button
-                                                                    onClick={() => {
-                                                                        updateBatchImage(selectedImage.id, { enhancementPrompt: 'Enhance lighting and color balance based on the analysis feedback' });
-                                                                    }}
-                                                                    className="flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-medium px-4 py-2 rounded-lg transition-all shadow-md shadow-emerald-500/20 hover:shadow-lg"
-                                                                >
-                                                                    <SparklesIcon className="w-4 h-4" />
-                                                                    Use AI Suggestion
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                )}
-
-                                                <div className={`backdrop-blur-sm rounded-xl border overflow-hidden shadow-xl ${isDark ? 'bg-gradient-to-br from-slate-800/80 to-slate-900/80 border-slate-700/50' : 'bg-gradient-to-br from-white to-slate-50 border-slate-300'}`}>
-                                                    <div className="p-5 space-y-4">
-                                                        {/* Enhanced Info Banner */}
-                                                        {!currentEnhancedData && (
-                                                            <div className="bg-gradient-to-r from-blue-500/10 to-cyan-500/10 border border-blue-500/20 rounded-lg p-3">
-                                                                <div className="flex items-start gap-3">
-                                                                    <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center flex-shrink-0">
-                                                                        <SparklesIcon className="w-4 h-4 text-blue-400" />
-                                                                    </div>
-                                                                    <div>
-                                                                        <p className="font-semibold text-blue-300 text-sm">Sequential Enhancement Mode</p>
-                                                                        <p className="text-xs text-blue-200/70 mt-0.5">Each enhancement builds on the current version. Stack multiple enhancements for iterative improvements!</p>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        )}
-                                                    
-                                                        {/* Enhanced Prompt Input */}
-                                                        <div>
-                                                            <label htmlFor="enhancement-prompt" className="flex items-center gap-2 text-sm font-semibold text-indigo-300 mb-2">
-                                                                <SparklesIcon className="w-4 h-4" />
-                                                                Describe Your Enhancement
-                                                                {currentEnhancedData && <span className="text-xs text-cyan-400 font-normal bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20">(builds on current version)</span>}
-                                                            </label>
-                                                            <input 
-                                                                id="enhancement-prompt" 
-                                                                type="text" 
-                                                                value={selectedImage.enhancementPrompt} 
-                                                                onChange={handlePromptChange} 
-                                                                placeholder={currentEnhancedData 
-                                                                    ? "e.g., 'Make colors more vibrant', 'Sharpen details', 'Adjust contrast'" 
-                                                                    : "e.g., 'Make the sky more dramatic', 'Remove background objects', 'Enhance lighting'"
-                                                                } 
-                                                                className={`w-full border-2 rounded-lg px-4 py-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all ${isDark ? 'bg-slate-900/50 border-slate-600/50 text-slate-200 placeholder-slate-500' : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400'}`} 
-                                                                disabled={anyActionInProgress} 
-                                                            />
-                                                        </div>
-                                                        {/* Enhanced History Badge */}
-                                                        {selectedImage.history.length > 0 && (
-                                                            <div className="bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-500/20 rounded-lg p-3">
-                                                                <div className="flex items-center justify-between">
-                                                                    <div className="flex items-center gap-2 text-sm text-indigo-300">
-                                                                        <SparklesIcon className="w-4 h-4" />
-                                                                        <span className="font-medium">
-                                                                            Enhancement #{selectedImage.historyIndex + 1} 
-                                                                            {selectedImage.history.length > 1 && ` of ${selectedImage.history.length}`}
-                                                                        </span>
-                                                                    </div>
-                                                                    {currentEnhancedData && (
-                                                                        <span className="text-xs bg-green-500/10 text-green-400 px-2 py-1 rounded-full border border-green-500/20">✓ Ready for next</span>
-                                                                    )}
-                                                                </div>
-                                                            </div>
-                                                        )}
-                                                        
-                                                        {/* Enhanced Primary Actions */}
-                                                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
-                                                            {/* Enhanced Undo/Redo */}
-                                                            <div className={`flex items-center border rounded-lg overflow-hidden ${isDark ? 'bg-slate-900/50 border-slate-600/50' : 'bg-white border-slate-300'}`}>
-                                                                <button onClick={handleUndo} disabled={!canUndo || anyActionInProgress} className={`p-2.5 transition-all disabled:cursor-not-allowed ${isDark ? 'text-slate-300 hover:bg-slate-700/50 disabled:text-slate-600' : 'text-slate-700 hover:bg-slate-100 disabled:text-slate-400'}`} title="Undo (Ctrl+Z)">
-                                                                    <UndoIcon className="w-5 h-5"/>
-                                                                </button>
-                                                                <div className={`w-px h-6 ${isDark ? 'bg-slate-600/50' : 'bg-slate-300'}`}></div>
-                                                                <button onClick={handleRedo} disabled={!canRedo || anyActionInProgress} className={`p-2.5 transition-all disabled:cursor-not-allowed ${isDark ? 'text-slate-300 hover:bg-slate-700/50 disabled:text-slate-600' : 'text-slate-700 hover:bg-slate-100 disabled:text-slate-400'}`} title="Redo (Ctrl+Y)">
-                                                                    <RedoIcon className="w-5 h-5"/>
-                                                                </button>
-                                                            </div>
-                                                            
-                                                            {/* Enhanced Main Action */}
-                                                            <button 
-                                                                onClick={handleEnhancement} 
-                                                                className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold px-6 py-3 rounded-lg shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40 hover:from-blue-700 hover:to-cyan-600 transition-all disabled:from-slate-700 disabled:to-slate-800 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed disabled:opacity-60 group" 
-                                                                disabled={anyActionInProgress || !selectedImage.enhancementPrompt}
-                                                                title={currentEnhancedData ? "Enhance current version further" : "Create first enhancement"}
-                                                            >
-                                                                <SparklesIcon className="w-5 h-5 group-hover:scale-110 transition-transform"/> 
-                                                                <span>{currentEnhancedData ? "Enhance Further" : "AI Enhance"}</span>
-                                                            </button>
-
-                                                            {/* Enhanced Save */}
-                                                            <button 
-                                                                onClick={handleSaveChanges}
-                                                                className="flex items-center justify-center gap-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white font-semibold px-5 py-3 rounded-lg shadow-lg shadow-green-500/30 hover:shadow-xl hover:shadow-green-500/40 hover:from-green-700 hover:to-emerald-700 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed group" 
-                                                                disabled={anyActionInProgress}
-                                                                title={currentEnhancedData ? "Save the enhanced version" : "Save the original image"}
-                                                            >
-                                                                <CheckIcon className="w-5 h-5 group-hover:scale-110 transition-transform"/>
-                                                            </button>
-                                                        </div>
-
-                                                        {/* Enhanced Secondary Actions */}
-                                                        <div className="flex flex-wrap items-center gap-2 pt-1">
-                                                            {/* Enhanced Re-analyze */}
-                                                            {currentEnhancedData && (
-                                                                <button 
-                                                                    onClick={handleReAnalysis}
-                                                                    className="flex items-center gap-2 bg-gradient-to-r from-teal-600/20 to-cyan-600/20 hover:from-teal-600/30 hover:to-cyan-600/30 text-teal-300 font-medium px-4 py-2 rounded-lg border border-teal-500/30 transition-all disabled:opacity-50 shadow-sm hover:shadow-md" 
-                                                                    disabled={anyActionInProgress}
-                                                                    title="Get new analysis of enhanced image"
-                                                                >
-                                                                    <SparklesIcon className="w-4 h-4"/> 
-                                                                    <span>Re-analyze</span>
-                                                                </button>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                    </div>
-                                )}
-
-                                {/* Analysis Results - Now inside right panel */}
-                                {(selectedImage.feedback || selectedImage.metadata || selectedImage.editorialInfo) && (
-                                    <AnalysisResultsTabs
-                                        image={selectedImage}
-                                        isDark={isDark}
-                                        onEnhance={() => {
-                                            handleStartAIEditing();
-                                        }}
-                                        onExportMetadata={() => {
-                                            if (!selectedImage.metadata) return;
-                                            const data = `Title: ${selectedImage.metadata.title}\n\nDescription: ${selectedImage.metadata.description}\n\nKeywords: ${selectedImage.metadata.keywords.join(', ')}`;
-                                            const blob = new Blob([data], { type: 'text/plain' });
-                                            const url = URL.createObjectURL(blob);
-                                            const link = document.createElement('a');
-                                            link.href = url;
-                                            link.download = `${selectedImage.file.file.name.split('.')[0]}_metadata.txt`;
-                                            document.body.appendChild(link);
-                                            link.click();
-                                            document.body.removeChild(link);
-                                            URL.revokeObjectURL(url);
-                                        }}
-                                    />
-                                )}
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                </div>
-              </>
-            )}
-          </div>
-        )
+            onImageSelect={(id) => {
+              setSelectedImageId(id);
+              resetAllModes();
+            }}
+            onImageRemove={removeImage}
+            onBatchImageUpdate={updateBatchImage}
+            setIsUploading={setIsUploading}
+            setIsEnhancing={setIsEnhancing}
+            setIsApplyingInpainting={setIsApplyingInpainting}
+            setError={setError}
+          />
         )}
         
         {/* Generate mode removed; generation lives in Canvas */}
-        
         {/* QA mode */}
         {appMode === 'qa' && (
           <QASupport onError={setError} sessions={qaSessions} onSessionsChange={setQaSessions} />
@@ -1088,19 +611,19 @@ export default function App() {
               </button>
               
               <button
-                onClick={() => setAppMode('upload')}
+                onClick={() => setAppMode('workspace')}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
-                  appMode === 'upload'
+                  appMode === 'workspace'
                     ? 'bg-indigo-600 text-white shadow-md'
                     : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
                 }`}
-                title="Analyze"
+                title="Workspace"
               >
-                <UploadIcon className="w-5 h-5 flex-shrink-0" />
+                <AnalyzeLogoIcon className="w-5 h-5 flex-shrink-0" />
                 <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
                   isSidebarExpanded ? 'opacity-100 w-auto' : 'opacity-0 w-0'
                 }`}>
-                  Analyze
+                  Workspace
                 </span>
               </button>
               
@@ -1136,8 +659,8 @@ export default function App() {
               <BrandLogoIcon className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className={`text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>VisionCraft AI</h1>
-              <p className={`text-xs hidden sm:block ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Professional Stock Photography</p>
+              <h1 className={`text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>Stokkie</h1>
+              <p className={`text-xs hidden sm:block ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Where Intelligence meets Imagery</p>
             </div>
           </div>
           
@@ -1207,7 +730,7 @@ export default function App() {
                   <UserIcon className="w-5 h-5 text-white" />
                 </div>
                 <div className="text-left hidden md:block">
-                  <p className={`text-sm font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>VisionCraft User</p>
+                  <p className={`text-sm font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>Stokkie User</p>
                   <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Professional</p>
                 </div>
                 <svg className="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -1224,7 +747,7 @@ export default function App() {
                   />
                   <div className={`absolute right-0 top-full mt-2 w-56 rounded-lg shadow-xl overflow-hidden z-50 ${isDark ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-slate-300'}`}>
                     <div className={`px-4 py-3 border-b ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
-                      <p className={`text-sm font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>VisionCraft User</p>
+                      <p className={`text-sm font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>Stokkie User</p>
                       <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>user@visioncraft.ai</p>
                     </div>
                     <div className="py-2">
@@ -1298,7 +821,7 @@ export default function App() {
             <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                  © 2025 VisionCraft AI. Empowering photographers worldwide.
+                  © 2025 Stokkie. Empowering photographers worldwide.
                 </p>
                 <div className={`flex items-center gap-4 text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                   <a href="#" className={`transition-colors ${isDark ? 'hover:text-slate-300' : 'hover:text-slate-900'}`}>Privacy</a>
@@ -1313,215 +836,12 @@ export default function App() {
       </div>
       
       {/* Pricing Modal */}
-      {showPricingModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div 
-            className="absolute inset-0"
-            onClick={() => setShowPricingModal(false)}
-          />
-          <div className="relative bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-700 rounded-2xl shadow-2xl max-w-5xl w-full mx-4 overflow-hidden">
-            {/* Modal Header */}
-            <div className="px-8 py-6 border-b border-slate-700/50">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-3xl font-bold text-white mb-2">Choose Your Plan</h2>
-                  <p className="text-slate-400">Select a plan that works best for you</p>
-                </div>
-                <button
-                  onClick={() => setShowPricingModal(false)}
-                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
-                >
-                  <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-            
-            {/* Pricing Cards */}
-            <div className="p-8 grid md:grid-cols-3 gap-6">
-              {/* Starter Plan */}
-              <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6 hover:border-indigo-500/50 transition-all">
-                <div className="mb-4">
-                  <h3 className="text-xl font-bold text-white mb-2">Starter</h3>
-                  <p className="text-slate-400 text-sm">Perfect for trying out</p>
-                </div>
-                <div className="mb-6">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-bold text-white">$9.99</span>
-                    <span className="text-slate-400">/month</span>
-                  </div>
-                  <p className="text-sm text-slate-500 mt-2">or $100 credits</p>
-                </div>
-                <ul className="space-y-3 mb-6">
-                  <li className="flex items-start gap-2 text-sm text-slate-300">
-                    <svg className="w-5 h-5 text-green-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    100 AI generations
-                  </li>
-                  <li className="flex items-start gap-2 text-sm text-slate-300">
-                    <svg className="w-5 h-5 text-green-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    Basic image analysis
-                  </li>
-                  <li className="flex items-start gap-2 text-sm text-slate-300">
-                    <svg className="w-5 h-5 text-green-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    Standard support
-                  </li>
-                  <li className="flex items-start gap-2 text-sm text-slate-300">
-                    <svg className="w-5 h-5 text-green-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    1080p exports
-                  </li>
-                </ul>
-                <button 
-                  onClick={() => {
-                    setCredits(credits + 10);
-                    setShowPricingModal(false);
-                  }}
-                  className="w-full py-3 bg-slate-700 hover:bg-slate-600 text-white font-semibold rounded-lg transition-colors"
-                >
-                  Get Started
-                </button>
-              </div>
-              
-              {/* Professional Plan */}
-              <div className="bg-gradient-to-br from-indigo-600/20 to-purple-600/20 border-2 border-indigo-500 rounded-xl p-6 relative">
-                <div className="absolute top-4 right-4">
-                  <span className="px-3 py-1 bg-indigo-600 text-white text-xs font-bold rounded-full">POPULAR</span>
-                </div>
-                <div className="mb-4">
-                  <h3 className="text-xl font-bold text-white mb-2">Professional</h3>
-                  <p className="text-slate-400 text-sm">For serious creators</p>
-                </div>
-                <div className="mb-6">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-bold text-white">$29.99</span>
-                    <span className="text-slate-400">/month</span>
-                  </div>
-                  <p className="text-sm text-slate-500 mt-2">or $350 credits</p>
-                </div>
-                <ul className="space-y-3 mb-6">
-                  <li className="flex items-start gap-2 text-sm text-slate-300">
-                    <svg className="w-5 h-5 text-green-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    500 AI generations
-                  </li>
-                  <li className="flex items-start gap-2 text-sm text-slate-300">
-                    <svg className="w-5 h-5 text-green-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    Advanced AI analysis
-                  </li>
-                  <li className="flex items-start gap-2 text-sm text-slate-300">
-                    <svg className="w-5 h-5 text-green-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    Priority support
-                  </li>
-                  <li className="flex items-start gap-2 text-sm text-slate-300">
-                    <svg className="w-5 h-5 text-green-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    4K exports
-                  </li>
-                  <li className="flex items-start gap-2 text-sm text-slate-300">
-                    <svg className="w-5 h-5 text-green-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    Batch processing
-                  </li>
-                </ul>
-                <button 
-                  onClick={() => {
-                    setCredits(credits + 35);
-                    setShowPricingModal(false);
-                  }}
-                  className="w-full py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold rounded-lg transition-colors shadow-lg"
-                >
-                  Get Professional
-                </button>
-              </div>
-              
-              {/* Enterprise Plan */}
-              <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6 hover:border-indigo-500/50 transition-all">
-                <div className="mb-4">
-                  <h3 className="text-xl font-bold text-white mb-2">Enterprise</h3>
-                  <p className="text-slate-400 text-sm">For teams & businesses</p>
-                </div>
-                <div className="mb-6">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-bold text-white">$99.99</span>
-                    <span className="text-slate-400">/month</span>
-                  </div>
-                  <p className="text-sm text-slate-500 mt-2">or $1200 credits</p>
-                </div>
-                <ul className="space-y-3 mb-6">
-                  <li className="flex items-start gap-2 text-sm text-slate-300">
-                    <svg className="w-5 h-5 text-green-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    Unlimited generations
-                  </li>
-                  <li className="flex items-start gap-2 text-sm text-slate-300">
-                    <svg className="w-5 h-5 text-green-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    Enterprise AI features
-                  </li>
-                  <li className="flex items-start gap-2 text-sm text-slate-300">
-                    <svg className="w-5 h-5 text-green-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    24/7 dedicated support
-                  </li>
-                  <li className="flex items-start gap-2 text-sm text-slate-300">
-                    <svg className="w-5 h-5 text-green-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    8K+ exports
-                  </li>
-                  <li className="flex items-start gap-2 text-sm text-slate-300">
-                    <svg className="w-5 h-5 text-green-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    API access
-                  </li>
-                  <li className="flex items-start gap-2 text-sm text-slate-300">
-                    <svg className="w-5 h-5 text-green-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    Custom workflows
-                  </li>
-                </ul>
-                <button 
-                  onClick={() => {
-                    setCredits(credits + 120);
-                    setShowPricingModal(false);
-                  }}
-                  className="w-full py-3 bg-slate-700 hover:bg-slate-600 text-white font-semibold rounded-lg transition-colors"
-                >
-                  Contact Sales
-                </button>
-              </div>
-            </div>
-            
-            {/* Footer Note */}
-            <div className="px-8 py-4 border-t border-slate-700/50 bg-slate-800/30">
-              <p className="text-center text-sm text-slate-400">
-                All plans include access to our AI-powered image analysis and generation tools. Cancel anytime.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+      <PricingModal
+        isOpen={showPricingModal}
+        onClose={() => setShowPricingModal(false)}
+        onPurchase={(creditAmount) => setCredits(credits + creditAmount)}
+        isDark={isDark}
+      />
     </div>
   );
 }

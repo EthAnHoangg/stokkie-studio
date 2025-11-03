@@ -16,7 +16,7 @@ const TrendingUpIcon: React.FC<{className?: string}> = ({className}) => (
 
 interface DashboardProps {
   batch: BatchImage[];
-  onNavigate?: (mode: 'dashboard' | 'canvas' | 'upload' | 'qa') => void;
+  onNavigate?: (mode: 'dashboard' | 'canvas' | 'workspace' | 'qa') => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({ batch, onNavigate }) => {
@@ -159,7 +159,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, onNavigate }) => {
       <div className={`bg-gradient-to-r rounded-2xl p-8 backdrop-blur-sm ${isDark ? 'from-indigo-600/20 to-purple-600/20 border border-indigo-500/30' : 'from-indigo-100 to-purple-100 border border-indigo-300'}`}>
         <div className="flex items-center justify-between">
           <div className="flex-1">
-            <h2 className={`text-3xl font-bold mb-3 ${isDark ? 'text-white' : 'text-slate-900'}`}>Welcome to VisionCraft AI</h2>
+            <h2 className={`text-3xl font-bold mb-3 ${isDark ? 'text-white' : 'text-slate-900'}`}>Welcome to Stokkie</h2>
             <p className={`max-w-2xl mb-4 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
               Transform your images into professional stock photography with AI-powered analysis, enhancement, and generation tools.
             </p>
@@ -176,7 +176,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, onNavigate }) => {
                 Creative Canvas
               </button>
               <button
-                onClick={() => onNavigate && onNavigate('upload')}
+                onClick={() => onNavigate && onNavigate('workspace')}
                 className={`flex items-center gap-2 font-semibold px-6 py-3 rounded-lg transition-all ${isDark ? 'bg-slate-700 hover:bg-slate-600 text-white' : 'bg-white hover:bg-slate-50 text-slate-900 border border-slate-300'}`}
               >
                 <UploadIcon className="w-4 h-4" />
@@ -256,15 +256,15 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, onNavigate }) => {
           </button>
 
           <button
-            onClick={() => onNavigate && onNavigate('upload')}
+            onClick={() => onNavigate && onNavigate('workspace')}
             className={`flex items-center justify-center gap-4 p-8 rounded-xl transition-all shadow-lg hover:shadow-xl bg-gradient-to-br from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 group`}
           >
             <div className="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center group-hover:scale-110 transition-transform">
               <UploadIcon className="w-7 h-7 text-white" />
             </div>
             <div className="text-left">
-              <h3 className="text-xl font-bold text-white mb-1">Batch Upload & Analyze</h3>
-              <p className="text-sm text-purple-100">Upload multiple images, analyze, and fine-tune colors</p>
+              <h3 className="text-xl font-bold text-white mb-1">Image Workspace</h3>
+              <p className="text-sm text-purple-100">Analyze, enhance, and optimize your stock images</p>
             </div>
           </button>
         </div>
@@ -277,11 +277,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, onNavigate }) => {
           {recentUploads.length > 0 && (
             <Card hover padding="lg">
               <SectionHeader
-                title="Recent Uploads"
+                title="Recent Images"
                 icon={<PhotoIcon className="w-5 h-5 text-indigo-400" />}
                 right={
                 <button
-                  onClick={() => onNavigate && onNavigate('upload')}
+                  onClick={() => onNavigate && onNavigate('workspace')}
                   className={`text-sm font-medium transition-colors ${isDark ? 'text-indigo-400 hover:text-indigo-300' : 'text-indigo-600 hover:text-indigo-700'}`}
                 >
                   Analyze more →
@@ -366,7 +366,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, onNavigate }) => {
           </button>
 
           <button
-            onClick={() => onNavigate && onNavigate('upload')}
+            onClick={() => onNavigate && onNavigate('workspace')}
             className={`flex items-start gap-4 p-6 rounded-lg transition-all text-left group ${isDark ? 'bg-slate-700/30 hover:bg-slate-700/50 border border-slate-600/50 hover:border-slate-500' : 'bg-slate-100 hover:bg-slate-200 border border-slate-300 hover:border-slate-400'}`}
           >
             <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">

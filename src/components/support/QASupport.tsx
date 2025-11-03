@@ -709,7 +709,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
                   <QuestionMarkCircleIcon className="w-10 h-10 text-indigo-400" />
                 </div>
                 <h3 className={`text-2xl font-bold mb-3 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
-                  VisionCraft AI Assistant
+                  Stokkie Assistant
                 </h3>
                 <p className={`mb-6 leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                   Get expert guidance on stock photography success. Ask about image composition, 

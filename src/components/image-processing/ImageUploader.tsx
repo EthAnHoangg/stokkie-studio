@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { UploadIcon } from '../common/icons';
 import { ACCEPT_IMAGE_MIME_TYPES, MAX_IMAGE_BYTES } from '../../constants';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -13,6 +13,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, set
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const supportedMimeTypes = ACCEPT_IMAGE_MIME_TYPES;
+  const [isDragging, setIsDragging] = useState(false);
 
   const validateImageFiles = (files: File[]): { validFiles: File[], errors: string[] } => {
     const validFiles: File[] = [];
@@ -73,6 +74,35 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, set
     handleFiles(files);
   };
 
+  const handleDragEnter = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    // Only set to false if we're leaving the drop zone entirely
+    if (e.currentTarget === e.target) {
+      setIsDragging(false);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+
+    const files = Array.from(e.dataTransfer.files);
+    handleFiles(files);
+  };
+
   useEffect(() => {
     const handlePaste = (event: ClipboardEvent) => {
       const items = event.clipboardData?.items;
@@ -104,58 +134,125 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, set
   }, [handleFiles]);
 
   return (
-    <div className="w-full max-w-3xl mx-auto">
-      <div className="relative group">
-        {/* Main Upload Area */}
-        <div className={`flex flex-col items-center justify-center backdrop-blur-sm border-2 border-dashed rounded-2xl p-16 text-center transition-all duration-300 group-hover:shadow-2xl ${isDark ? 'bg-slate-800/30 border-slate-600/50 hover:border-indigo-500/50 hover:bg-slate-800/50 group-hover:shadow-indigo-500/10' : 'bg-white/50 border-slate-300 hover:border-indigo-400 hover:bg-white/70 group-hover:shadow-indigo-500/20'}`}>
-          <div className={`w-20 h-20 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 ${isDark ? 'bg-indigo-600/20' : 'bg-indigo-100'}`}>
-            <UploadIcon className={`w-10 h-10 transition-colors ${isDark ? 'text-indigo-400 group-hover:text-indigo-300' : 'text-indigo-600 group-hover:text-indigo-700'}`} />
+    <div className="w-full max-w-5xl mx-auto">
+      {/* Unified Card - Upload + Features in one cohesive design */}
+      <div
+        className={`relative backdrop-blur-sm border-2 border-dashed rounded-3xl overflow-hidden transition-all duration-300 shadow-xl ${
+          isDragging
+            ? isDark
+              ? 'bg-indigo-500/20 border-indigo-500 shadow-2xl shadow-indigo-500/20 scale-[1.01]'
+              : 'bg-indigo-50 border-indigo-500 shadow-2xl shadow-indigo-500/30 scale-[1.01]'
+            : isDark
+              ? 'bg-slate-800/40 border-slate-600/50 hover:border-indigo-500/50 hover:bg-slate-800/60 hover:shadow-indigo-500/10'
+              : 'bg-white/60 border-slate-300 hover:border-indigo-400 hover:bg-white/80 hover:shadow-indigo-500/20'
+        }`}
+        onDragEnter={handleDragEnter}
+        onDragLeave={handleDragLeave}
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
+      >
+        <div className="grid md:grid-cols-[1fr_300px] gap-0">
+          {/* Left: Main Upload Area - More compact */}
+          <div className="flex flex-col items-center justify-center p-10 text-center border-r border-slate-700/30">
+            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-5 transition-transform duration-300 ${isDark ? 'bg-indigo-600/20' : 'bg-indigo-100'} ${isDragging ? 'scale-125' : 'scale-100'}`}>
+              <UploadIcon className={`w-8 h-8 transition-colors ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`} />
+            </div>
+
+            <h2 className={`text-xl font-bold mb-2 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
+              {isDragging ? 'Drop your images here' : 'Upload Your Images'}
+            </h2>
+            <p className={`mb-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+              Drag & drop, paste, or click to browse
+            </p>
+            <p className={`text-xs mb-6 ${isDark ? 'text-slate-500' : 'text-slate-600'}`}>
+              JPEG, PNG, GIF, WebP • Max 20MB each
+            </p>
+
+            <label htmlFor="file-upload" className="cursor-pointer inline-flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold px-6 py-2.5 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105">
+              <UploadIcon className="w-5 h-5" />
+              Select Images
+            </label>
+            <input
+              id="file-upload"
+              type="file"
+              className="hidden"
+              accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
+              onChange={handleFileChange}
+              multiple
+            />
+
+            {/* Keyboard Shortcut Hint */}
+            <div className={`mt-5 flex items-center gap-2 text-xs ${isDark ? 'text-slate-500' : 'text-slate-600'}`}>
+              <kbd className={`px-2 py-1 rounded border font-mono ${isDark ? 'bg-slate-700/50 border-slate-600/50' : 'bg-slate-100 border-slate-300'}`}>Ctrl</kbd>
+              <span>+</span>
+              <kbd className={`px-2 py-1 rounded border font-mono ${isDark ? 'bg-slate-700/50 border-slate-600/50' : 'bg-slate-100 border-slate-300'}`}>V</kbd>
+              <span>to paste</span>
+            </div>
           </div>
-          
-          <h2 className={`text-2xl font-bold mb-3 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>Upload Your Images</h2>
-          <p className={`mb-2 text-lg ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Drag & drop, paste, or click to browse</p>
-          <p className={`text-sm mb-8 ${isDark ? 'text-slate-500' : 'text-slate-600'}`}>
-            Supported: JPEG, PNG, GIF, WebP • Max 20MB per file
-          </p>
-          
-          <label htmlFor="file-upload" className="cursor-pointer inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-8 py-3 rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105">
-            <UploadIcon className="w-5 h-5\" />
-            Select Images
-          </label>
-          <input 
-            id="file-upload" 
-            type="file" 
-            className="hidden" 
-            accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" 
-            onChange={handleFileChange} 
-            multiple 
-          />
-          
-          {/* Keyboard Shortcut Hint */}
-          <div className={`mt-6 flex items-center gap-2 text-xs ${isDark ? 'text-slate-500' : 'text-slate-600'}`}>
-            <kbd className={`px-2 py-1 rounded border font-mono ${isDark ? 'bg-slate-700/50 border-slate-600/50' : 'bg-slate-100 border-slate-300'}`}>Ctrl</kbd>
-            <span>+</span>
-            <kbd className={`px-2 py-1 rounded border font-mono ${isDark ? 'bg-slate-700/50 border-slate-600/50' : 'bg-slate-100 border-slate-300'}`}>V</kbd>
-            <span>to paste from clipboard</span>
-          </div>
-        </div>
-        
-        {/* Features Grid */}
-        <div className="grid grid-cols-3 gap-4 mt-8\">
-          <div className={`rounded-lg p-4 text-center ${isDark ? 'bg-slate-800/30 border border-slate-700/50' : 'bg-white/70 border border-slate-300'}`}>
-            <div className="text-2xl mb-2\">⚡</div>
-            <h3 className={`text-sm font-semibold mb-1 ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>Fast Analysis</h3>
-            <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>AI-powered in seconds</p>
-          </div>
-          <div className={`rounded-lg p-4 text-center ${isDark ? 'bg-slate-800/30 border border-slate-700/50' : 'bg-white/70 border border-slate-300'}`}>
-            <div className="text-2xl mb-2\">🎯</div>
-            <h3 className={`text-sm font-semibold mb-1 ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>Smart Feedback</h3>
-            <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Professional insights</p>
-          </div>
-          <div className={`rounded-lg p-4 text-center ${isDark ? 'bg-slate-800/30 border border-slate-700/50' : 'bg-white/70 border border-slate-300'}`}>
-            <div className="text-2xl mb-2\">✨</div>
-            <h3 className={`text-sm font-semibold mb-1 ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>Auto Enhance</h3>
-            <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>One-click improvements</p>
+
+          {/* Right: Features - Integrated sidebar */}
+          <div className={`flex flex-col justify-center p-6 space-y-4 ${isDark ? 'bg-slate-900/40' : 'bg-slate-50/80'}`}>
+            <div className="mb-2">
+              <h3 className={`text-sm font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                What You Get
+              </h3>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-emerald-500/20' : 'bg-emerald-100'}`}>
+                <span className="text-xl">⚡</span>
+              </div>
+              <div>
+                <h4 className={`text-sm font-semibold mb-0.5 ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
+                  Fast Analysis
+                </h4>
+                <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                  AI-powered insights in seconds
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-blue-500/20' : 'bg-blue-100'}`}>
+                <span className="text-xl">🎯</span>
+              </div>
+              <div>
+                <h4 className={`text-sm font-semibold mb-0.5 ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
+                  Smart Feedback
+                </h4>
+                <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                  Professional quality checks
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-purple-500/20' : 'bg-purple-100'}`}>
+                <span className="text-xl">✨</span>
+              </div>
+              <div>
+                <h4 className={`text-sm font-semibold mb-0.5 ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
+                  Auto Enhance
+                </h4>
+                <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                  One-click improvements
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-amber-500/20' : 'bg-amber-100'}`}>
+                <span className="text-xl">📋</span>
+              </div>
+              <div>
+                <h4 className={`text-sm font-semibold mb-0.5 ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
+                  SEO Metadata
+                </h4>
+                <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                  Optimized titles & keywords
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -4,7 +4,7 @@ import { FeedbackDisplay } from './FeedbackDisplay';
 import { MetadataDisplay } from './MetadataDisplay';
 import { EditorialInfoDisplay } from './EditorialInfoDisplay';
 import { AnalysisResultsSummary } from './AnalysisResultsSummary';
-import { SparklesIcon } from '../common/icons';
+import { AnalyzeLogoIcon } from '../common/icons';
 
 interface AnalysisResultsTabsProps {
   image: BatchImage;
@@ -52,7 +52,7 @@ export const AnalysisResultsTabs: React.FC<AnalysisResultsTabsProps> = ({
     {
       id: 'analysis',
       label: 'Analysis',
-      icon: <SparklesIcon className="w-5 h-5" />,
+      icon: <AnalyzeLogoIcon className="w-5 h-5" />,
     },
     {
       id: 'metadata',
@@ -77,14 +77,14 @@ export const AnalysisResultsTabs: React.FC<AnalysisResultsTabsProps> = ({
 
   return (
     <div className={`backdrop-blur-lg border rounded-2xl shadow-xl overflow-hidden ${isDark ? 'bg-slate-900/40 border-slate-700/50' : 'bg-white border-slate-200'}`}>
-      {/* Tab Headers */}
+      {/* Tab Headers - Compact Design */}
       <div className={`border-b ${isDark ? 'border-slate-700/50' : 'border-slate-200'}`}>
-        <div className="flex overflow-x-auto">
+        <div className="grid grid-cols-4 gap-0">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-6 py-4 font-semibold transition-all relative whitespace-nowrap ${
+              className={`flex flex-col items-center justify-center gap-1.5 px-3 py-3 transition-all relative ${
                 activeTab === tab.id
                   ? isDark
                     ? 'text-indigo-400 bg-indigo-500/10'
@@ -94,17 +94,19 @@ export const AnalysisResultsTabs: React.FC<AnalysisResultsTabsProps> = ({
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
-              {tab.icon}
-              <span>{tab.label}</span>
-              {tab.badge !== undefined && (
-                <span className={`ml-1 px-2 py-0.5 text-xs font-bold rounded-full ${
-                  isDark
-                    ? 'bg-red-500/20 text-red-300'
-                    : 'bg-red-100 text-red-700'
-                }`}>
-                  {tab.badge}
-                </span>
-              )}
+              <div className="relative">
+                {tab.icon}
+                {tab.badge !== undefined && (
+                  <span className={`absolute -top-1 -right-1 w-4 h-4 text-[10px] font-bold rounded-full flex items-center justify-center ${
+                    isDark
+                      ? 'bg-red-500 text-white'
+                      : 'bg-red-500 text-white'
+                  }`}>
+                    {tab.badge}
+                  </span>
+                )}
+              </div>
+              <span className="text-xs font-semibold">{tab.label}</span>
               {activeTab === tab.id && (
                 <div className={`absolute bottom-0 left-0 right-0 h-0.5 ${isDark ? 'bg-indigo-400' : 'bg-indigo-600'}`} />
               )}
@@ -130,7 +132,7 @@ export const AnalysisResultsTabs: React.FC<AnalysisResultsTabsProps> = ({
               <FeedbackDisplay feedback={image.feedback} isDark={isDark} />
             ) : (
               <div className={`text-center py-12 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                <SparklesIcon className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                <AnalyzeLogoIcon className="w-12 h-12 mx-auto mb-4 opacity-50" />
                 <p>No analysis feedback available yet.</p>
                 <p className="text-sm mt-2">Click "Analyze Image" to get detailed feedback.</p>
               </div>

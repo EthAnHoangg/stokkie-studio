@@ -1,5 +1,5 @@
 import React from 'react';
-import { SparklesIcon, PaintBrushIcon } from '../common/icons';
+import { SparklesIcon, PaintBrushIcon, AnalyzeLogoIcon } from '../common/icons';
 
 interface WorkflowChoiceCardsProps {
     isDark: boolean;
@@ -40,7 +40,7 @@ export const WorkflowChoiceCards: React.FC<WorkflowChoiceCardsProps> = ({
                         <div className={`inline-flex p-4 rounded-2xl transition-all duration-300 ${
                             isDark ? 'bg-blue-500/10 group-hover:bg-blue-500/20' : 'bg-blue-100 group-hover:bg-blue-200'
                         }`}>
-                            <SparklesIcon className={`w-8 h-8 ${isDark ? 'text-blue-400' : 'text-blue-600'}`} />
+                            <AnalyzeLogoIcon className={`w-8 h-8 ${isDark ? 'text-blue-400' : 'text-blue-600'}`} />
                         </div>
                         <div className="space-y-3">
                             <h4 className={`text-2xl font-bold ${isDark ? 'text-blue-300' : 'text-blue-700'}`}>
