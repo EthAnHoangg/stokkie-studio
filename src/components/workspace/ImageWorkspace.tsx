@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef } from 'react';
 import type { BatchImage, EnhancedImageData } from '../../types';
-import { SparklesIcon, CheckIcon, UndoIcon, RedoIcon } from '../common/icons';
+import { SparklesIcon, DownloadIcon, UndoIcon, RedoIcon } from '../common/icons';
 import { ACCEPT_IMAGE_MIME_TYPES, MAX_IMAGE_BYTES } from '../../constants';
 import { ImageComparisonSlider } from '../image-processing/ImageComparisonSlider';
 import { ImageUploader } from '../image-processing/ImageUploader';
@@ -496,9 +496,9 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
 
                 {/* AI Editing Mode */}
                 {isAIEditingMode && (
-                  <div className="w-full space-y-5">
-                    {/* Compact Action Bar */}
-                    <div className={`flex items-center justify-between gap-3 p-4 rounded-xl border ${isDark ? 'bg-slate-800/30 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
+                  <div className="w-full space-y-6">
+                    {/* Header with Back Button */}
+                    <div className={`flex items-center justify-between p-4 rounded-xl border ${isDark ? 'bg-slate-800/30 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
                       <button
                         onClick={handleBackToChoices}
                         className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all ${isDark ? 'text-slate-400 hover:text-slate-300 hover:bg-slate-700/50' : 'text-slate-600 hover:text-slate-700 hover:bg-slate-100'}`}
@@ -514,136 +514,139 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
                       </div>
                     </div>
 
-                    {/* Enhanced AI Suggestion Card */}
+                    {/* Smart Suggestion Card */}
                     {selectedImage.feedback && selectedImage.enhancementPrompt === '' && (
-                      <div className="bg-gradient-to-r from-emerald-500/10 to-teal-500/10 border border-emerald-500/20 rounded-xl p-4 shadow-lg">
+                      <div className={`rounded-xl p-4 border ${isDark ? 'bg-emerald-500/5 border-emerald-500/20' : 'bg-emerald-50 border-emerald-200'}`}>
                         <div className="flex items-start gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
+                          <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-emerald-500/10' : 'bg-emerald-100'}`}>
                             <span className="text-lg">💡</span>
                           </div>
-                          <div className="flex-1">
-                            <h4 className="text-emerald-300 font-semibold mb-1">Smart Suggestion Available</h4>
-                            <p className="text-sm text-emerald-200/70 mb-3">Based on the analysis, we recommend optimizing lighting and color balance</p>
+                          <div className="flex-1 min-w-0">
+                            <h4 className={`font-semibold mb-1 ${isDark ? 'text-emerald-300' : 'text-emerald-900'}`}>Smart Suggestion</h4>
+                            <p className={`text-sm mb-3 ${isDark ? 'text-emerald-200/70' : 'text-emerald-700'}`}>Optimize lighting and color balance based on analysis</p>
                             <button
                               onClick={() => {
                                 onBatchImageUpdate(selectedImage.id, { enhancementPrompt: 'Enhance lighting and color balance based on the analysis feedback' });
                               }}
-                              className="flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-medium px-4 py-2 rounded-lg transition-all shadow-md shadow-emerald-500/20 hover:shadow-lg"
+                              className={`text-sm font-medium px-4 py-2 rounded-lg transition-all ${isDark ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}`}
                             >
-                              <SparklesIcon className="w-4 h-4" />
-                              Use AI Suggestion
+                              Use Suggestion
                             </button>
                           </div>
                         </div>
                       </div>
                     )}
 
-                    <div className={`backdrop-blur-sm rounded-xl border overflow-hidden shadow-xl ${isDark ? 'bg-gradient-to-br from-slate-800/80 to-slate-900/80 border-slate-700/50' : 'bg-gradient-to-br from-white to-slate-50 border-slate-300'}`}>
-                      <div className="p-5 space-y-4">
-                        {/* Enhanced Info Banner */}
-                        {!currentEnhancedData && (
-                          <div className="bg-gradient-to-r from-blue-500/10 to-cyan-500/10 border border-blue-500/20 rounded-lg p-3">
-                            <div className="flex items-start gap-3">
-                              <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center flex-shrink-0">
-                                <SparklesIcon className="w-4 h-4 text-blue-400" />
-                              </div>
-                              <div>
-                                <p className="font-semibold text-blue-300 text-sm">Sequential Enhancement Mode</p>
-                                <p className="text-xs text-blue-200/70 mt-0.5">Each enhancement builds on the current version. Stack multiple enhancements for iterative improvements!</p>
-                              </div>
+                    {/* Main Enhancement Card */}
+                    <div className={`rounded-xl border p-6 space-y-5 ${isDark ? 'bg-slate-800/30 border-slate-700/50' : 'bg-white border-slate-200'}`}>
+                      {/* Sequential Mode Info */}
+                      {!currentEnhancedData && (
+                        <div className={`rounded-lg p-3 border ${isDark ? 'bg-blue-500/5 border-blue-500/20' : 'bg-blue-50 border-blue-200'}`}>
+                          <div className="flex items-start gap-3">
+                            <SparklesIcon className={`w-5 h-5 flex-shrink-0 ${isDark ? 'text-blue-400' : 'text-blue-600'}`} />
+                            <div>
+                              <p className={`text-sm font-medium ${isDark ? 'text-blue-300' : 'text-blue-900'}`}>Sequential Enhancement Mode</p>
+                              <p className={`text-xs mt-0.5 ${isDark ? 'text-blue-200/70' : 'text-blue-700'}`}>Stack multiple enhancements for iterative improvements</p>
                             </div>
                           </div>
+                        </div>
+                      )}
+
+                      {/* Prompt Input */}
+                      <div className="space-y-2">
+                        <label htmlFor="enhancement-prompt" className={`flex items-center gap-2 text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
+                          <SparklesIcon className="w-4 h-4" />
+                          Describe Your Enhancement
+                        </label>
+                        <input
+                          id="enhancement-prompt"
+                          type="text"
+                          value={selectedImage.enhancementPrompt}
+                          onChange={handlePromptChange}
+                          placeholder="e.g., Enhance lighting, improve colors, sharpen details"
+                          className={`w-full rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 transition-all ${isDark ? 'bg-slate-900/50 border border-slate-600/50 text-slate-200 placeholder-slate-500 focus:ring-indigo-500/50 focus:border-indigo-500/50' : 'bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:ring-indigo-500 focus:border-indigo-500'}`}
+                          disabled={anyActionInProgress}
+                        />
+                        {currentEnhancedData && (
+                          <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                            ℹ️ This will build on your current enhancement
+                          </p>
                         )}
-
-                        {/* Enhanced Prompt Input */}
-                        <div>
-                          <label htmlFor="enhancement-prompt" className="flex items-center gap-2 text-sm font-semibold text-indigo-300 mb-2">
-                            <SparklesIcon className="w-4 h-4" />
-                            Describe Your Enhancement
-                            {currentEnhancedData && <span className="text-xs text-cyan-400 font-normal bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20">(builds on current version)</span>}
-                          </label>
-                          <input
-                            id="enhancement-prompt"
-                            type="text"
-                            value={selectedImage.enhancementPrompt}
-                            onChange={handlePromptChange}
-                            placeholder={currentEnhancedData
-                              ? "e.g., 'Make colors more vibrant', 'Sharpen details', 'Adjust contrast'"
-                              : "e.g., 'Make the sky more dramatic', 'Remove background objects', 'Enhance lighting'"}
-                            className={`w-full border-2 rounded-lg px-4 py-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all ${isDark ? 'bg-slate-900/50 border-slate-600/50 text-slate-200 placeholder-slate-500' : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400'}`}
-                            disabled={anyActionInProgress}
-                          />
-                        </div>
-
-                        {/* Enhanced History Badge */}
-                        {selectedImage.history.length > 0 && (
-                          <div className="bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-500/20 rounded-lg p-3">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2 text-sm text-indigo-300">
-                                <SparklesIcon className="w-4 h-4" />
-                                <span className="font-medium">
-                                  Enhancement #{selectedImage.historyIndex + 1}
-                                  {selectedImage.history.length > 1 && ` of ${selectedImage.history.length}`}
-                                </span>
-                              </div>
-                              {currentEnhancedData && (
-                                <span className="text-xs bg-green-500/10 text-green-400 px-2 py-1 rounded-full border border-green-500/20">✓ Ready for next</span>
-                              )}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Enhanced Primary Actions */}
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
-                          {/* Enhanced Undo/Redo */}
-                          <div className={`flex items-center border rounded-lg overflow-hidden ${isDark ? 'bg-slate-900/50 border-slate-600/50' : 'bg-white border-slate-300'}`}>
-                            <button onClick={handleUndo} disabled={!canUndo || anyActionInProgress} className={`p-2.5 transition-all disabled:cursor-not-allowed ${isDark ? 'text-slate-300 hover:bg-slate-700/50 disabled:text-slate-600' : 'text-slate-700 hover:bg-slate-100 disabled:text-slate-400'}`} title="Undo (Ctrl+Z)">
-                              <UndoIcon className="w-5 h-5" />
-                            </button>
-                            <div className={`w-px h-6 ${isDark ? 'bg-slate-600/50' : 'bg-slate-300'}`}></div>
-                            <button onClick={handleRedo} disabled={!canRedo || anyActionInProgress} className={`p-2.5 transition-all disabled:cursor-not-allowed ${isDark ? 'text-slate-300 hover:bg-slate-700/50 disabled:text-slate-600' : 'text-slate-700 hover:bg-slate-100 disabled:text-slate-400'}`} title="Redo (Ctrl+Y)">
-                              <RedoIcon className="w-5 h-5" />
-                            </button>
-                          </div>
-
-                          {/* Enhanced Main Action */}
-                          <button
-                            onClick={handleEnhancement}
-                            className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold px-6 py-3 rounded-lg shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40 hover:from-blue-700 hover:to-cyan-600 transition-all disabled:from-slate-700 disabled:to-slate-800 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed disabled:opacity-60 group"
-                            disabled={anyActionInProgress || !selectedImage.enhancementPrompt}
-                            title={currentEnhancedData ? "Enhance current version further" : "Create first enhancement"}
-                          >
-                            <SparklesIcon className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                            <span>{currentEnhancedData ? "Enhance Further" : "AI Enhance"}</span>
-                          </button>
-
-                          {/* Enhanced Save */}
-                          <button
-                            onClick={handleSaveChanges}
-                            className="flex items-center justify-center gap-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white font-semibold px-5 py-3 rounded-lg shadow-lg shadow-green-500/30 hover:shadow-xl hover:shadow-green-500/40 hover:from-green-700 hover:to-emerald-700 transition-all disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed group"
-                            disabled={anyActionInProgress}
-                            title={currentEnhancedData ? "Save the enhanced version" : "Save the original image"}
-                          >
-                            <CheckIcon className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                          </button>
-                        </div>
-
-                        {/* Enhanced Secondary Actions */}
-                        <div className="flex flex-wrap items-center gap-2 pt-1">
-                          {/* Enhanced Re-analyze */}
-                          {currentEnhancedData && (
-                            <button
-                              onClick={handleReAnalysis}
-                              className="flex items-center gap-2 bg-gradient-to-r from-teal-600/20 to-cyan-600/20 hover:from-teal-600/30 hover:to-cyan-600/30 text-teal-300 font-medium px-4 py-2 rounded-lg border border-teal-500/30 transition-all disabled:opacity-50 shadow-sm hover:shadow-md"
-                              disabled={anyActionInProgress}
-                              title="Get new analysis of enhanced image"
-                            >
-                              <SparklesIcon className="w-4 h-4" />
-                              <span>Re-analyze</span>
-                            </button>
-                          )}
-                        </div>
                       </div>
+
+                      {/* History Badge */}
+                      {selectedImage.history.length > 0 && (
+                        <div className={`rounded-lg p-3 border ${isDark ? 'bg-indigo-500/5 border-indigo-500/20' : 'bg-indigo-50 border-indigo-200'}`}>
+                          <div className="flex items-center justify-between">
+                            <span className={`text-sm font-medium ${isDark ? 'text-indigo-300' : 'text-indigo-900'}`}>
+                              Enhancement {selectedImage.historyIndex + 1} of {selectedImage.history.length}
+                            </span>
+                            {currentEnhancedData && (
+                              <span className={`text-xs px-2 py-1 rounded-full ${isDark ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-green-100 text-green-700 border border-green-200'}`}>
+                                ✓ Ready
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Action Buttons */}
+                      <div className="flex items-center gap-3 pt-2">
+                        {/* Undo/Redo */}
+                        <div className={`flex items-center border rounded-lg overflow-hidden ${isDark ? 'bg-slate-900/50 border-slate-600/50' : 'bg-slate-50 border-slate-300'}`}>
+                          <button
+                            onClick={handleUndo}
+                            disabled={!canUndo || anyActionInProgress}
+                            className={`p-2.5 transition-all ${isDark ? 'hover:bg-slate-700/50 disabled:opacity-40' : 'hover:bg-slate-100 disabled:opacity-40'} disabled:cursor-not-allowed`}
+                            title="Undo"
+                          >
+                            <UndoIcon className={`w-5 h-5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`} />
+                          </button>
+                          <div className={`w-px h-6 ${isDark ? 'bg-slate-600/50' : 'bg-slate-300'}`}></div>
+                          <button
+                            onClick={handleRedo}
+                            disabled={!canRedo || anyActionInProgress}
+                            className={`p-2.5 transition-all ${isDark ? 'hover:bg-slate-700/50 disabled:opacity-40' : 'hover:bg-slate-100 disabled:opacity-40'} disabled:cursor-not-allowed`}
+                            title="Redo"
+                          >
+                            <RedoIcon className={`w-5 h-5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`} />
+                          </button>
+                        </div>
+
+                        {/* AI Enhance Button */}
+                        <button
+                          onClick={handleEnhancement}
+                          className={`flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed ${isDark ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white'}`}
+                          disabled={anyActionInProgress || !selectedImage.enhancementPrompt}
+                        >
+                          <SparklesIcon className="w-5 h-5" />
+                          <span>AI Enhance</span>
+                        </button>
+
+                        {/* Download Button */}
+                        <button
+                          onClick={handleSaveChanges}
+                          className={`p-3 rounded-lg font-medium transition-all ${isDark ? 'bg-green-600 hover:bg-green-700 text-white' : 'bg-green-600 hover:bg-green-700 text-white'}`}
+                          disabled={anyActionInProgress}
+                          title="Download image"
+                        >
+                          <DownloadIcon className="w-5 h-5" />
+                        </button>
+                      </div>
+
+                      {/* Re-analyze Button */}
+                      {currentEnhancedData && (
+                        <button
+                          onClick={handleReAnalysis}
+                          className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border transition-all ${isDark ? 'bg-teal-500/5 border-teal-500/20 text-teal-400 hover:bg-teal-500/10' : 'bg-teal-50 border-teal-200 text-teal-700 hover:bg-teal-100'}`}
+                          disabled={anyActionInProgress}
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                          </svg>
+                          <span>Re-analyze Enhanced Image</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}

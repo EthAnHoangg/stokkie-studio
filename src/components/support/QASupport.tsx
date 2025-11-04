@@ -115,7 +115,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
     if (!externalSessions) {
       const loadSessions = async () => {
         try {
-          const saved = await kvGet<QASession[]>('visioncraft-qa-sessions');
+          const saved = await kvGet<QASession[]>('stokkie-qa-sessions');
           if (saved) {
             // Convert date strings back to Date objects
             const sessions = saved.map((session: any) => ({
@@ -142,7 +142,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
     if (!externalSessions) {
       const loadActiveSessionId = async () => {
         try {
-          const saved = await kvGet<string>('visioncraft-qa-active-session');
+          const saved = await kvGet<string>('stokkie-qa-active-session');
           if (saved) {
             setActiveSessionId(saved);
           }
@@ -172,7 +172,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
     if (!externalSessions && internalSessions.length > 0) {
       const saveSessions = async () => {
       try {
-          await kvSet('visioncraft-qa-sessions', internalSessions);
+          await kvSet('stokkie-qa-sessions', internalSessions);
       } catch (error) {
           console.error('Failed to save sessions to IndexedDB:', error);
       }
@@ -186,7 +186,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
     if (!externalSessions && activeSessionId) {
       const saveActiveSessionId = async () => {
       try {
-          await kvSet('visioncraft-qa-active-session', activeSessionId);
+          await kvSet('stokkie-qa-active-session', activeSessionId);
       } catch (error) {
           console.error('Failed to save active session ID to IndexedDB:', error);
       }

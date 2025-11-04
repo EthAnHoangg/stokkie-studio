@@ -93,11 +93,21 @@ export default function App() {
   
   // Sidebar hover state
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
-  
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
   // Header state
   const [credits, setCredits] = useState(0.99); // User credits
   const [showPricingModal, setShowPricingModal] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+
+  // Detect mobile viewport
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   
   // Auto-dismiss global error messages after a short delay
@@ -106,6 +116,18 @@ export default function App() {
     const timer = setTimeout(() => setError(null), 6000);
     return () => clearTimeout(timer);
   }, [error]);
+
+  // Close user menu on Escape key
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (showUserMenu) setShowUserMenu(false);
+        if (isMobileSidebarOpen) setIsMobileSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [showUserMenu, isMobileSidebarOpen]);
   
   const selectedImage = useMemo(() => batch.find(img => img.id === selectedImageId), [batch, selectedImageId]);
   const currentEnhancedData = useMemo(() => {
@@ -563,21 +585,36 @@ export default function App() {
   return (
     <div className={`min-h-screen antialiased flex ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
       {isGlobalLoading && <LoadingOverlay message={globalLoadingMessage} />}
-      
+
+      {/* Mobile Sidebar Overlay */}
+      {isMobile && isMobileSidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 backdrop-blur-sm"
+          onClick={() => setIsMobileSidebarOpen(false)}
+        />
+      )}
+
       {/* Left Sidebar Navigation with Hover Expand - Below Header */}
-      <aside 
+      <aside
         className={`fixed left-0 top-16 h-[calc(100vh-4rem)] backdrop-blur-xl border-r z-40 transition-all duration-300 ${
           isDark ? 'bg-slate-950/95 border-slate-700/50' : 'bg-white/95 border-slate-300'
-        } ${isSidebarExpanded ? 'w-64' : 'w-16'}`}
-        onMouseEnter={() => setIsSidebarExpanded(true)}
-        onMouseLeave={() => setIsSidebarExpanded(false)}
+        } ${
+          isMobile
+            ? `w-64 ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`
+            : isSidebarExpanded ? 'w-64' : 'w-16'
+        }`}
+        onMouseEnter={() => !isMobile && setIsSidebarExpanded(true)}
+        onMouseLeave={() => !isMobile && setIsSidebarExpanded(false)}
       >
         <div className="flex flex-col h-full">
           {/* Navigation Items */}
           <nav className="flex-1 py-4">
             <div className="space-y-1 px-2">
               <button
-                onClick={() => setAppMode('dashboard')}
+                onClick={() => {
+                  setAppMode('dashboard');
+                  isMobile && setIsMobileSidebarOpen(false);
+                }}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
                   appMode === 'dashboard'
                     ? 'bg-indigo-600 text-white shadow-md'
@@ -587,14 +624,17 @@ export default function App() {
               >
                 <PhotoIcon className="w-5 h-5 flex-shrink-0" />
                 <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
-                  isSidebarExpanded ? 'opacity-100 w-auto' : 'opacity-0 w-0'
+                  (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
                 }`}>
                   Dashboard
                 </span>
               </button>
-              
+
               <button
-                onClick={() => setAppMode('canvas')}
+                onClick={() => {
+                  setAppMode('canvas');
+                  isMobile && setIsMobileSidebarOpen(false);
+                }}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
                   appMode === 'canvas'
                     ? 'bg-indigo-600 text-white shadow-md'
@@ -604,14 +644,17 @@ export default function App() {
               >
                 <PaintBrushIcon className="w-5 h-5 flex-shrink-0" />
                 <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
-                  isSidebarExpanded ? 'opacity-100 w-auto' : 'opacity-0 w-0'
+                  (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
                 }`}>
                   Canvas
                 </span>
               </button>
-              
+
               <button
-                onClick={() => setAppMode('workspace')}
+                onClick={() => {
+                  setAppMode('workspace');
+                  isMobile && setIsMobileSidebarOpen(false);
+                }}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
                   appMode === 'workspace'
                     ? 'bg-indigo-600 text-white shadow-md'
@@ -621,16 +664,19 @@ export default function App() {
               >
                 <AnalyzeLogoIcon className="w-5 h-5 flex-shrink-0" />
                 <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
-                  isSidebarExpanded ? 'opacity-100 w-auto' : 'opacity-0 w-0'
+                  (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
                 }`}>
                   Workspace
                 </span>
               </button>
-              
+
               {/* Generate nav removed */}
-              
+
               <button
-                onClick={() => setAppMode('qa')}
+                onClick={() => {
+                  setAppMode('qa');
+                  isMobile && setIsMobileSidebarOpen(false);
+                }}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
                   appMode === 'qa'
                     ? 'bg-indigo-600 text-white shadow-md'
@@ -640,7 +686,7 @@ export default function App() {
               >
                 <QuestionMarkCircleIcon className="w-5 h-5 flex-shrink-0" />
                 <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
-                  isSidebarExpanded ? 'opacity-100 w-auto' : 'opacity-0 w-0'
+                  (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
                 }`}>
                   Support
                 </span>
@@ -653,8 +699,26 @@ export default function App() {
       {/* Top Header Bar - Full Width */}
       <header className={`fixed top-0 left-0 right-0 h-16 backdrop-blur-xl border-b z-50 ${isDark ? 'bg-slate-950/95 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
         <div className="h-full px-6 flex items-center justify-between gap-4">
-          {/* Brand Logo and Name */}
+          {/* Mobile Hamburger Menu + Brand Logo */}
           <div className="flex items-center gap-3">
+            {/* Hamburger Menu for Mobile */}
+            {isMobile && (
+              <button
+                onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
+                className={`p-2 rounded-lg transition-colors ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-200'}`}
+                aria-label="Toggle menu"
+              >
+                <svg className={`w-6 h-6 ${isDark ? 'text-white' : 'text-slate-900'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  {isMobileSidebarOpen ? (
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  ) : (
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                  )}
+                </svg>
+              </button>
+            )}
+
+            {/* Brand Logo and Name */}
             <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
               <BrandLogoIcon className="w-6 h-6 text-white" />
             </div>
@@ -748,33 +812,34 @@ export default function App() {
                   <div className={`absolute right-0 top-full mt-2 w-56 rounded-lg shadow-xl overflow-hidden z-50 ${isDark ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-slate-300'}`}>
                     <div className={`px-4 py-3 border-b ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
                       <p className={`text-sm font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>Stokkie User</p>
-                      <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>user@visioncraft.ai</p>
+              <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>user@stokkie.app</p>
                     </div>
                     <div className="py-2">
-                      <button className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center gap-3 ${isDark ? 'text-slate-300 hover:bg-slate-700' : 'text-slate-700 hover:bg-slate-100'}`}>
-                        <UserIcon className="w-4 h-4" />
-                        Profile Settings
+                      <button className={`group w-full px-4 py-2.5 text-left text-sm transition-all flex items-center gap-3 ${isDark ? 'text-slate-300 hover:bg-slate-700 hover:text-white' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'}`}>
+                        <UserIcon className={`w-4 h-4 transition-colors ${isDark ? 'text-slate-400 group-hover:text-indigo-400' : 'text-slate-500 group-hover:text-indigo-600'}`} />
+                        <span className="font-medium">Profile Settings</span>
                       </button>
-                      <button 
+                      <button
                         onClick={() => {
                           setShowUserMenu(false);
                           setShowPricingModal(true);
                         }}
-                        className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center gap-3 ${isDark ? 'text-slate-300 hover:bg-slate-700' : 'text-slate-700 hover:bg-slate-100'}`}
+                        className={`group w-full px-4 py-2.5 text-left text-sm transition-all flex items-center gap-3 ${isDark ? 'text-slate-300 hover:bg-slate-700 hover:text-white' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'}`}
                       >
-                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <svg className={`w-4 h-4 transition-colors ${isDark ? 'text-slate-400 group-hover:text-indigo-400' : 'text-slate-500 group-hover:text-indigo-600'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                           <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                         </svg>
-                        Billing & Pricing
+                        <span className="font-medium">Billing & Pricing</span>
                       </button>
-                      <button className={`w-full px-4 py-2 text-left text-sm transition-colors flex items-center gap-3 ${isDark ? 'text-slate-300 hover:bg-slate-700' : 'text-slate-700 hover:bg-slate-100'}`}>
-                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <div className={`mx-2 my-1 border-t ${isDark ? 'border-slate-700' : 'border-slate-200'}`}></div>
+                      <button className={`group w-full px-4 py-2.5 text-left text-sm transition-all flex items-center gap-3 ${isDark ? 'text-slate-300 hover:bg-red-500/10 hover:text-red-400' : 'text-slate-700 hover:bg-red-50 hover:text-red-600'}`}>
+                        <svg className={`w-4 h-4 transition-colors ${isDark ? 'text-slate-400 group-hover:text-red-400' : 'text-slate-500 group-hover:text-red-600'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
                           <polyline points="16 17 21 12 16 7"/>
                           <line x1="21" y1="12" x2="9" y2="12"/>
                         </svg>
-                        Sign Out
+                        <span className="font-medium">Sign Out</span>
                       </button>
                     </div>
                   </div>
@@ -786,7 +851,7 @@ export default function App() {
       </header>
 
       {/* Main Content Area - Adjusted for sidebar and header */}
-      <div className={`flex-1 transition-all duration-300 ${isSidebarExpanded ? 'ml-64' : 'ml-16'} pt-16`}>
+      <div className={`flex-1 ${isMobile ? 'ml-0' : 'ml-16'} pt-16`}>
         <main className={appMode === 'canvas' ? 'h-full w-full' : 'container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8'} style={appMode === 'canvas' ? { height: 'calc(100vh - 4rem)' } : undefined}>
         {/* Toast Notification for Errors */}
         {error && (
