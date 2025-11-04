@@ -16,8 +16,7 @@ interface ThemeProviderProps {
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   const [theme, setTheme] = useState<Theme>(() => {
-    // Try to load theme from localStorage
-    const savedTheme = localStorage.getItem('visioncraft-theme');
+    const savedTheme = localStorage.getItem('stokkie-theme');
     if (savedTheme === 'light' || savedTheme === 'dark') {
       return savedTheme;
     }
@@ -26,8 +25,8 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   });
 
   useEffect(() => {
-    // Save theme to localStorage
-    localStorage.setItem('visioncraft-theme', theme);
+    // Save theme to localStorage (new key)
+    localStorage.setItem('stokkie-theme', theme);
     
     // Update document class for global styling
     document.documentElement.classList.remove('light', 'dark');

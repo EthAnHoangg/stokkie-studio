@@ -812,7 +812,7 @@ export default function App() {
                   <div className={`absolute right-0 top-full mt-2 w-56 rounded-lg shadow-xl overflow-hidden z-50 ${isDark ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-slate-300'}`}>
                     <div className={`px-4 py-3 border-b ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
                       <p className={`text-sm font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>Stokkie User</p>
-                      <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>user@visioncraft.ai</p>
+              <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>user@stokkie.app</p>
                     </div>
                     <div className="py-2">
                       <button className={`group w-full px-4 py-2.5 text-left text-sm transition-all flex items-center gap-3 ${isDark ? 'text-slate-300 hover:bg-slate-700 hover:text-white' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'}`}>
