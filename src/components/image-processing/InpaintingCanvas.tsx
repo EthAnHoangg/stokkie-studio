@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
+import { maskColors } from '../../constants/design-system';
 
 export interface InpaintingCanvasHandles {
   clearMask: () => void;
@@ -13,9 +14,10 @@ interface InpaintingCanvasProps {
 export const InpaintingCanvas = React.forwardRef<InpaintingCanvasHandles, InpaintingCanvasProps>(({ imageUrl, brushSize }, ref) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
+  const maskCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const lastPoint = useRef<{ x: number; y: number } | null>(null);
-  const MASK_COLOR = 'rgba(14, 165, 233, 0.5)';
+  const MASK_COLOR = maskColors.overlay;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -35,6 +37,20 @@ export const InpaintingCanvas = React.forwardRef<InpaintingCanvasHandles, Inpain
       context.clearRect(0, 0, canvas.width, canvas.height);
       context.drawImage(img, 0, 0, canvas.width, canvas.height);
       imageRef.current = img;
+
+      // Initialize offscreen mask canvas to match display canvas size
+      if (!maskCanvasRef.current) {
+        maskCanvasRef.current = document.createElement('canvas');
+      }
+      const maskCanvas = maskCanvasRef.current;
+      maskCanvas.width = canvas.width;
+      maskCanvas.height = canvas.height;
+      const maskCtx = maskCanvas.getContext('2d');
+      if (maskCtx) {
+        // Black background (preserve) by default
+        maskCtx.fillStyle = '#000';
+        maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
+      }
     };
   }, [imageUrl]);
 
@@ -54,6 +70,7 @@ export const InpaintingCanvas = React.forwardRef<InpaintingCanvasHandles, Inpain
     if (!isDrawing) return;
     const canvas = canvasRef.current;
     const context = canvas?.getContext('2d');
+    const maskCtx = maskCanvasRef.current?.getContext('2d');
     if (!context) return;
     const pos = getMousePos(e);
     context.lineJoin = 'round';
@@ -66,6 +83,18 @@ export const InpaintingCanvas = React.forwardRef<InpaintingCanvasHandles, Inpain
       context.moveTo(lastPoint.current.x, lastPoint.current.y);
       context.lineTo(pos.x, pos.y);
       context.stroke();
+
+      // Mirror the stroke onto the mask canvas in solid white
+      if (maskCtx) {
+        maskCtx.lineJoin = 'round';
+        maskCtx.lineCap = 'round';
+        maskCtx.lineWidth = brushSize;
+        maskCtx.strokeStyle = '#fff';
+        maskCtx.beginPath();
+        maskCtx.moveTo(lastPoint.current.x, lastPoint.current.y);
+        maskCtx.lineTo(pos.x, pos.y);
+        maskCtx.stroke();
+      }
     }
     lastPoint.current = pos;
   };
@@ -90,75 +119,56 @@ export const InpaintingCanvas = React.forwardRef<InpaintingCanvasHandles, Inpain
         context.clearRect(0, 0, canvas.width, canvas.height);
         context.drawImage(img, 0, 0, canvas.width, canvas.height);
       }
+      // Reset offscreen mask to black
+      const maskCanvas = maskCanvasRef.current;
+      const maskCtx = maskCanvas?.getContext('2d');
+      if (maskCanvas && maskCtx) {
+        maskCtx.fillStyle = '#000';
+        maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
+      }
     },
     getMaskAsBase64: () => {
-      const canvas = canvasRef.current;
+      const displayCanvas = canvasRef.current;
       const originalImage = imageRef.current;
-      if (!canvas || !originalImage) return '';
+      const drawnMaskCanvas = maskCanvasRef.current;
+      if (!displayCanvas || !originalImage || !drawnMaskCanvas) return '';
 
-      const originalCanvas = document.createElement('canvas');
-      originalCanvas.width = canvas.width;
-      originalCanvas.height = canvas.height;
-      const originalCtx = originalCanvas.getContext('2d');
-      if(!originalCtx) return '';
-      originalCtx.drawImage(originalImage, 0, 0, canvas.width, canvas.height);
-      const originalImageData = originalCtx.getImageData(0, 0, canvas.width, canvas.height).data;
+      // Create a mask at original image resolution
+      const hiResMask = document.createElement('canvas');
+      hiResMask.width = originalImage.width;
+      hiResMask.height = originalImage.height;
+      const hiResCtx = hiResMask.getContext('2d');
+      if (!hiResCtx) return '';
 
-      const drawnCtx = canvas.getContext('2d');
-      if (!drawnCtx) return '';
-      const drawnImageData = drawnCtx.getImageData(0, 0, canvas.width, canvas.height);
-      const drawnData = drawnImageData.data;
+      // Scale the drawn mask up to original size (nearest-neighbor behavior)
+      hiResCtx.imageSmoothingEnabled = false;
+      hiResCtx.drawImage(
+        drawnMaskCanvas,
+        0,
+        0,
+        drawnMaskCanvas.width,
+        drawnMaskCanvas.height,
+        0,
+        0,
+        hiResMask.width,
+        hiResMask.height
+      );
 
-      const maskCanvas = document.createElement('canvas');
-      maskCanvas.width = originalImage.width;
-      maskCanvas.height = originalImage.height;
-      const maskCtx = maskCanvas.getContext('2d');
-      if (!maskCtx) return '';
-
-      const maskImageData = maskCtx.createImageData(maskCanvas.width, maskCanvas.height);
-      const maskData = maskImageData.data;
-
-      const scaleX = originalImage.width / canvas.width;
-      const scaleY = originalImage.height / canvas.height;
-
+      // Count white pixels to ensure mask has content
+      const maskData = hiResCtx.getImageData(0, 0, hiResMask.width, hiResMask.height).data;
       let paintedPixels = 0;
-
-      for (let y = 0; y < maskCanvas.height; y++) {
-        for (let x = 0; x < maskCanvas.width; x++) {
-          const canvasX = Math.floor(x / scaleX);
-          const canvasY = Math.floor(y / scaleY);
-          const canvasIndex = (canvasY * canvas.width + canvasX) * 4;
-          if (canvasX >= canvas.width || canvasY >= canvas.height || canvasIndex >= drawnData.length) continue;
-
-          const rDiff = Math.abs(drawnData[canvasIndex] - originalImageData[canvasIndex]);
-          const gDiff = Math.abs(drawnData[canvasIndex + 1] - originalImageData[canvasIndex + 1]);
-          const bDiff = Math.abs(drawnData[canvasIndex + 2] - originalImageData[canvasIndex + 2]);
-
-          const isPainted = rDiff > 5 || gDiff > 5 || bDiff > 5;
-
-          const maskIndex = (y * maskCanvas.width + x) * 4;
-          if (isPainted) {
-            maskData[maskIndex] = 255;
-            maskData[maskIndex + 1] = 255;
-            maskData[maskIndex + 2] = 255;
-            maskData[maskIndex + 3] = 255;
-            paintedPixels++;
-          } else {
-            maskData[maskIndex] = 0;
-            maskData[maskIndex + 1] = 0;
-            maskData[maskIndex + 2] = 0;
-            maskData[maskIndex + 3] = 255;
-          }
+      for (let i = 0; i < maskData.length; i += 4) {
+        if (maskData[i] > 10 || maskData[i + 1] > 10 || maskData[i + 2] > 10) {
+          paintedPixels++;
+          if (paintedPixels > 50) break; // early exit
         }
       }
-
       if (paintedPixels === 0) {
         console.warn('No painted areas detected in mask');
         return '';
       }
 
-      maskCtx.putImageData(maskImageData, 0, 0);
-      return maskCanvas.toDataURL('image/png').split(',')[1];
+      return hiResMask.toDataURL('image/png').split(',')[1];
     }
   }));
 

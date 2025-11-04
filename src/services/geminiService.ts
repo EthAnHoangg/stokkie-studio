@@ -1,7 +1,7 @@
 
 import { GoogleGenAI, Type, Modality } from "@google/genai";
 import { retrieveRelevantContext } from './rag';
-import type { ImageMetadata, EnhancedImageData, EditorialInfo, ColorAdjustments, ChatMessage, GenerationParams } from '../types';
+import type { ImageMetadata, EnhancedImageData, EditorialInfo, ChatMessage, GenerationParams } from '../types';
 
 const API_KEY = process.env.API_KEY;
 
@@ -34,7 +34,37 @@ const logCriticalResponseInfo = (response: any, operation: string) => {
 
 export const analyzeImage = async (base64Image: string, mimeType: string): Promise<string> => {
   const imagePart = fileToGenerativePart(base64Image, mimeType);
-  const prompt = `You are a professional photo critic for a major stock photography platform like Getty Images or Adobe Stock. Analyze the following image. Provide constructive feedback on its strengths and weaknesses in terms of composition, lighting, subject, focus, color, and commercial viability. Offer specific, actionable suggestions for improvement to make it a best-seller. Format your response in markdown with sections for 'Strengths', 'Weaknesses', and 'Suggestions for Improvement'.`;
+  const prompt = `You are a senior stock-photo reviewer. Produce a concise, high-signal scorecard in markdown for contributors.
+
+Output format in this exact order:
+
+## Summary
+One sentence (\u226425 words) stating commercial potential and the main issue.
+
+## Scores
+- Composition: N/5
+- Lighting: N/5
+- Focus: N/5
+- Color: N/5
+- Commercial Potential: N/5
+
+## Strengths
+- 3 bullets, each \u226412 words, image-specific
+
+## Weaknesses
+- 3 bullets, each \u226412 words, concrete and observable
+
+## Suggestions for Improvement
+- 3-5 bullets, each \u226412 words, directly actionable with improvement verbs
+
+Rules:
+- Entire response \u2264150 words
+- No repetition across sections
+- Use plain markdown; bullets start with "- "
+- Neutral, professional tone; no emojis
+
+Safety:
+- If safety/policy concern exists, prepend a single line: "Safety Note: <15 words>"`;
 
   try {
   const response = await ai.models.generateContent({
@@ -153,28 +183,19 @@ POLICY BASELINE (from contributor guide):
    - **recommendedSubmissionType**: "commercial" | "editorial"
    - **reasons**: array of short strings
 
-8. **intellectualProperty**:
-   - **trademarkOrLogoPresent**: boolean
-   - **copyrightedArtPresent**: boolean
-   - **identifiableProductsPrimarySubject**: boolean
-   - **governmentSymbolsOrDocuments**: boolean
-   - **currencyOrFinancialInstruments**: boolean
-   - **restrictedLocations**: string[]
-   - **notes**: short string
-
-9. **namesAndCharacters**:
+8. **namesAndCharacters**:
    - **realPersonNamesDetected**: string[]
    - **celebrityOrPublicFigureReferences**: string[]
    - **fictionalCharacterReferences**: string[]
    - **artistNamesOrStyles**: string[]
    - **requiresEditorialOnly**: boolean
 
-10. **aiDisclosure**:
+9. **aiDisclosure**:
    - **likelyAIGenerated**: boolean
    - **disclosureRecommended**: boolean
    - **suggestedCategory**: "Photo" | "Illustration"
 
-11. **technicalFlags**:
+10. **technicalFlags**:
    - **focusIssues**: boolean
    - **exposureIssues**: boolean
    - **compositionIssues**: boolean
@@ -182,7 +203,7 @@ POLICY BASELINE (from contributor guide):
    - **colorProfileIssues**: boolean
    - **explanation**: short string
 
-12. **recommendations**:
+11. **recommendations**:
    - **mustFixBeforeSubmission**: string[]
    - **niceToImprove**: string[]
    - **suggestedCategories**: string[]
@@ -217,18 +238,6 @@ POLICY BASELINE (from contributor guide):
               isCommerciallySuitable: { type: Type.BOOLEAN },
               recommendedSubmissionType: { type: Type.STRING },
               reasons: { type: Type.ARRAY, items: { type: Type.STRING } },
-            },
-          },
-          intellectualProperty: {
-            type: Type.OBJECT,
-            properties: {
-              trademarkOrLogoPresent: { type: Type.BOOLEAN },
-              copyrightedArtPresent: { type: Type.BOOLEAN },
-              identifiableProductsPrimarySubject: { type: Type.BOOLEAN },
-              governmentSymbolsOrDocuments: { type: Type.BOOLEAN },
-              currencyOrFinancialInstruments: { type: Type.BOOLEAN },
-              restrictedLocations: { type: Type.ARRAY, items: { type: Type.STRING } },
-              notes: { type: Type.STRING },
             },
           },
           namesAndCharacters: {
@@ -341,15 +350,6 @@ POLICY BASELINE (from contributor guide):
               recommendedSubmissionType: 'editorial',
               reasons: ['Blocked by AI safety filters']
             },
-            intellectualProperty: {
-              trademarkOrLogoPresent: false,
-              copyrightedArtPresent: false,
-              identifiableProductsPrimarySubject: false,
-              governmentSymbolsOrDocuments: false,
-              currencyOrFinancialInstruments: false,
-              restrictedLocations: [],
-              notes: 'Analysis unavailable due to safety block'
-            },
             namesAndCharacters: {
               realPersonNamesDetected: [],
               celebrityOrPublicFigureReferences: [],
@@ -396,6 +396,37 @@ POLICY BASELINE (from contributor guide):
 
     try {
       const result = JSON.parse(jsonText) as EditorialInfo;
+
+      // Cross-field consistency: force editorial when any blocking condition exists
+      const requiresEditorialOnly = Boolean(
+        result.namesAndCharacters && result.namesAndCharacters.requiresEditorialOnly
+      );
+      const highRiskContent = result.contentSafety && result.contentSafety.riskLevel === 'high';
+      const releaseRequired = Boolean(result.modelReleaseRequired || result.propertyReleaseRequired);
+
+      if (requiresEditorialOnly || highRiskContent || releaseRequired) {
+        const reasons: string[] = [];
+        if (result.modelReleaseRequired) {
+          reasons.push('Recognizable person present (model release required)');
+        }
+        if (result.propertyReleaseRequired) {
+          reasons.push('Recognizable private property/unique architecture present (property release required)');
+        }
+        if (requiresEditorialOnly) {
+          reasons.push('Names/characters detected require editorial-only submission');
+        }
+        if (highRiskContent) {
+          reasons.push('High content risk for commercial use');
+        }
+
+        const mergedReasons = Array.from(new Set([...(result.commercialSuitability?.reasons || []), ...reasons]));
+        result.commercialSuitability = {
+          isCommerciallySuitable: false,
+          recommendedSubmissionType: 'editorial',
+          reasons: mergedReasons,
+        };
+      }
+
       return result;
     } catch (parseError) {
       console.error('Editorial info JSON parsing failed:', parseError);
@@ -426,15 +457,6 @@ POLICY BASELINE (from contributor guide):
             isCommerciallySuitable: false,
             recommendedSubmissionType: 'editorial',
             reasons: ['Blocked by AI safety filters']
-          },
-          intellectualProperty: {
-            trademarkOrLogoPresent: false,
-            copyrightedArtPresent: false,
-            identifiableProductsPrimarySubject: false,
-            governmentSymbolsOrDocuments: false,
-            currencyOrFinancialInstruments: false,
-            restrictedLocations: [],
-            notes: 'Analysis unavailable due to safety block'
           },
           namesAndCharacters: {
             realPersonNamesDetected: [],
@@ -886,7 +908,7 @@ export const answerQuestion = async (
     }
 
     // Create the system prompt based on context
-    const systemPrompt = `You are VisionCraft AI Assistant, an expert consultant for stock photography contributors. You specialize in helping photographers and content creators succeed on platforms like Adobe Stock, Shutterstock, Getty Images, and Unsplash.
+    const systemPrompt = `You are Stokkie Assistant, an expert consultant for stock photography contributors. You specialize in helping photographers and content creators succeed on platforms like Adobe Stock, Shutterstock, Getty Images, and Unsplash.
 
 Your expertise includes:
 - Image composition, lighting, and technical quality assessment
@@ -984,7 +1006,7 @@ export const answerQuestionWithContext = async (
       .join('\n');
   }
 
-  const systemPrompt = `You are VisionCraft AI Assistant, an expert consultant for stock photography contributors. Be direct and concise.\n${conversationContext ? `\nConversation Context:\n${conversationContext}\n` : ''}${ragContext}`;
+  const systemPrompt = `You are Stokkie Assistant, an expert consultant for stock photography contributors. Be direct and concise.\n${conversationContext ? `\nConversation Context:\n${conversationContext}\n` : ''}${ragContext}`;
 
   if (imageContext) {
     parts.push(fileToGenerativePart(imageContext.base64, imageContext.mimeType));

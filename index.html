@@ -9,14 +9,14 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>VisionCraft AI - Professional Stock Photography Platform</title>
-    <meta name="description" content="VisionCraft AI: The complete AI-powered platform for stock photography contributors. Analyze, enhance, generate metadata, and optimize your visual content for maximum earnings." />
+    <title>Stokkie — Where Intelligence meets Imagery</title>
+    <meta name="description" content="Stokkie: The complete AI-powered platform for stock photography contributors. Analyze, enhance, generate metadata, and optimize your visual content for maximum earnings." />
     <meta name="keywords" content="stock photography, AI image analysis, photo enhancement, metadata generation, visual content optimization, photography business" />
-    <meta property="og:title" content="VisionCraft AI - Professional Stock Photography Platform" />
+    <meta property="og:title" content="Stokkie — Where Intelligence meets Imagery" />
     <meta property="og:description" content="Transform your photography into profitable stock content with AI-powered analysis, enhancement, and optimization tools." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="VisionCraft AI - Professional Stock Photography Platform" />
+    <meta name="twitter:title" content="Stokkie — Where Intelligence meets Imagery" />
     <meta name="twitter:description" content="AI-powered platform for stock photography success. Analyze, enhance, and optimize your visual content." />
     <script src="https://cdn.tailwindcss.com"></script>
     <script type="importmap">
@@ -30,9 +30,20 @@
       }
     </script>
     <style>
-      /* Modern gradient background */
+      /* Theme-aware background */
       body {
+        transition: background 0.3s ease;
+      }
+      
+      /* Dark theme styles */
+      .dark body {
         background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+        background-attachment: fixed;
+      }
+      
+      /* Light theme styles */
+      .light body {
+        background: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 50%, #f8fafc 100%);
         background-attachment: fixed;
       }
       
@@ -50,23 +61,96 @@
         pointer-events: none;
       }
       
-      /* Custom scrollbar */
-      ::-webkit-scrollbar {
+      .dark .gradient-overlay {
+        background: radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.1) 0%, transparent 70%);
+      }
+      
+      .light .gradient-overlay {
+        background: radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.08) 0%, transparent 70%);
+      }
+      
+      /* Custom scrollbar - Dark theme */
+      .dark ::-webkit-scrollbar {
         width: 8px;
         height: 8px;
       }
       
-      ::-webkit-scrollbar-track {
+      .dark ::-webkit-scrollbar-track {
         background: rgba(15, 23, 42, 0.5);
       }
       
-      ::-webkit-scrollbar-thumb {
+      .dark ::-webkit-scrollbar-thumb {
         background: rgba(99, 102, 241, 0.5);
         border-radius: 4px;
       }
       
-      ::-webkit-scrollbar-thumb:hover {
+      .dark ::-webkit-scrollbar-thumb:hover {
         background: rgba(99, 102, 241, 0.7);
+      }
+      
+      /* Custom scrollbar - Light theme */
+      .light ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      
+      .light ::-webkit-scrollbar-track {
+        background: rgba(241, 245, 249, 0.5);
+      }
+      
+      .light ::-webkit-scrollbar-thumb {
+        background: rgba(99, 102, 241, 0.4);
+        border-radius: 4px;
+      }
+      
+      .light ::-webkit-scrollbar-thumb:hover {
+        background: rgba(99, 102, 241, 0.6);
+      }
+
+      /* Workspace transition animations */
+      @keyframes fade-in {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      @keyframes slide-down {
+        from {
+          opacity: 0;
+          transform: translateY(-20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes fade-in-up {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .animate-fade-in {
+        animation: fade-in 0.5s ease-out;
+      }
+
+      .animate-slide-down {
+        animation: slide-down 0.6s ease-out;
+      }
+
+      .animate-fade-in-up {
+        animation: fade-in-up 0.7s ease-out;
+        animation-delay: 0.2s;
+        animation-fill-mode: both;
       }
     </style>
   </head>

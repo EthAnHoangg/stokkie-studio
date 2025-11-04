@@ -1,10 +1,12 @@
 /**
- * VisionCraft AI Design System
+ * Stokkie Design System
  * Centralized design tokens for consistent UI/UX
  */
 
+export type Theme = 'light' | 'dark';
+
 export const colors = {
-  // Primary brand colors
+  // Primary brand colors (same for both themes)
   primary: {
     50: 'rgb(238, 242, 255)',
     100: 'rgb(224, 231, 255)',
@@ -18,7 +20,7 @@ export const colors = {
     900: 'rgb(49, 46, 129)',
   },
   
-  // Accent colors
+  // Accent colors (same for both themes)
   accent: {
     cyan: 'rgb(34, 211, 238)',
     purple: 'rgb(168, 85, 247)',
@@ -27,25 +29,52 @@ export const colors = {
     pink: 'rgb(236, 72, 153)',
   },
   
-  // Status colors
+  // Status colors (same for both themes)
   status: {
     success: 'rgb(34, 197, 94)',
     warning: 'rgb(234, 179, 8)',
     error: 'rgb(239, 68, 68)',
     info: 'rgb(59, 130, 246)',
   },
-  
-  // Neutral colors
-  neutral: {
-    950: 'rgb(15, 23, 42)',    // Darkest background
-    900: 'rgb(30, 41, 59)',    // Dark background
-    800: 'rgb(51, 65, 85)',    // Card background
-    700: 'rgb(71, 85, 105)',   // Border
-    600: 'rgb(100, 116, 139)',  // Disabled text
-    500: 'rgb(148, 163, 184)',  // Secondary text
-    400: 'rgb(203, 213, 225)',  // Primary text
-    300: 'rgb(226, 232, 240)',  // Bright text
-    200: 'rgb(241, 245, 249)',  // Brightest
+};
+
+// Theme-specific color palettes
+export const themeColors = {
+  dark: {
+    bg: {
+      primary: 'rgb(15, 23, 42)',      // slate-950
+      secondary: 'rgb(30, 41, 59)',    // slate-900
+      tertiary: 'rgb(51, 65, 85)',     // slate-800
+      elevated: 'rgb(71, 85, 105)',    // slate-700
+    },
+    text: {
+      primary: 'rgb(248, 250, 252)',   // slate-50
+      secondary: 'rgb(226, 232, 240)', // slate-300
+      tertiary: 'rgb(148, 163, 184)',  // slate-500
+      disabled: 'rgb(100, 116, 139)',  // slate-600
+    },
+    border: {
+      primary: 'rgb(71, 85, 105)',     // slate-700
+      secondary: 'rgb(100, 116, 139)', // slate-600
+    },
+  },
+  light: {
+    bg: {
+      primary: 'rgb(248, 250, 252)',   // slate-50
+      secondary: 'rgb(241, 245, 249)', // slate-100
+      tertiary: 'rgb(255, 255, 255)',  // white
+      elevated: 'rgb(255, 255, 255)',  // white
+    },
+    text: {
+      primary: 'rgb(15, 23, 42)',      // slate-950
+      secondary: 'rgb(51, 65, 85)',    // slate-800
+      tertiary: 'rgb(100, 116, 139)',  // slate-600
+      disabled: 'rgb(148, 163, 184)',  // slate-500
+    },
+    border: {
+      primary: 'rgb(226, 232, 240)',   // slate-300
+      secondary: 'rgb(203, 213, 225)', // slate-400
+    },
   },
 };
 
@@ -69,13 +98,24 @@ export const borderRadius = {
 };
 
 export const shadows = {
-  sm: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-  md: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-  lg: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
-  xl: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
-  '2xl': '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-  glow: '0 0 20px rgba(99, 102, 241, 0.3)',
-  'glow-strong': '0 0 30px rgba(99, 102, 241, 0.5)',
+  dark: {
+    sm: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+    md: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+    lg: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+    xl: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
+    '2xl': '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+    glow: '0 0 20px rgba(99, 102, 241, 0.3)',
+    'glow-strong': '0 0 30px rgba(99, 102, 241, 0.5)',
+  },
+  light: {
+    sm: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+    md: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+    lg: '0 10px 15px -3px rgba(0, 0, 0, 0.15)',
+    xl: '0 20px 25px -5px rgba(0, 0, 0, 0.15)',
+    '2xl': '0 25px 50px -12px rgba(0, 0, 0, 0.3)',
+    glow: '0 0 20px rgba(99, 102, 241, 0.25)',
+    'glow-strong': '0 0 30px rgba(99, 102, 241, 0.4)',
+  },
 };
 
 export const typography = {
@@ -109,29 +149,57 @@ export const animation = {
   },
 };
 
-// Component-specific styles
-export const components = {
-  card: {
-    base: `bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl`,
-    hover: `hover:border-slate-600/50 hover:shadow-lg transition-all duration-200`,
-  },
-  button: {
-    primary: `bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg px-4 py-2 transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed`,
-    secondary: `bg-slate-700/50 hover:bg-slate-600/50 text-slate-200 font-medium rounded-lg px-4 py-2 transition-all duration-200 border border-slate-600/50 disabled:opacity-50 disabled:cursor-not-allowed`,
-    ghost: `bg-transparent hover:bg-white/5 text-slate-300 hover:text-white font-medium rounded-lg px-4 py-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed`,
-    danger: `bg-red-600/80 hover:bg-red-600 text-white font-medium rounded-lg px-4 py-2 transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed`,
-  },
-  input: {
-    base: `bg-slate-900/50 border border-slate-700/50 rounded-lg px-4 py-2 text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all`,
-  },
-  badge: {
-    base: `inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium`,
-    success: `bg-green-500/10 text-green-400 border border-green-500/20`,
-    warning: `bg-yellow-500/10 text-yellow-400 border border-yellow-500/20`,
-    error: `bg-red-500/10 text-red-400 border border-red-500/20`,
-    info: `bg-blue-500/10 text-blue-400 border border-blue-500/20`,
-    neutral: `bg-slate-500/10 text-slate-400 border border-slate-500/20`,
-  },
+// Theme-aware helper functions
+export const getThemeColors = (theme: Theme) => themeColors[theme];
+export const getThemeShadows = (theme: Theme) => shadows[theme];
+
+// Component-specific theme-aware styles
+export const getComponentStyles = (theme: Theme) => {
+  const isDark = theme === 'dark';
+  
+  return {
+    card: {
+      base: isDark
+        ? 'bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl'
+        : 'bg-white/70 backdrop-blur-sm border border-slate-300/60 rounded-xl',
+      hover: isDark
+        ? 'hover:border-slate-600/50 hover:shadow-lg transition-all duration-200'
+        : 'hover:border-slate-400/60 hover:shadow-xl transition-all duration-200',
+    },
+    button: {
+      primary: 'bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg px-4 py-2 transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed',
+      secondary: isDark
+        ? 'bg-slate-700/50 hover:bg-slate-600/50 text-slate-200 font-medium rounded-lg px-4 py-2 transition-all duration-200 border border-slate-600/50 disabled:opacity-50 disabled:cursor-not-allowed'
+        : 'bg-slate-100 hover:bg-slate-200 text-slate-900 font-medium rounded-lg px-4 py-2 transition-all duration-200 border border-slate-300 disabled:opacity-50 disabled:cursor-not-allowed',
+      ghost: isDark
+        ? 'bg-transparent hover:bg-white/5 text-slate-300 hover:text-white font-medium rounded-lg px-4 py-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed'
+        : 'bg-transparent hover:bg-slate-100 text-slate-700 hover:text-slate-900 font-medium rounded-lg px-4 py-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed',
+      danger: 'bg-red-600/80 hover:bg-red-600 text-white font-medium rounded-lg px-4 py-2 transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed',
+    },
+    input: {
+      base: isDark
+        ? 'bg-slate-900/50 border border-slate-700/50 rounded-lg px-4 py-2 text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all'
+        : 'bg-white border border-slate-300 rounded-lg px-4 py-2 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all',
+    },
+    badge: {
+      base: 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium',
+      success: isDark
+        ? 'bg-green-500/10 text-green-400 border border-green-500/20'
+        : 'bg-green-50 text-green-700 border border-green-200',
+      warning: isDark
+        ? 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20'
+        : 'bg-yellow-50 text-yellow-700 border border-yellow-200',
+      error: isDark
+        ? 'bg-red-500/10 text-red-400 border border-red-500/20'
+        : 'bg-red-50 text-red-700 border border-red-200',
+      info: isDark
+        ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+        : 'bg-blue-50 text-blue-700 border border-blue-200',
+      neutral: isDark
+        ? 'bg-slate-500/10 text-slate-400 border border-slate-500/20'
+        : 'bg-slate-50 text-slate-700 border border-slate-200',
+    },
+  };
 };
 
 export const layout = {
@@ -145,3 +213,239 @@ export const layout = {
   },
   container: `w-full mx-auto px-4 sm:px-6 lg:px-8`,
 };
+
+// ============================================================================
+// EXTENDED DESIGN TOKENS - Canvas, Gradients, Component Colors
+// ============================================================================
+
+// Canvas Render Colors Interface
+export interface CanvasRenderColors {
+  background: string;
+  grid: string;
+  connection: string;
+  connectionActive: string;
+  nodeBackground: string;
+  nodeBackgroundHover: string;
+  nodeBackgroundSelected: string;
+  nodeBorder: string;
+  nodeBorderHover: string;
+  nodeBorderSelected: string;
+  nodeShadowLight: string;
+  nodeShadowDark: string;
+  nodeHeaderBackground: string;
+  nodeHeaderText: string;
+  nodePlaceholder: string;
+  nodePlaceholderText: string;
+  processingOverlay: string;
+  processingText: string;
+  inputPort: string;
+  inputPortBorder: string;
+  outputPort: string;
+  outputPortBorder: string;
+  addButton: string;
+  addButtonIcon: string;
+  selection: string;
+  selectionFill: string;
+}
+
+// Canvas color configurations - Modern minimal design
+const canvasRenderColorsConfig = {
+  dark: {
+    background: '#0f172a',
+    grid: '#1e293b',
+    connection: '#6366f1', // Softer indigo
+    connectionActive: '#818cf8',
+    // Elevated card design with subtle depth
+    nodeBackground: '#1e293b',
+    nodeBackgroundHover: '#1e3a52',
+    nodeBackgroundSelected: '#1e3a5f',
+    // Refined borders with better contrast
+    nodeBorder: 'rgba(148, 163, 184, 0.15)',
+    nodeBorderHover: 'rgba(148, 163, 184, 0.25)',
+    nodeBorderSelected: '#6366f1',
+    nodeShadowLight: 'rgba(255, 255, 255, 0.03)',
+    nodeShadowDark: 'rgba(0, 0, 0, 0.5)',
+    // Modern header with gradient feel
+    nodeHeaderBackground: 'rgba(51, 65, 85, 0.4)',
+    nodeHeaderText: '#f1f5f9',
+    nodePlaceholder: '#1e293b',
+    nodePlaceholderText: '#64748b',
+    processingOverlay: 'rgba(15, 23, 42, 0.85)',
+    processingText: '#818cf8',
+    // Vibrant but professional port colors
+    inputPort: '#6366f1',
+    inputPortBorder: '#4f46e5',
+    outputPort: '#10b981',
+    outputPortBorder: '#059669',
+    addButton: '#6366f1',
+    addButtonIcon: '#ffffff',
+    selection: '#6366f1',
+    selectionFill: 'rgba(99, 102, 241, 0.12)',
+  },
+  light: {
+    background: '#f1f5f9',
+    grid: '#e2e8f0',
+    connection: '#6366f1', // Modern indigo
+    connectionActive: '#818cf8',
+    // Crisp white cards with subtle elevation
+    nodeBackground: '#ffffff',
+    nodeBackgroundHover: '#fafbfc',
+    nodeBackgroundSelected: '#eef2ff',
+    // Clean borders with good definition
+    nodeBorder: 'rgba(100, 116, 139, 0.2)',
+    nodeBorderHover: 'rgba(99, 102, 241, 0.3)',
+    nodeBorderSelected: '#6366f1',
+    nodeShadowLight: 'rgba(255, 255, 255, 1)',
+    nodeShadowDark: 'rgba(0, 0, 0, 0.06)',
+    // Subtle header separation with modern feel
+    nodeHeaderBackground: 'rgba(241, 245, 249, 0.6)',
+    nodeHeaderText: '#1e293b',
+    nodePlaceholder: '#f8fafc',
+    nodePlaceholderText: '#64748b',
+    processingOverlay: 'rgba(255, 255, 255, 0.96)',
+    processingText: '#6366f1',
+    // Consistent modern port colors
+    inputPort: '#6366f1',
+    inputPortBorder: '#4f46e5',
+    outputPort: '#10b981',
+    outputPortBorder: '#059669',
+    addButton: '#6366f1',
+    addButtonIcon: '#ffffff',
+    selection: '#6366f1',
+    selectionFill: 'rgba(99, 102, 241, 0.1)',
+  },
+} as const;
+
+// Gradient variants
+export type GradientVariant = 'indigo-purple' | 'purple-pink' | 'emerald-teal' | 'orange-red';
+
+const gradientConfig = {
+  light: {
+    // Softer, more subtle gradients for light theme with reduced intensity
+    'indigo-purple': 'from-indigo-400 via-purple-400 to-purple-500',
+    'purple-pink': 'from-purple-400 via-fuchsia-400 to-pink-400',
+    'emerald-teal': 'from-emerald-400 via-teal-400 to-cyan-500',
+    'orange-red': 'from-orange-400 via-red-400 to-rose-500',
+  },
+  dark: {
+    'indigo-purple': 'from-indigo-500 to-purple-500',
+    'purple-pink': 'from-purple-500 to-pink-500',
+    'emerald-teal': 'from-emerald-500 to-teal-500',
+    'orange-red': 'from-orange-500 to-red-500',
+  },
+} as const;
+
+const gradientHoverConfig = {
+  light: {
+    // Slightly deeper on hover for better interaction feedback while maintaining subtlety
+    'indigo-purple': 'hover:from-indigo-500 hover:via-purple-500 hover:to-purple-600',
+    'purple-pink': 'hover:from-purple-500 hover:via-fuchsia-500 hover:to-pink-500',
+    'emerald-teal': 'hover:from-emerald-500 hover:via-teal-500 hover:to-cyan-600',
+    'orange-red': 'hover:from-orange-500 hover:via-red-500 hover:to-rose-600',
+  },
+  dark: {
+    'indigo-purple': 'hover:from-indigo-600 hover:to-purple-600',
+    'purple-pink': 'hover:from-purple-600 hover:to-pink-600',
+    'emerald-teal': 'hover:from-emerald-600 hover:to-teal-600',
+    'orange-red': 'hover:from-orange-600 hover:to-red-600',
+  },
+} as const;
+
+// Color variants for components
+export type ColorVariant = 'default' | 'indigo' | 'purple' | 'emerald' | 'red';
+
+// Status types
+export type StatusType = 'processing' | 'error' | 'ready';
+
+// Mask colors for image processing
+export const maskColors = {
+  overlay: 'rgba(14, 165, 233, 0.5)',
+  strokeColor: 'rgba(14, 165, 233, 0.8)',
+} as const;
+
+// ============================================================================
+// UTILITY FUNCTIONS
+// ============================================================================
+
+/**
+ * Get canvas rendering colors based on theme
+ */
+export function getCanvasRenderColors(isDark: boolean): CanvasRenderColors {
+  return isDark ? canvasRenderColorsConfig.dark : canvasRenderColorsConfig.light;
+}
+
+/**
+ * Get gradient classes for a specific variant and theme
+ */
+export function getGradientClass(theme: Theme, variant: GradientVariant): string {
+  return `${gradientConfig[theme][variant]} ${gradientHoverConfig[theme][variant]}`;
+}
+
+/**
+ * Get color classes for component text/icons
+ */
+export function getColorClasses(theme: Theme) {
+  const isDark = theme === 'dark';
+  return {
+    default: isDark ? 'text-slate-100' : 'text-slate-900',
+    indigo: 'text-indigo-400',
+    purple: 'text-purple-400',
+    emerald: 'text-emerald-400',
+    red: 'text-red-400',
+  };
+}
+
+/**
+ * Get icon background classes
+ */
+export function getIconBgClasses(theme: Theme) {
+  const isDark = theme === 'dark';
+  return {
+    default: isDark ? 'bg-slate-700/50' : 'bg-slate-100',
+    indigo: isDark ? 'bg-indigo-500/20' : 'bg-indigo-100',
+    purple: isDark ? 'bg-purple-500/20' : 'bg-purple-100',
+    emerald: isDark ? 'bg-emerald-500/20' : 'bg-emerald-100',
+    red: isDark ? 'bg-red-500/20' : 'bg-red-100',
+  };
+}
+
+/**
+ * Get progress bar gradient based on color variant
+ */
+export function getProgressGradient(theme: Theme, variant: ColorVariant): string {
+  if (variant === 'indigo') return 'from-indigo-600 to-purple-600';
+  if (variant === 'emerald') return 'from-emerald-600 to-teal-600';
+  if (variant === 'purple') return 'from-purple-600 to-pink-600';
+  return 'from-slate-600 to-slate-700';
+}
+
+/**
+ * Get status color based on status type and theme
+ */
+export function getStatusColor(theme: Theme, status: StatusType): string {
+  const isDark = theme === 'dark';
+  if (status === 'processing') return isDark ? '#60a5fa' : '#2563eb';
+  if (status === 'error') return isDark ? '#f87171' : '#dc2626';
+  return isDark ? '#34d399' : '#059669'; // ready/success
+}
+
+/**
+ * Get snap guide color for canvas
+ */
+export function getSnapGuideColor(isDark: boolean): string {
+  return isDark ? '#3b82f6' : '#2563eb';
+}
+
+/**
+ * Get button hover state color
+ */
+export function getButtonHoverColor(isDark: boolean): string {
+  return isDark ? '#6366f1' : '#6366f1';
+}
+
+/**
+ * Get port stroke colors for canvas nodes
+ */
+export function getPortStrokeColor(isDark: boolean): string {
+  return isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(255, 255, 255, 0.8)';
+}

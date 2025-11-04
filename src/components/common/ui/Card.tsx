@@ -1,4 +1,6 @@
 import React from 'react';
+import { useTheme } from '../../../contexts/ThemeContext';
+import { getComponentStyles } from '../../../constants/design-system';
 
 interface CardProps {
   children: React.ReactNode;
@@ -8,6 +10,9 @@ interface CardProps {
 }
 
 export const Card: React.FC<CardProps> = ({ children, className = '', hover = false, padding = 'md' }) => {
+  const { theme } = useTheme();
+  const styles = getComponentStyles(theme);
+  
   const paddingClasses = {
     none: 'p-0',
     sm: 'p-3',
@@ -17,8 +22,8 @@ export const Card: React.FC<CardProps> = ({ children, className = '', hover = fa
   
   return (
     <div className={`
-      bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl shadow-lg
-      ${hover ? 'hover:border-slate-600/50 hover:shadow-xl transition-all duration-200' : ''}
+      ${styles.card.base} shadow-lg
+      ${hover ? styles.card.hover : ''}
       ${paddingClasses[padding]}
       ${className}
     `}>
@@ -35,17 +40,28 @@ interface SectionHeaderProps {
   className?: string;
 }
 
-export const SectionHeader: React.FC<SectionHeaderProps> = ({ title, subtitle, right, icon, className = '' }) => (
-  <div className={`flex items-start justify-between mb-4 ${className}`}>
-    <div className="flex items-start gap-3">
-      {icon && <div className="mt-0.5">{icon}</div>}
-      <div>
-        <h3 className="text-lg font-semibold text-slate-100">{title}</h3>
-        {subtitle && <p className="text-slate-400 text-sm mt-0.5">{subtitle}</p>}
+export const SectionHeader: React.FC<SectionHeaderProps> = ({ title, subtitle, right, icon, className = '' }) => {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+  
+  return (
+    <div className={`flex items-start justify-between mb-4 ${className}`}>
+      <div className="flex items-start gap-3">
+        {icon && <div className="mt-0.5">{icon}</div>}
+        <div>
+          <h3 className={`text-lg font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
+            {title}
+          </h3>
+          {subtitle && (
+            <p className={`text-sm mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+              {subtitle}
+            </p>
+          )}
+        </div>
       </div>
+      {right && <div className="flex-shrink-0">{right}</div>}
     </div>
-    {right && <div className="flex-shrink-0">{right}</div>}
-  </div>
-);
+  );
+};
 
 
