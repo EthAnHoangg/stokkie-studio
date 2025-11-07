@@ -206,9 +206,6 @@ export const AnalysisModal: React.FC<AnalysisModalProps> = ({ isOpen, node, node
           <AnalysisResultsTabs
             image={batchImage}
             isDark={isDark}
-            onEnhance={() => {
-              // No-op for canvas - enhancement is done via context menu
-            }}
             onExportMetadata={() => {
               if (!analysis.metadata) return;
               const data = `Title: ${analysis.metadata.title}\n\nDescription: ${analysis.metadata.description}\n\nKeywords: ${analysis.metadata.keywords.join(', ')}`;
