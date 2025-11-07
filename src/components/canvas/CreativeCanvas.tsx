@@ -565,19 +565,26 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return;
     setContextMenu(null);
+    // Clear connection drawing state
+    setIsDrawingConnection(false);
+    setConnectionStart(null);
+    setConnectionEnd(null);
     // Use pending drop placement if present, otherwise default at right of parent
     const pending = (window as any).__VC_PENDING_CHILD_PLACEMENT__ as { x: number; y: number; sourceNodeId: string } | undefined;
     const toCanvas = (sx: number, sy: number) => screenToCanvas(sx, sy);
     let childCenterX: number;
     let parentCenterY: number;
+    const ANALYSIS_W = 240;
+    const ANALYSIS_H = 160;
     if (pending && pending.sourceNodeId === nodeId) {
       const c = toCanvas(pending.x, pending.y);
-      childCenterX = c.x;
+      // Position node so input port (at x:0, y:ANALYSIS_H/2) is exactly at mouse position
+      // Node center = (mouseX + ANALYSIS_W/2, mouseY) puts input port at (mouseX, mouseY)
+      childCenterX = c.x + ANALYSIS_W / 2;
       parentCenterY = c.y;
     } else {
       parentCenterY = node.y + node.height / 2;
       const parentRight = node.x + node.width;
-      const ANALYSIS_W = 240;
       const H_GAP = 80;
       childCenterX = parentRight + H_GAP + (ANALYSIS_W / 2);
     }
@@ -637,6 +644,10 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     if (sourceNodes.length === 0) return;
 
     setContextMenu(null);
+    // Clear connection drawing state
+    setIsDrawingConnection(false);
+    setConnectionStart(null);
+    setConnectionEnd(null);
 
     // Create analysis nodes for each source node
     const analysisNodes: CanvasNode[] = [];
@@ -736,6 +747,10 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     if (!node || !node.imageData) return;
 
     setContextMenu(null);
+    // Clear connection drawing state
+    setIsDrawingConnection(false);
+    setConnectionStart(null);
+    setConnectionEnd(null);
     setInpaintingModal({ isOpen: true, nodeId });
   };
 
@@ -754,6 +769,10 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     if (!node || !node.imageData) return;
 
     setContextMenu(null);
+    // Clear connection drawing state
+    setIsDrawingConnection(false);
+    setConnectionStart(null);
+    setConnectionEnd(null);
     setVariationModal({ isOpen: true, nodeId });
   };
 
@@ -773,6 +792,10 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     if (!node || !node.imageData) return;
 
     setContextMenu(null);
+    // Clear connection drawing state
+    setIsDrawingConnection(false);
+    setConnectionStart(null);
+    setConnectionEnd(null);
 
     // Open modal in analyzing stage
     setAssetGenModal({
@@ -805,18 +828,25 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return;
     setContextMenu(null);
+    // Clear connection drawing state
+    setIsDrawingConnection(false);
+    setConnectionStart(null);
+    setConnectionEnd(null);
     // Prefer drop placement if present
     const pending = (window as any).__VC_PENDING_CHILD_PLACEMENT__ as { x: number; y: number; sourceNodeId: string } | undefined;
     let childCenterX: number;
     let parentCenterY: number;
+    const ANALYSIS_W = 240;
+    const ANALYSIS_H = 160;
     if (pending && pending.sourceNodeId === nodeId) {
       const c = screenToCanvas(pending.x, pending.y);
-      childCenterX = c.x;
+      // Position node so input port (at x:0, y:ANALYSIS_H/2) is exactly at mouse position
+      // Node center = (mouseX + ANALYSIS_W/2, mouseY) puts input port at (mouseX, mouseY)
+      childCenterX = c.x + ANALYSIS_W / 2;
       parentCenterY = c.y;
     } else {
       parentCenterY = node.y + node.height / 2;
       const parentRight = node.x + node.width;
-      const ANALYSIS_W = 240;
       const H_GAP = 80;
       childCenterX = parentRight + H_GAP + (ANALYSIS_W / 2);
     }
@@ -939,6 +969,10 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return;
     setContextMenu(null);
+    // Clear connection drawing state
+    setIsDrawingConnection(false);
+    setConnectionStart(null);
+    setConnectionEnd(null);
     const instruction = window.prompt(
       'Describe color adjustment:\nExample: Make more vibrant, Increase saturation, Warmer tones',
       'Make colors more vibrant'
@@ -951,11 +985,19 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return;
     setContextMenu(null);
+    // Clear connection drawing state
+    setIsDrawingConnection(false);
+    setConnectionStart(null);
+    setConnectionEnd(null);
     await enhanceNode(nodeId, 'Remove background, make it transparent');
   };
 
   const handleDeleteNode = (nodeId: string) => {
     setContextMenu(null);
+    // Clear connection drawing state
+    setIsDrawingConnection(false);
+    setConnectionStart(null);
+    setConnectionEnd(null);
 
     // Remove connections related to this node
     const updatedConnections = connections.filter(
@@ -980,6 +1022,10 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
 
   const handleDeleteMultipleNodes = (nodeIds: string[]) => {
     setContextMenu(null);
+    // Clear connection drawing state
+    setIsDrawingConnection(false);
+    setConnectionStart(null);
+    setConnectionEnd(null);
 
     // Remove connections related to any of these nodes
     const updatedConnections = connections.filter(
@@ -1295,6 +1341,19 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     setTimeout(() => saveToHistory(), 100);
   };
 
+  // Delete image from gallery
+  const handleDeleteGalleryImage = async (imageId: string) => {
+    // Remove from state
+    setGalleryImages(prev => prev.filter(img => img.id !== imageId));
+
+    // Clean up from IndexedDB
+    try {
+      await deleteImageFromIDB(imageId);
+    } catch (err) {
+      console.warn('Failed to delete image from IndexedDB:', err);
+    }
+  };
+
   // Keyboard shortcuts via hook
   useKeyboardShortcuts({
     onUndo: handleUndo,
@@ -1412,7 +1471,13 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
           contextMenu={contextMenu}
           nodes={nodes}
           selectedNodeIds={Array.from(selectedNodeIds)}
-          onClose={() => setContextMenu(null)}
+          onClose={() => {
+            setContextMenu(null);
+            // Clear connection drawing state when menu closes
+            setIsDrawingConnection(false);
+            setConnectionStart(null);
+            setConnectionEnd(null);
+          }}
           onUploadToEmptyNode={(file) => handleUploadToEmptyNode(file)}
           onDeleteNode={handleDeleteNode}
           onInpaint={handleApplyInpaint}
@@ -1576,6 +1641,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
         onClose={() => setShowGalleryPanel(false)}
         images={galleryImages}
         onAddToCanvas={handleAddGeneratedToCanvas}
+        onDeleteImage={handleDeleteGalleryImage}
       />
 
 

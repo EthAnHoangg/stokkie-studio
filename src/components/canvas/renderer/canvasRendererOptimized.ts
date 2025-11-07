@@ -25,9 +25,16 @@ const imageBitmapCache = new Map<string, ImageBitmap>();
 const pendingImageLoads = new Map<string, Promise<ImageBitmap>>();
 const pathCache = new Map<string, Path2D>();
 
-// Dirty flag tracking
-let lastViewport: { x: number; y: number; zoom: number } | null = null;
+// Dirty flag tracking - tracks last known state to skip unnecessary renders
+let lastViewportHash: string | null = null;
 let lastNodesHash: string | null = null;
+let lastConnectionsHash: string | null = null;
+let lastHoveredNodeId: string | null = null;
+let lastDrawingState: boolean = false;
+let lastConnectionEndHash: string | null = null;
+let lastSelectingState: boolean = false;
+let lastSelectionRectHash: string | null = null;
+let lastTheme: boolean = false; // true = dark
 
 /**
  * Clear image bitmap cache for a specific node or all nodes
@@ -53,8 +60,69 @@ export function clearImageCache(nodeId?: string) {
 export function cleanup() {
   clearImageCache();
   pathCache.clear();
-  lastViewport = null;
+  // Reset dirty flags
+  lastViewportHash = null;
   lastNodesHash = null;
+  lastConnectionsHash = null;
+  lastHoveredNodeId = null;
+  lastDrawingState = false;
+  lastConnectionEndHash = null;
+  lastSelectingState = false;
+  lastSelectionRectHash = null;
+  lastTheme = false;
+}
+
+/**
+ * Hash viewport for change detection
+ */
+function hashViewport(viewport: { x: number; y: number; zoom: number }): string {
+  return `${viewport.x.toFixed(2)}:${viewport.y.toFixed(2)}:${viewport.zoom.toFixed(3)}`;
+}
+
+/**
+ * Hash nodes for change detection - includes position, size, status, type
+ * Optimized to avoid creating many intermediate strings
+ */
+function hashNodes(nodes: CanvasNode[]): string {
+  if (nodes.length === 0) return '';
+  
+  const parts: string[] = new Array(nodes.length);
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i];
+    parts[i] = `${n.id}:${n.x.toFixed(1)}:${n.y.toFixed(1)}:${n.width}:${n.height}:${n.status}:${n.type}:${n.selected ? '1' : '0'}`;
+  }
+  return parts.join('|');
+}
+
+/**
+ * Hash connections for change detection
+ * Optimized to avoid creating many intermediate strings
+ */
+function hashConnections(connections: Connection[]): string {
+  if (connections.length === 0) return '';
+  
+  const parts: string[] = new Array(connections.length);
+  for (let i = 0; i < connections.length; i++) {
+    const c = connections[i];
+    parts[i] = `${c.id}:${c.sourceNodeId}:${c.targetNodeId}`;
+  }
+  return parts.join('|');
+}
+
+/**
+ * Hash connection end position for change detection during dragging
+ */
+function hashConnectionEnd(connectionEnd: { x: number; y: number } | null): string {
+  if (!connectionEnd) return 'null';
+  return `${connectionEnd.x.toFixed(1)}:${connectionEnd.y.toFixed(1)}`;
+}
+
+/**
+ * Hash selection rectangle for change detection
+ */
+function hashSelectionRect(selectionRect: { x: number; y: number; width: number; height: number } | null): string {
+  if (!selectionRect) return 'null';
+  return `${selectionRect.x.toFixed(1)}:${selectionRect.y.toFixed(1)}:${selectionRect.width.toFixed(1)}:${selectionRect.height.toFixed(1)}`;
 }
 
 /**
@@ -168,6 +236,47 @@ export function renderCanvasOptimized(params: OptimizedRenderParams): void {
     requestRender
   } = params;
 
+  // ===== DIRTY FLAG CHECK - Skip render if nothing changed =====
+  const currentViewportHash = hashViewport(viewport);
+  const currentNodesHash = hashNodes(nodes);
+  const currentConnectionsHash = hashConnections(connections);
+  const currentDrawingState = isDrawingConnection;
+  const currentConnectionEndHash = hashConnectionEnd(connectionEnd);
+  const currentSelectingState = isSelecting;
+  const currentSelectionRectHash = hashSelectionRect(selectionRect);
+
+  // Check if ANY state has changed
+  const viewportChanged = lastViewportHash !== currentViewportHash;
+  const nodesChanged = lastNodesHash !== currentNodesHash;
+  const connectionsChanged = lastConnectionsHash !== currentConnectionsHash;
+  const hoverChanged = lastHoveredNodeId !== hoveredNodeId;
+  const drawingChanged = lastDrawingState !== currentDrawingState;
+  const connectionEndChanged = lastConnectionEndHash !== currentConnectionEndHash;
+  const selectingChanged = lastSelectingState !== currentSelectingState;
+  const selectionRectChanged = lastSelectionRectHash !== currentSelectionRectHash;
+  const themeChanged = lastTheme !== isDark;
+
+  const nothingChanged = !viewportChanged && !nodesChanged && !connectionsChanged &&
+                         !hoverChanged && !drawingChanged && !connectionEndChanged &&
+                         !selectingChanged && !selectionRectChanged && !themeChanged;
+
+  if (nothingChanged) {
+    // Skip render entirely - nothing to update
+    return;
+  }
+
+  // Update last known state
+  lastViewportHash = currentViewportHash;
+  lastNodesHash = currentNodesHash;
+  lastConnectionsHash = currentConnectionsHash;
+  lastHoveredNodeId = hoveredNodeId;
+  lastDrawingState = currentDrawingState;
+  lastConnectionEndHash = currentConnectionEndHash;
+  lastSelectingState = currentSelectingState;
+  lastSelectionRectHash = currentSelectionRectHash;
+  lastTheme = isDark;
+  // ===== END DIRTY FLAG CHECK =====
+
   // Use centralized color configuration
   const canvasColors = getCanvasRenderColors(isDark);
   const buttonHoverColor = getButtonHoverColor(isDark);
@@ -190,14 +299,28 @@ export function renderCanvasOptimized(params: OptimizedRenderParams): void {
   // Filter visible nodes (viewport culling)
   const visibleNodes = nodes.filter(node => isNodeVisible(node, viewport, canvas.width, canvas.height));
 
-  // Render connections
-  connections.forEach(conn => {
-    const sourceNode = nodes.find(n => n.id === conn.sourceNodeId);
-    const targetNode = nodes.find(n => n.id === conn.targetNodeId);
-    const sourcePort = sourceNode?.outputPorts.find(p => p.id === conn.sourcePortId);
-    const targetPort = targetNode?.inputPorts.find(p => p.id === conn.targetPortId);
+  // Create node lookup map for O(1) access (much faster than find())
+  const nodeMap = new Map<string, CanvasNode>(nodes.map(n => [n.id, n]));
+  const visibleNodeIds = new Set(visibleNodes.map(n => n.id));
 
-    if (sourceNode && targetNode && sourcePort && targetPort) {
+  // Filter connections to only render those with at least one visible node
+  // This prevents rendering connections between off-screen nodes
+  const visibleConnections = connections.filter(conn => {
+    const sourceNode = nodeMap.get(conn.sourceNodeId);
+    const targetNode = nodeMap.get(conn.targetNodeId);
+    // Only render if both nodes exist and at least one is visible
+    return sourceNode && targetNode && 
+           (visibleNodeIds.has(conn.sourceNodeId) || visibleNodeIds.has(conn.targetNodeId));
+  });
+
+  // Render connections (only visible ones)
+  visibleConnections.forEach(conn => {
+    const sourceNode = nodeMap.get(conn.sourceNodeId)!;
+    const targetNode = nodeMap.get(conn.targetNodeId)!;
+    const sourcePort = sourceNode.outputPorts.find(p => p.id === conn.sourcePortId);
+    const targetPort = targetNode.inputPorts.find(p => p.id === conn.targetPortId);
+
+    if (sourcePort && targetPort) {
       const startX = sourceNode.x + sourcePort.x;
       const startY = sourceNode.y + sourcePort.y;
       const endX = targetNode.x + targetPort.x;
@@ -205,7 +328,7 @@ export function renderCanvasOptimized(params: OptimizedRenderParams): void {
       const controlOffset = Math.abs(endX - startX) * 0.5;
 
       // Use solid color - 50x faster than gradients
-      ctx.strokeStyle = '#10b981';
+      ctx.strokeStyle = canvasColors.inputPort;
       ctx.lineWidth = 2.5;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -218,7 +341,7 @@ export function renderCanvasOptimized(params: OptimizedRenderParams): void {
 
   // Draw connection being created
   if (isDrawingConnection && connectionStart && connectionEnd) {
-    const sourceNode = nodes.find(n => n.id === connectionStart.nodeId);
+    const sourceNode = nodeMap.get(connectionStart.nodeId);
     const sourcePort = sourceNode?.outputPorts.find(p => p.id === connectionStart.portId);
 
     if (sourceNode && sourcePort) {
@@ -239,9 +362,6 @@ export function renderCanvasOptimized(params: OptimizedRenderParams): void {
       ctx.setLineDash([]);
     }
   }
-
-  // Current time for animations
-  const time = Date.now();
 
   // Render visible nodes only
   for (const node of visibleNodes) {
