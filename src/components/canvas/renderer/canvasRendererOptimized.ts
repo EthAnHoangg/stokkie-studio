@@ -22,6 +22,7 @@ export interface OptimizedRenderParams {
 
 // Global caches for performance optimization
 const imageBitmapCache = new Map<string, ImageBitmap>();
+const imageDataHashCache = new Map<string, string>(); // Track image data to detect changes
 const pendingImageLoads = new Map<string, Promise<ImageBitmap>>();
 const pathCache = new Map<string, Path2D>();
 
@@ -46,10 +47,12 @@ export function clearImageCache(nodeId?: string) {
       bitmap.close();
       imageBitmapCache.delete(nodeId);
     }
+    imageDataHashCache.delete(nodeId);
     pendingImageLoads.delete(nodeId);
   } else {
     imageBitmapCache.forEach(bitmap => bitmap.close());
     imageBitmapCache.clear();
+    imageDataHashCache.clear();
     pendingImageLoads.clear();
   }
 }
@@ -60,6 +63,7 @@ export function clearImageCache(nodeId?: string) {
 export function cleanup() {
   clearImageCache();
   pathCache.clear();
+  imageDataHashCache.clear();
   // Reset dirty flags
   lastViewportHash = null;
   lastNodesHash = null;
@@ -155,14 +159,26 @@ function getCachedRoundedRectPath(width: number, height: number, radius: number)
 
 /**
  * Load image as ImageBitmap for faster rendering
+ * IMPORTANT: Properly handles memory cleanup when image data changes
  */
 async function loadImageBitmap(nodeId: string, imageData: string, mimeType: string): Promise<ImageBitmap> {
-  // Check cache first
-  if (imageBitmapCache.has(nodeId)) {
-    return imageBitmapCache.get(nodeId)!;
+  // Create a simple hash of the image data (first 100 chars is enough to detect changes)
+  const imageDataHash = `${imageData.slice(0, 100)}:${mimeType}`;
+
+  // Check if image data has changed
+  const cachedHash = imageDataHashCache.get(nodeId);
+  if (cachedHash && cachedHash !== imageDataHash) {
+    // Image data changed - clear old cache
+    clearImageCache(nodeId);
   }
 
-  // Check if already loading
+  // Check cache - image hasn't changed
+  const cachedBitmap = imageBitmapCache.get(nodeId);
+  if (cachedBitmap && cachedHash === imageDataHash) {
+    return cachedBitmap;
+  }
+
+  // Check if already loading the same data
   if (pendingImageLoads.has(nodeId)) {
     return pendingImageLoads.get(nodeId)!;
   }
@@ -177,7 +193,15 @@ async function loadImageBitmap(nodeId: string, imageData: string, mimeType: stri
         colorSpaceConversion: 'default'
       });
 
+      // CRITICAL: Close old bitmap before replacing to prevent memory leak
+      const oldBitmap = imageBitmapCache.get(nodeId);
+      if (oldBitmap && oldBitmap !== bitmap) {
+        oldBitmap.close();
+      }
+
+      // Cache the new bitmap and its hash
       imageBitmapCache.set(nodeId, bitmap);
+      imageDataHashCache.set(nodeId, imageDataHash);
       pendingImageLoads.delete(nodeId);
       return bitmap;
     } catch (error) {

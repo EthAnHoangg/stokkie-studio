@@ -386,48 +386,55 @@ export default function App() {
     setError(null);
     const imagesToProcess = batch.filter(img => img.status === 'idle');
     const total = imagesToProcess.length;
-    
+
     // Initialize progress
     setBatchProgress({ current: 0, total });
     setGlobalLoadingMessage(`Processing 0 of ${total} images...`);
 
-    // Process images concurrently for faster batch processing
-    // Use a ref to track completed count atomically
-    const completedCountRef = { current: 0 };
-    const updateProgress = () => {
-      completedCountRef.current++;
-      setBatchProgress({ current: completedCountRef.current, total });
-      setGlobalLoadingMessage(`Processing ${completedCountRef.current} of ${total} images...`);
+    // Track completed images by ID for accurate progress
+    const completedImageIds = new Set<string>();
+
+    const updateProgress = (imageId: string) => {
+      // Atomic update - only add if not already present
+      if (!completedImageIds.has(imageId)) {
+        completedImageIds.add(imageId);
+        const current = completedImageIds.size;
+        setBatchProgress({ current, total });
+        setGlobalLoadingMessage(`Processing ${current} of ${total} images...`);
+      }
     };
 
+    // Process images concurrently for faster batch processing
     const batchPromises = imagesToProcess.map(async (image) => {
         try {
             await runStreamingAnalysisForImage(
-                image, 
+                image,
                 (updates) => updateBatchImage(image.id, updates)
             );
-            updateProgress();
+            // Mark as completed on success
+            updateProgress(image.id);
         } catch (err) {
             console.error(err);
             const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
-            
+
             // Provide user-friendly error messages for content blocking
             let userFriendlyError = errorMessage;
-            if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || 
-                errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') || 
+            if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') ||
+                errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') ||
                 errorMessage.includes('safety') || errorMessage.includes('SAFETY') ||
                 errorMessage.includes('blocked at prompt level') || errorMessage.includes('OTHER')) {
                 userFriendlyError = '🚫 Content Analysis Restricted: Platform safety policies prevent automatic analysis of this image.';
             }
-            
+
             updateBatchImage(image.id, { status: 'error', error: userFriendlyError });
-            updateProgress();
+            // Mark as completed even on error (to track progress)
+            updateProgress(image.id);
         }
     });
 
     // Wait for all batch processing to complete
     await Promise.allSettled(batchPromises);
-    
+
     setIsProcessingBatch(false);
     setGlobalLoadingMessage('');
     setBatchProgress({ current: 0, total: 0 });
@@ -656,16 +663,37 @@ export default function App() {
     );
   };
 
-  // Cleanup blob URLs on unmount to prevent memory leaks
+  // Cleanup blob URLs when images are removed or on unmount to prevent memory leaks
+  const previousBlobUrlsRef = useRef<Set<string>>(new Set());
+
   useEffect(() => {
+    // Get current blob URLs
+    const currentBlobUrls = new Set(
+      batch
+        .map(img => img.file.previewUrl)
+        .filter(url => url.startsWith('blob:'))
+    );
+
+    // Find URLs that were in previous batch but not in current (removed images)
+    const removedUrls = new Set(
+      [...previousBlobUrlsRef.current].filter(url => !currentBlobUrls.has(url))
+    );
+
+    // Revoke blob URLs for removed images
+    removedUrls.forEach(url => {
+      URL.revokeObjectURL(url);
+    });
+
+    // Update ref with current URLs
+    previousBlobUrlsRef.current = currentBlobUrls;
+
+    // Cleanup all remaining blob URLs on unmount
     return () => {
-      batch.forEach(img => {
-        if (img.file.previewUrl.startsWith('blob:')) {
-          URL.revokeObjectURL(img.file.previewUrl);
-        }
+      currentBlobUrls.forEach(url => {
+        URL.revokeObjectURL(url);
       });
     };
-  }, []);
+  }, [batch]); // Re-run when batch changes
 
   return (
     <div className={`min-h-screen antialiased flex ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
