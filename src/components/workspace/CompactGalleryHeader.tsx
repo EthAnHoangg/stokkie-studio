@@ -168,17 +168,17 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
                             </div>
                           )}
 
-                          {/* Remove Button */}
+                          {/* Remove Button - z-20 ensures it appears above gradient overlays */}
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
                               onImageRemove(image.id);
                             }}
-                            className={`absolute top-2 left-2 w-6 h-6 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all backdrop-blur-sm z-10 ${isDark ? 'bg-red-500/90 hover:bg-red-600' : 'bg-red-500 hover:bg-red-600'} text-white shadow-lg`}
+                            className={`absolute top-2 left-2 w-6 h-6 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all backdrop-blur-sm z-20 ${isDark ? 'bg-red-500/90 hover:bg-red-600' : 'bg-red-500 hover:bg-red-600'} text-white shadow-lg`}
                             title="Remove image"
                           >
                             ×
-                          </button>
+                          </button>``
 
                           {/* Filename Overlay */}
                           <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2">
