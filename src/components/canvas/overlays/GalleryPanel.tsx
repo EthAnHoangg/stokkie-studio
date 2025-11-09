@@ -4,6 +4,31 @@ import { ConfirmationModal } from './ConfirmationModal';
 
 export const GalleryPanel: React.FC<GalleryPanelProps> = ({ isDark, open, onClose, images, onAddToCanvas, onDeleteImage }) => {
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ imageId: string; prompt: string } | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Generate safe delete confirmation message
+  const getDeleteMessage = () => {
+    if (!deleteConfirmation) return '';
+    const promptText = deleteConfirmation.prompt || 'this image';
+    const truncatedPrompt = promptText.length > 50 ? promptText.slice(0, 50) + '...' : promptText;
+    return `Are you sure you want to delete "${truncatedPrompt}"? This action cannot be undone.`;
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteConfirmation) return;
+
+    setIsDeleting(true);
+    try {
+      await onDeleteImage(deleteConfirmation.imageId);
+      // Close modal only after successful deletion
+      setDeleteConfirmation(null);
+    } catch (error) {
+      console.error('Failed to delete image:', error);
+      // Keep modal open on error so user can retry
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   if (!open) return null;
   return (
@@ -99,15 +124,12 @@ export const GalleryPanel: React.FC<GalleryPanelProps> = ({ isDark, open, onClos
         isOpen={!!deleteConfirmation}
         isDark={isDark}
         title="Delete Generated Image?"
-        message={`Are you sure you want to delete "${deleteConfirmation?.prompt?.slice(0, 50)}${(deleteConfirmation?.prompt?.length || 0) > 50 ? '...' : ''}"? This action cannot be undone.`}
+        message={getDeleteMessage()}
         confirmText="Delete"
         cancelText="Cancel"
         confirmVariant="danger"
-        onConfirm={() => {
-          if (deleteConfirmation) {
-            onDeleteImage(deleteConfirmation.imageId);
-          }
-        }}
+        isLoading={isDeleting}
+        onConfirm={handleDeleteConfirm}
         onCancel={() => setDeleteConfirmation(null)}
       />
     </div>

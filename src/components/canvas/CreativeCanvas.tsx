@@ -575,7 +575,6 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     let childCenterX: number;
     let parentCenterY: number;
     const ANALYSIS_W = 240;
-    const ANALYSIS_H = 160;
     if (pending && pending.sourceNodeId === nodeId) {
       const c = toCanvas(pending.x, pending.y);
       // Position node so input port (at x:0, y:ANALYSIS_H/2) is exactly at mouse position

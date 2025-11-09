@@ -232,7 +232,6 @@ export function renderCanvasOptimized(params: OptimizedRenderParams): void {
     isSelecting,
     selectionRect,
     isDark,
-    backgroundPattern,
     requestRender
   } = params;
 

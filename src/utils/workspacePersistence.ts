@@ -74,27 +74,58 @@ export async function loadWorkspaceFromIDB(): Promise<{
     }
 
     // Load all base64 images in parallel
-    const imageIds = batchMetadata.map(img => img.id);
+    const imageIds = batchMetadata
+      .filter(img => img && img.id) // Filter out invalid entries before loading
+      .map(img => img.id);
     const imagesMap = await getManyImagesFromIDB(imageIds);
 
     // Reconstruct BatchImage objects
-    const batch: BatchImage[] = batchMetadata.map(metadata => {
+    const batch: BatchImage[] = batchMetadata
+      .filter(metadata => {
+        // Filter out invalid entries
+        if (!metadata || !metadata.id) {
+          console.warn('Skipping invalid metadata entry (missing id):', metadata);
+          return false;
+        }
+
+        // Check if we have valid image data
+        const imageRecord = imagesMap[metadata.id];
+        const base64 = imageRecord?.base64 || metadata.file?.base64;
+        if (!base64) {
+          console.warn(`Skipping image ${metadata.id}: no base64 data found`);
+          return false;
+        }
+
+        return true;
+      })
+      .map(metadata => {
       const imageRecord = imagesMap[metadata.id];
       const base64 = imageRecord?.base64 || metadata.file.base64;
-      const mimeType = imageRecord?.mimeType || metadata.file.mimeType;
+      const mimeType = imageRecord?.mimeType || metadata.file?.mimeType || 'image/png';
 
       // Create blob URL for preview
-      const binaryData = atob(base64);
-      const bytes = new Uint8Array(binaryData.length);
-      for (let i = 0; i < binaryData.length; i++) {
-        bytes[i] = binaryData.charCodeAt(i);
+      let previewUrl: string;
+      let blob: Blob;
+      try {
+        const binaryData = atob(base64);
+        const bytes = new Uint8Array(binaryData.length);
+        for (let i = 0; i < binaryData.length; i++) {
+          bytes[i] = binaryData.charCodeAt(i);
+        }
+        blob = new Blob([bytes], { type: mimeType });
+        previewUrl = URL.createObjectURL(blob);
+      } catch (decodeError) {
+        console.error(`Failed to decode base64 for image ${metadata.id}:`, decodeError);
+        // Create a fallback empty blob
+        blob = new Blob([], { type: mimeType });
+        previewUrl = URL.createObjectURL(blob);
       }
-      const blob = new Blob([bytes], { type: mimeType });
-      const previewUrl = URL.createObjectURL(blob);
 
       // Reconstruct File object
-      const file = new File([blob], metadata.file.fileName, {
-        type: metadata.file.fileType
+      const fileName = metadata.file?.fileName || `image-${metadata.id}.png`;
+      const fileType = metadata.file?.fileType || mimeType;
+      const file = new File([blob], fileName, {
+        type: fileType
       });
 
       // Reset 'processing' status to 'idle' to prevent stale states
@@ -146,11 +177,14 @@ export async function clearWorkspaceFromIDB(): Promise<void> {
 
     // Delete all images
     if (batchMetadata && Array.isArray(batchMetadata)) {
-      const deletePromises = batchMetadata.map(img =>
-        deleteImageFromIDB(img.id).catch(() => {
-          // Ignore errors for individual image deletions
-        })
-      );
+      const deletePromises = batchMetadata
+        .filter(img => img && img.id) // Only process entries with valid IDs
+        .map(img =>
+          deleteImageFromIDB(img.id).catch((err) => {
+            // Ignore errors for individual image deletions
+            console.warn(`Failed to delete image ${img.id}:`, err);
+          })
+        );
       await Promise.all(deletePromises);
     }
   } catch (err) {
