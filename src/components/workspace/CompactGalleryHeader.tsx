@@ -1,12 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
 import type { BatchImage } from '../../types';
-import { PhotoIcon, CheckIcon, WarningIcon, SparklesIcon, ResetIcon } from '../common/icons';
+import { PhotoIcon, CheckIcon, WarningIcon, SparklesIcon, ResetIcon, AnalyzeLogoIcon } from '../common/icons';
 
 interface CompactGalleryHeaderProps {
   batch: BatchImage[];
   selectedImageId: string | null;
   isDark: boolean;
   anyActionInProgress: boolean;
+  isProcessingBatch: boolean;
+  batchProgress: { current: number; total: number };
+  globalLoadingMessage: string;
   onImageSelect: (id: string) => void;
   onImageRemove: (id: string) => void;
   onAddMore: (files: FileList | null) => void;
@@ -19,6 +22,9 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
   selectedImageId,
   isDark,
   anyActionInProgress,
+  isProcessingBatch,
+  batchProgress,
+  globalLoadingMessage,
   onImageSelect,
   onImageRemove,
   onAddMore,
@@ -162,17 +168,17 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
                             </div>
                           )}
 
-                          {/* Remove Button */}
+                          {/* Remove Button - z-20 ensures it appears above gradient overlays */}
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
                               onImageRemove(image.id);
                             }}
-                            className={`absolute top-2 left-2 w-6 h-6 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all backdrop-blur-sm ${isDark ? 'bg-red-500/90 hover:bg-red-600' : 'bg-red-500 hover:bg-red-600'} text-white shadow-lg`}
+                            className={`absolute top-2 left-2 w-6 h-6 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all backdrop-blur-sm z-20 ${isDark ? 'bg-red-500/90 hover:bg-red-600' : 'bg-red-500 hover:bg-red-600'} text-white shadow-lg`}
                             title="Remove image"
                           >
                             ×
-                          </button>
+                          </button>``
 
                           {/* Filename Overlay */}
                           <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2">
@@ -218,7 +224,7 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
               disabled={anyActionInProgress || batch.every(img => img.status !== 'idle')}
               className="group flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold px-5 py-2.5 rounded-xl shadow-lg shadow-violet-500/25 hover:from-violet-700 hover:to-purple-700 hover:shadow-xl hover:shadow-violet-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex-1"
             >
-              <SparklesIcon className="w-4 h-4 group-hover:rotate-12 transition-transform" />
+              <AnalyzeLogoIcon className="w-4 h-4 group-hover:rotate-12 transition-transform" />
               <span>Analyze Remaining</span>
               {pendingCount > 0 && (
                 <span className="ml-1 px-2 py-0.5 bg-white/20 rounded-full text-xs font-bold">
@@ -236,6 +242,47 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
               <span>Start Over</span>
             </button>
           </div>
+
+          {/* Batch Processing Progress - Inline below buttons */}
+          {isProcessingBatch && batchProgress.total > 0 && (
+            <div className={`mt-4 p-4 rounded-xl border ${
+              isDark 
+                ? 'bg-slate-800/50 border-slate-700/50' 
+                : 'bg-slate-50 border-slate-200'
+            }`}>
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-purple-500 flex items-center justify-center flex-shrink-0">
+                  <AnalyzeLogoIcon className="w-4 h-4 text-white animate-pulse" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className={`text-sm font-semibold ${
+                    isDark ? 'text-slate-100' : 'text-slate-900'
+                  }`}>
+                    Batch Processing
+                  </p>
+                  <p className={`text-xs ${
+                    isDark ? 'text-slate-400' : 'text-slate-600'
+                  }`}>
+                    {globalLoadingMessage || `Processing images...`}
+                  </p>
+                </div>
+              </div>
+              {/* Progress bar */}
+              <div className={`w-full h-2 rounded-full overflow-hidden ${
+                isDark ? 'bg-slate-700' : 'bg-slate-200'
+              }`}>
+                <div
+                  className="h-full bg-gradient-to-r from-violet-500 to-purple-500 transition-all duration-300"
+                  style={{ width: `${(batchProgress.current / batchProgress.total) * 100}%` }}
+                />
+              </div>
+              <p className={`text-xs mt-2 ${
+                isDark ? 'text-slate-400' : 'text-slate-600'
+              }`}>
+                {batchProgress.current} of {batchProgress.total} images completed
+              </p>
+            </div>
+          )}
     </div>
   );
 };

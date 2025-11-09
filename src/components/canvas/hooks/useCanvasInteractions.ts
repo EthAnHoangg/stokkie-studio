@@ -380,6 +380,9 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
           (window as any).__VC_PENDING_CHILD_PLACEMENT__ = null;
         }
         setContextMenu({ x: e.clientX, y: e.clientY, nodeId: connectionStart.nodeId });
+        // Keep connection state active to show preview arc while menu is open
+        // It will be cleared when menu closes or action is selected
+        return;
       }
       setIsDrawingConnection(false);
       setConnectionStart(null);

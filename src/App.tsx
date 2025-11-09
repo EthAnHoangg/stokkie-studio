@@ -14,6 +14,8 @@ import { ImageWorkspace } from './components/workspace/ImageWorkspace';
 import { useTheme } from './contexts/ThemeContext';
 import { getComponentStyles } from './constants/design-system';
 import { PricingModal } from './components/pricing/PricingModal';
+import { loadWorkspaceFromIDB, saveWorkspaceToIDB, clearWorkspaceFromIDB } from './utils/workspacePersistence';
+import { deleteImageFromIDB } from './utils/idb';
 
 // --- Sub-components --- (moved to separate files)
 
@@ -34,6 +36,7 @@ export default function App() {
   // Upload Mode State
   const [batch, setBatch] = useState<BatchImage[]>([]);
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
+  const [isWorkspaceHydrated, setIsWorkspaceHydrated] = useState(false);
 
   // Keyboard Navigation for Images
   useEffect(() => {
@@ -90,6 +93,8 @@ export default function App() {
   const [brushSize, setBrushSize] = useState(40);
   const [globalLoadingMessage, setGlobalLoadingMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // Batch processing progress tracking
+  const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0 });
   
   // Sidebar hover state
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
@@ -128,6 +133,54 @@ export default function App() {
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
   }, [showUserMenu, isMobileSidebarOpen]);
+
+  // Hydrate workspace state from IndexedDB on mount
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const { batch: savedBatch, selectedImageId: savedSelectedId } = await loadWorkspaceFromIDB();
+        if (cancelled) return;
+
+        if (savedBatch && savedBatch.length > 0) {
+          setBatch(savedBatch);
+          setSelectedImageId(savedSelectedId);
+        }
+
+        setIsWorkspaceHydrated(true);
+      } catch (err) {
+        console.error('Failed to hydrate workspace:', err);
+        setIsWorkspaceHydrated(true); // Still set to true to allow fresh start
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Persist workspace state to IndexedDB on changes
+  useEffect(() => {
+    if (!isWorkspaceHydrated) return; // Guard against overwriting on mount
+
+    if (batch.length === 0) {
+      // Clear IDB when batch is empty
+      clearWorkspaceFromIDB().catch(console.error);
+      return;
+    }
+
+    // Show warning for large batches
+    if (batch.length > 50) {
+      console.warn(`Large batch detected (${batch.length} images). This may cause storage issues.`);
+    }
+
+    saveWorkspaceToIDB(batch, selectedImageId).catch(err => {
+      console.error('Failed to persist workspace:', err);
+      if (err.message?.includes('Storage full')) {
+        setError('Storage full. Please remove some images and try again.');
+      }
+    });
+  }, [batch, selectedImageId, isWorkspaceHydrated]);
   
   const selectedImage = useMemo(() => batch.find(img => img.id === selectedImageId), [batch, selectedImageId]);
   const currentEnhancedData = useMemo(() => {
@@ -140,9 +193,10 @@ export default function App() {
   const canUndo = useMemo(() => selectedImage && selectedImage.historyIndex >= 0, [selectedImage]);
   const canRedo = useMemo(() => selectedImage && selectedImage.historyIndex < selectedImage.history.length - 1, [selectedImage]);
   
-  const isGlobalLoading = isUploading || isProcessingBatch;
+  // Only block UI for uploads, not batch processing (which runs in background)
+  const isGlobalLoading = isUploading;
   const isWorkspaceLoading = (selectedImage?.status === 'processing' && !isProcessingBatch) || isEnhancing || isApplyingInpainting;
-  const anyActionInProgress = isGlobalLoading || isWorkspaceLoading;
+  const anyActionInProgress = isGlobalLoading || isWorkspaceLoading || isProcessingBatch;
 
   const workspaceLoadingMessage = useMemo(() => {
     if (isEnhancing) return 'Applying AI enhancements...';
@@ -331,39 +385,59 @@ export default function App() {
     setIsProcessingBatch(true);
     setError(null);
     const imagesToProcess = batch.filter(img => img.status === 'idle');
+    const total = imagesToProcess.length;
+
+    // Initialize progress
+    setBatchProgress({ current: 0, total });
+    setGlobalLoadingMessage(`Processing 0 of ${total} images...`);
+
+    // Track completed images by ID for accurate progress
+    const completedImageIds = new Set<string>();
+
+    const updateProgress = (imageId: string) => {
+      // Atomic update - only add if not already present
+      if (!completedImageIds.has(imageId)) {
+        completedImageIds.add(imageId);
+        const current = completedImageIds.size;
+        setBatchProgress({ current, total });
+        setGlobalLoadingMessage(`Processing ${current} of ${total} images...`);
+      }
+    };
 
     // Process images concurrently for faster batch processing
-    const batchPromises = imagesToProcess.map(async (image, index) => {
-        const imageNumber = index + 1;
-        setGlobalLoadingMessage(`Processing ${imageNumber} of ${imagesToProcess.length} images...`);
-        
+    const batchPromises = imagesToProcess.map(async (image) => {
         try {
             await runStreamingAnalysisForImage(
-                image, 
+                image,
                 (updates) => updateBatchImage(image.id, updates)
             );
+            // Mark as completed on success
+            updateProgress(image.id);
         } catch (err) {
             console.error(err);
             const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
-            
+
             // Provide user-friendly error messages for content blocking
             let userFriendlyError = errorMessage;
-            if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || 
-                errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') || 
+            if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') ||
+                errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') ||
                 errorMessage.includes('safety') || errorMessage.includes('SAFETY') ||
                 errorMessage.includes('blocked at prompt level') || errorMessage.includes('OTHER')) {
                 userFriendlyError = '🚫 Content Analysis Restricted: Platform safety policies prevent automatic analysis of this image.';
             }
-            
+
             updateBatchImage(image.id, { status: 'error', error: userFriendlyError });
+            // Mark as completed even on error (to track progress)
+            updateProgress(image.id);
         }
     });
 
     // Wait for all batch processing to complete
     await Promise.allSettled(batchPromises);
-    
+
     setIsProcessingBatch(false);
     setGlobalLoadingMessage('');
+    setBatchProgress({ current: 0, total: 0 });
   };
   
   const handleHistoryUpdate = (image: BatchImage, result: Omit<EnhancedImageData, 'adjustments'>) => {
@@ -468,12 +542,17 @@ export default function App() {
     setSelectedImageId(null);
     setError(null);
     resetAllModes();
+    // Clear persisted data immediately (no confirmation)
+    clearWorkspaceFromIDB().catch(console.error);
   };
 
   const removeImage = (imageId: string) => {
+    // Clean up from IndexedDB
+    deleteImageFromIDB(imageId).catch(console.error);
+
     setBatch(currentBatch => {
       const newBatch = currentBatch.filter(img => img.id !== imageId);
-      
+
       // If we removed the selected image, select another one or clear selection
       if (selectedImageId === imageId) {
         if (newBatch.length > 0) {
@@ -483,9 +562,10 @@ export default function App() {
         }
         resetAllModes();
       }
-      
+
       return newBatch;
     });
+    // Persistence happens via useEffect automatically
   };
 
   const addMoreImages = useCallback(async (files: File[]) => {
@@ -552,6 +632,8 @@ export default function App() {
                                       isDark={isDark}
             isUploading={isUploading}
             isProcessingBatch={isProcessingBatch}
+            batchProgress={batchProgress}
+            globalLoadingMessage={globalLoadingMessage}
             isEnhancing={isEnhancing}
             isApplyingInpainting={isApplyingInpainting}
                                       anyActionInProgress={anyActionInProgress}
@@ -581,9 +663,41 @@ export default function App() {
     );
   };
 
+  // Cleanup blob URLs when images are removed or on unmount to prevent memory leaks
+  const previousBlobUrlsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    // Get current blob URLs
+    const currentBlobUrls = new Set(
+      batch
+        .map(img => img.file.previewUrl)
+        .filter(url => url.startsWith('blob:'))
+    );
+
+    // Find URLs that were in previous batch but not in current (removed images)
+    const removedUrls = new Set(
+      [...previousBlobUrlsRef.current].filter(url => !currentBlobUrls.has(url))
+    );
+
+    // Revoke blob URLs for removed images
+    removedUrls.forEach(url => {
+      URL.revokeObjectURL(url);
+    });
+
+    // Update ref with current URLs
+    previousBlobUrlsRef.current = currentBlobUrls;
+
+    // Cleanup all remaining blob URLs on unmount
+    return () => {
+      currentBlobUrls.forEach(url => {
+        URL.revokeObjectURL(url);
+      });
+    };
+  }, [batch]); // Re-run when batch changes
 
   return (
     <div className={`min-h-screen antialiased flex ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
+      {/* Blocking overlay only for uploads */}
       {isGlobalLoading && <LoadingOverlay message={globalLoadingMessage} />}
 
       {/* Mobile Sidebar Overlay */}

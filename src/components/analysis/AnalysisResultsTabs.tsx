@@ -9,7 +9,6 @@ import { AnalyzeLogoIcon } from '../common/icons';
 interface AnalysisResultsTabsProps {
   image: BatchImage;
   isDark: boolean;
-  onEnhance: () => void;
   onExportMetadata: () => void;
 }
 
@@ -25,7 +24,6 @@ interface Tab {
 export const AnalysisResultsTabs: React.FC<AnalysisResultsTabsProps> = ({
   image,
   isDark,
-  onEnhance,
   onExportMetadata
 }) => {
   const [activeTab, setActiveTab] = useState<TabId>('overview');
@@ -121,7 +119,6 @@ export const AnalysisResultsTabs: React.FC<AnalysisResultsTabsProps> = ({
           <AnalysisResultsSummary
             image={image}
             isDark={isDark}
-            onEnhance={onEnhance}
             onExportMetadata={onExportMetadata}
           />
         )}
