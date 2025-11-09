@@ -121,12 +121,13 @@ export const ImageBatchGallery: React.FC<ImageBatchGalleryProps> = ({
                         </button>
 
                         {/* Remove button */}
+                        {/* Remove Button - z-20 ensures it appears above gradient overlays */}
                         <button
                             onClick={(e) => {
                                 e.stopPropagation();
                                 onImageRemove(image.id);
                             }}
-                            className={`absolute top-2 left-2 w-7 h-7 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 z-10 backdrop-blur-sm ${isDark ? 'bg-red-500/90 hover:bg-red-600' : 'bg-red-500 hover:bg-red-600'} text-white shadow-lg`}
+                            className={`absolute top-2 left-2 w-7 h-7 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 z-20 backdrop-blur-sm ${isDark ? 'bg-red-500/90 hover:bg-red-600' : 'bg-red-500 hover:bg-red-600'} text-white shadow-lg`}
                             title="Remove image"
                         >
                             ×
