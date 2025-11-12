@@ -18,6 +18,8 @@ interface ImageWorkspaceProps {
   isDark: boolean;
   isUploading: boolean;
   isProcessingBatch: boolean;
+  batchProgress: { current: number; total: number };
+  globalLoadingMessage: string;
   isEnhancing: boolean;
   isApplyingInpainting: boolean;
   anyActionInProgress: boolean;
@@ -40,6 +42,8 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
   isDark,
   isUploading,
   isProcessingBatch,
+  batchProgress,
+  globalLoadingMessage,
   isEnhancing,
   isApplyingInpainting,
   anyActionInProgress,
@@ -301,6 +305,9 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
                     selectedImageId={selectedImageId}
                     isDark={isDark}
                     anyActionInProgress={anyActionInProgress}
+                    isProcessingBatch={isProcessingBatch}
+                    batchProgress={batchProgress}
+                    globalLoadingMessage={globalLoadingMessage}
                     onImageSelect={(id) => {
                       onImageSelect(id);
                       resetAllModes();

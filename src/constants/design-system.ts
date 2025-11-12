@@ -449,3 +449,122 @@ export function getButtonHoverColor(isDark: boolean): string {
 export function getPortStrokeColor(isDark: boolean): string {
   return isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(255, 255, 255, 0.8)';
 }
+
+// ============================================================================
+// LANDING PAGE DESIGN TOKENS
+// ============================================================================
+
+/**
+ * Landing page typography scale
+ * Bold & Creative style with Space Grotesk
+ */
+export const landingTypography = {
+  fontFamily: {
+    display: "'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    body: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+  },
+  fontSize: {
+    hero: ['3.5rem', { lineHeight: '1.1' }],      // 56px - Hero headline
+    display: ['3rem', { lineHeight: '1.15' }],     // 48px - Section headlines
+    h1: ['2.5rem', { lineHeight: '1.2' }],        // 40px
+    h2: ['2rem', { lineHeight: '1.25' }],         // 32px
+    h3: ['1.5rem', { lineHeight: '1.3' }],        // 24px
+    body: ['1.125rem', { lineHeight: '1.75' }],   // 18px - Landing body text
+    caption: ['0.875rem', { lineHeight: '1.5' }], // 14px
+  },
+};
+
+/**
+ * Landing page gradients
+ */
+export const landingGradients = {
+  primary: 'linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%)',
+  primaryHover: 'linear-gradient(135deg, #4f46e5 0%, #9333ea 50%, #db2777 100%)',
+  background: 'linear-gradient(135deg, #0a0e1a 0%, #1e1b4b 50%, #0a0e1a 100%)',
+  text: 'linear-gradient(135deg, #6366f1 0%, #a855f7 100%)',
+  glow: 'radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.15) 0%, transparent 70%)',
+};
+
+/**
+ * Landing page component styles
+ */
+export const getLandingComponentStyles = (theme: Theme) => {
+  const isDark = theme === 'dark';
+
+  return {
+    hero: {
+      container: isDark
+        ? 'min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950'
+        : 'min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50 to-slate-50',
+      headline: 'font-display font-bold text-transparent bg-clip-text animate-gradient',
+      subheadline: isDark
+        ? 'font-body text-slate-300 text-lg md:text-xl'
+        : 'font-body text-slate-600 text-lg md:text-xl',
+    },
+    featureCard: {
+      base: isDark
+        ? 'bg-slate-900/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-8 hover:border-indigo-500/50 transition-all duration-300 group'
+        : 'bg-white/80 backdrop-blur-xl border border-slate-200 rounded-2xl p-8 hover:border-indigo-400 hover:shadow-2xl transition-all duration-300 group',
+      icon: 'w-14 h-14 rounded-xl flex items-center justify-center mb-6 transition-transform group-hover:scale-110 duration-300',
+      title: isDark
+        ? 'font-display text-2xl font-bold text-slate-100 mb-3'
+        : 'font-display text-2xl font-bold text-slate-900 mb-3',
+      description: isDark
+        ? 'font-body text-slate-400 leading-relaxed'
+        : 'font-body text-slate-600 leading-relaxed',
+    },
+    cta: {
+      primary: isDark
+        ? 'inline-flex items-center px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-display font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1'
+        : 'inline-flex items-center px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-display font-semibold rounded-xl shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1',
+      secondary: isDark
+        ? 'inline-flex items-center px-8 py-4 bg-slate-800/50 hover:bg-slate-700/50 text-slate-200 font-display font-semibold rounded-xl border border-slate-700 hover:border-slate-600 transition-all duration-300'
+        : 'inline-flex items-center px-8 py-4 bg-white hover:bg-slate-50 text-slate-900 font-display font-semibold rounded-xl border-2 border-slate-200 hover:border-indigo-400 transition-all duration-300',
+    },
+    nav: {
+      container: isDark
+        ? 'fixed top-0 left-0 right-0 z-50 bg-slate-950/80 backdrop-blur-lg border-b border-slate-800/50'
+        : 'fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-lg border-b border-slate-200',
+      link: isDark
+        ? 'text-slate-300 hover:text-white font-medium transition-colors duration-200'
+        : 'text-slate-600 hover:text-slate-900 font-medium transition-colors duration-200',
+      logo: 'font-display font-bold text-2xl bg-gradient-to-r from-indigo-500 to-purple-500 text-transparent bg-clip-text',
+    },
+  };
+};
+
+/**
+ * Get feature icon gradient based on index
+ */
+export function getFeatureGradient(index: number): string {
+  const gradients = [
+    'from-indigo-500 to-purple-500',
+    'from-purple-500 to-pink-500',
+    'from-cyan-500 to-blue-500',
+    'from-orange-500 to-red-500',
+  ];
+  return `bg-gradient-to-br ${gradients[index % gradients.length]}`;
+}
+
+// ============================================================================
+// Z-INDEX SCALE
+// ============================================================================
+
+/**
+ * Centralized z-index scale for consistent stacking context
+ * Use these values across the application to maintain proper layering
+ */
+export const zIndex = {
+  base: 0,              // Default layer
+  dropdown: 10,         // Dropdown menus, popovers
+  overlay: 20,          // Backdrop overlays
+  toolbar: 30,          // Floating toolbars, tooltips
+  sidebar: 40,          // Fixed sidebars
+  panel: 50,            // Side panels, drawers
+  modal: 60,            // Modal dialogs
+  toast: 70,            // Toast notifications
+  tooltip: 80,          // Tooltips (should be above most UI)
+  modalOverlay: 100,    // Top-level modal overlays (confirmation dialogs)
+} as const;
+
+export type ZIndex = typeof zIndex[keyof typeof zIndex];

@@ -1,7 +1,35 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { GalleryPanelProps } from '../types/ui';
+import { ConfirmationModal } from './ConfirmationModal';
 
-export const GalleryPanel: React.FC<GalleryPanelProps> = ({ isDark, open, onClose, images, onAddToCanvas }) => {
+export const GalleryPanel: React.FC<GalleryPanelProps> = ({ isDark, open, onClose, images, onAddToCanvas, onDeleteImage }) => {
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ imageId: string; prompt: string } | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Generate safe delete confirmation message
+  const getDeleteMessage = () => {
+    if (!deleteConfirmation) return '';
+    const promptText = deleteConfirmation.prompt || 'this image';
+    const truncatedPrompt = promptText.length > 50 ? promptText.slice(0, 50) + '...' : promptText;
+    return `Are you sure you want to delete "${truncatedPrompt}"? This action cannot be undone.`;
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteConfirmation) return;
+
+    setIsDeleting(true);
+    try {
+      await onDeleteImage(deleteConfirmation.imageId);
+      // Close modal only after successful deletion
+      setDeleteConfirmation(null);
+    } catch (error) {
+      console.error('Failed to delete image:', error);
+      // Keep modal open on error so user can retry
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   if (!open) return null;
   return (
     <div className={`fixed right-4 top-24 bottom-8 w-[380px] z-50 backdrop-blur-xl border rounded-xl flex flex-col overflow-hidden shadow-2xl ${isDark ? 'bg-slate-900/95 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
@@ -47,11 +75,11 @@ export const GalleryPanel: React.FC<GalleryPanelProps> = ({ isDark, open, onClos
               <div key={image.id} className={`group relative rounded-xl overflow-hidden border transition-all ${isDark ? 'bg-slate-800/50 border-slate-700/50 hover:border-indigo-500/50' : 'bg-slate-100 border-slate-300 hover:border-indigo-500/50'}`}>
                 <div className="aspect-square relative">
                   <img src={`data:image/png;base64,${image.base64}`} alt={image.prompt} className="w-full h-full object-cover" />
-                  <div className={`absolute inset-0 ${isDark ? 'bg-black/60' : 'bg-black/40'} opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center`}>
-                    <div className="text-center p-4">
+                  <div className={`absolute inset-0 ${isDark ? 'bg-black/60' : 'bg-black/40'} opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3`}>
+                    <div className="text-center">
                       <button
                         onClick={() => onAddToCanvas({ id: image.id, base64: image.base64, prompt: image.prompt })}
-                        className={`w-12 h-12 rounded-full flex items-center justify-center mb-2 transition-colors ${isDark ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-indigo-600 hover:bg-indigo-700'}`}
+                        className="w-12 h-12 rounded-full flex items-center justify-center mb-2 transition-colors bg-indigo-600 hover:bg-indigo-700 mx-auto"
                         title="Add to Canvas"
                       >
                         <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -59,7 +87,25 @@ export const GalleryPanel: React.FC<GalleryPanelProps> = ({ isDark, open, onClos
                           <line x1="5" y1="12" x2="19" y2="12" />
                         </svg>
                       </button>
-                      <p className="text-xs text-white font-medium">Add to Canvas</p>
+                      <p className="text-xs text-white font-medium">Add</p>
+                    </div>
+                    <div className="text-center">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteConfirmation({ imageId: image.id, prompt: image.prompt });
+                        }}
+                        className="w-12 h-12 rounded-full flex items-center justify-center mb-2 transition-colors bg-red-600 hover:bg-red-700 mx-auto"
+                        title="Delete Image"
+                      >
+                        <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <polyline points="3 6 5 6 21 6" />
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                          <line x1="10" y1="11" x2="10" y2="17" />
+                          <line x1="14" y1="11" x2="14" y2="17" />
+                        </svg>
+                      </button>
+                      <p className="text-xs text-white font-medium">Delete</p>
                     </div>
                   </div>
                 </div>
@@ -72,6 +118,20 @@ export const GalleryPanel: React.FC<GalleryPanelProps> = ({ isDark, open, onClos
           </div>
         )}
       </div>
+
+      {/* Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={!!deleteConfirmation}
+        isDark={isDark}
+        title="Delete Generated Image?"
+        message={getDeleteMessage()}
+        confirmText="Delete"
+        cancelText="Cancel"
+        confirmVariant="danger"
+        isLoading={isDeleting}
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => setDeleteConfirmation(null)}
+      />
     </div>
   );
 };

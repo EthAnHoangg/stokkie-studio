@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { kvGet, getManyImagesFromIDB } from '../../utils/idb';
 import type { BatchImage } from '../../types';
-import { PhotoIcon, SparklesIcon, WarningIcon, CheckIcon, QuestionMarkCircleIcon, UploadIcon, BrandLogoIcon} from '../common/icons';
+import { PhotoIcon, SparklesIcon, WarningIcon, CheckIcon, QuestionMarkCircleIcon, UploadIcon, SparklesPhotoIcon} from '../common/icons';
 import { Card, SectionHeader } from '../common/ui/Card';
 import { StatCard } from '../common/ui/StatCard';
 import { ActivityTimeline } from './ActivityTimeline';
@@ -304,7 +304,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, onNavigate }) => {
         <StatCard
           label="Generated"
           value={stats.generated}
-          icon={<BrandLogoIcon className="w-5 h-5" />}
+          icon={<SparklesPhotoIcon className="w-5 h-5" />}
           color="purple"
           onClick={() => stats.generated > 0 && onNavigate && onNavigate('canvas')}
         />

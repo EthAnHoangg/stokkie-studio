@@ -1,18 +1,16 @@
 import React, { useMemo } from 'react';
 import type { BatchImage } from '../../types';
-import { CheckIcon, WarningIcon, SparklesIcon } from '../common/icons';
+import { CheckIcon, WarningIcon } from '../common/icons';
 
 interface AnalysisResultsSummaryProps {
   image: BatchImage;
   isDark: boolean;
-  onEnhance: () => void;
   onExportMetadata: () => void;
 }
 
 export const AnalysisResultsSummary: React.FC<AnalysisResultsSummaryProps> = ({
   image,
   isDark,
-  onEnhance,
   onExportMetadata
 }) => {
   // Extract commercial potential score from feedback
@@ -194,14 +192,6 @@ export const AnalysisResultsSummary: React.FC<AnalysisResultsSummaryProps> = ({
 
       {/* Quick Actions */}
       <div className="flex flex-wrap gap-3">
-        <button
-          onClick={onEnhance}
-          className="flex items-center gap-2 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white font-semibold px-6 py-3 rounded-xl shadow-lg shadow-violet-500/25 hover:shadow-xl hover:shadow-violet-500/30 transition-all"
-        >
-          <SparklesIcon className="w-5 h-5" />
-          Enhance Image
-        </button>
-
         {image.metadata && (
           <button
             onClick={onExportMetadata}

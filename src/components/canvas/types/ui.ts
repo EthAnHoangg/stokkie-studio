@@ -61,6 +61,7 @@ export interface GalleryPanelProps {
   onClose: () => void;
   images: GalleryItem[];
   onAddToCanvas: (item: { id: string; base64: string; prompt: string }) => void;
+  onDeleteImage: (imageId: string) => void;
 }
 
 export type BackgroundPattern = 'dots' | 'plain';
