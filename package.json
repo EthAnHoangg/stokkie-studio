@@ -11,7 +11,8 @@
   "dependencies": {
     "@google/genai": "^1.17.0",
     "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "react-dom": "^19.1.1",
+    "react-router-dom": "^7.9.5"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.8.0",
