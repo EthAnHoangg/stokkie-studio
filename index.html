@@ -9,6 +9,10 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
     <title>Stokkie — Where Intelligence meets Imagery</title>
     <meta name="description" content="Stokkie: The complete AI-powered platform for stock photography contributors. Analyze, enhance, generate metadata, and optimize your visual content for maximum earnings." />
     <meta name="keywords" content="stock photography, AI image analysis, photo enhancement, metadata generation, visual content optimization, photography business" />
@@ -30,9 +34,25 @@
       }
     </script>
     <style>
+      /* Font families */
+      :root {
+        --font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      }
+
+      /* Font utility classes */
+      .font-display {
+        font-family: var(--font-display);
+      }
+
+      .font-body {
+        font-family: var(--font-body);
+      }
+
       /* Theme-aware background */
       body {
         transition: background 0.3s ease;
+        font-family: var(--font-body);
       }
       
       /* Dark theme styles */
@@ -180,6 +200,85 @@
 
       .animate-scaleIn {
         animation: scaleIn 0.2s ease-out;
+      }
+
+      /* Landing page animations */
+      @keyframes float {
+        0%, 100% {
+          transform: translateY(0px);
+        }
+        50% {
+          transform: translateY(-20px);
+        }
+      }
+
+      @keyframes glow {
+        0%, 100% {
+          box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+        }
+        50% {
+          box-shadow: 0 0 40px rgba(99, 102, 241, 0.6), 0 0 60px rgba(168, 85, 247, 0.4);
+        }
+      }
+
+      @keyframes slideInFromLeft {
+        0% {
+          opacity: 0;
+          transform: translateX(-50px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      @keyframes slideInFromRight {
+        0% {
+          opacity: 0;
+          transform: translateX(50px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      @keyframes gradientShift {
+        0% {
+          background-position: 0% 50%;
+        }
+        50% {
+          background-position: 100% 50%;
+        }
+        100% {
+          background-position: 0% 50%;
+        }
+      }
+
+      .animate-float {
+        animation: float 6s ease-in-out infinite;
+      }
+
+      .animate-glow {
+        animation: glow 3s ease-in-out infinite;
+      }
+
+      .animate-slideInLeft {
+        animation: slideInFromLeft 0.8s ease-out;
+      }
+
+      .animate-slideInRight {
+        animation: slideInFromRight 0.8s ease-out;
+      }
+
+      .animate-gradient {
+        background-size: 200% 200%;
+        animation: gradientShift 8s ease infinite;
+      }
+
+      /* Smooth scroll */
+      html {
+        scroll-behavior: smooth;
       }
     </style>
   </head>

@@ -134,6 +134,45 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleEsc);
   }, [showUserMenu, isMobileSidebarOpen]);
 
+  // Keyboard shortcuts for navigation (Cmd/Ctrl + 1-4)
+  useEffect(() => {
+    const handleKeyboardShortcuts = (e: KeyboardEvent) => {
+      // Only trigger if Cmd (Mac) or Ctrl (Windows/Linux) is pressed
+      if (!(e.metaKey || e.ctrlKey)) return;
+
+      // Ignore if user is typing in an input/textarea
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        (e.target as HTMLElement).isContentEditable
+      ) {
+        return;
+      }
+
+      switch(e.key) {
+        case '1':
+          e.preventDefault();
+          setAppMode('dashboard');
+          break;
+        case '2':
+          e.preventDefault();
+          setAppMode('canvas');
+          break;
+        case '3':
+          e.preventDefault();
+          setAppMode('workspace');
+          break;
+        case '4':
+          e.preventDefault();
+          setAppMode('qa');
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyboardShortcuts);
+    return () => window.removeEventListener('keydown', handleKeyboardShortcuts);
+  }, []);
+
   // Hydrate workspace state from IndexedDB on mount
   useEffect(() => {
     let cancelled = false;
@@ -723,13 +762,77 @@ export default function App() {
         <div className="flex flex-col h-full">
           {/* Navigation Items */}
           <nav className="flex-1 py-4">
+            {/* Primary Workflows Section */}
+            <div className="mb-6">
+              <div className={`text-xs font-semibold mb-2 px-4 transition-all duration-300 ${isDark ? 'text-slate-500' : 'text-slate-400'} ${(isSidebarExpanded || isMobile) ? 'opacity-100' : 'opacity-0'}`}>
+                WORKFLOWS
+              </div>
+              <div className="space-y-1 px-2">
+                <button
+                  onClick={() => {
+                    setAppMode('canvas');
+                    isMobile && setIsMobileSidebarOpen(false);
+                  }}
+                  className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
+                    appMode === 'canvas'
+                      ? 'bg-indigo-600 text-white shadow-md'
+                      : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
+                  }`}
+                  title="Canvas"
+                >
+                  <PaintBrushIcon className="w-5 h-5 flex-shrink-0" />
+                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
+                    (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
+                  }`}>
+                    Canvas
+                  </span>
+                  {/* Tooltip for collapsed state */}
+                  {!isSidebarExpanded && !isMobile && (
+                    <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                      Canvas <span className="text-slate-400 ml-1">(⌘2)</span>
+                    </div>
+                  )}
+                </button>
+
+                <button
+                  onClick={() => {
+                    setAppMode('workspace');
+                    isMobile && setIsMobileSidebarOpen(false);
+                  }}
+                  className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
+                    appMode === 'workspace'
+                      ? 'bg-indigo-600 text-white shadow-md'
+                      : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
+                  }`}
+                  title="Workspace"
+                >
+                  <AnalyzeLogoIcon className="w-5 h-5 flex-shrink-0" />
+                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
+                    (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
+                  }`}>
+                    Workspace
+                  </span>
+                  {/* Tooltip for collapsed state */}
+                  {!isSidebarExpanded && !isMobile && (
+                    <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                      Workspace <span className="text-slate-400 ml-1">(⌘3)</span>
+                    </div>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Secondary Section */}
             <div className="space-y-1 px-2">
+              <div className={`text-xs font-semibold mb-2 px-2 transition-all duration-300 ${isDark ? 'text-slate-500' : 'text-slate-400'} ${(isSidebarExpanded || isMobile) ? 'opacity-100' : 'opacity-0'}`}>
+                OTHER
+              </div>
               <button
                 onClick={() => {
                   setAppMode('dashboard');
                   isMobile && setIsMobileSidebarOpen(false);
                 }}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
+                className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
                   appMode === 'dashboard'
                     ? 'bg-indigo-600 text-white shadow-md'
                     : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
@@ -742,46 +845,12 @@ export default function App() {
                 }`}>
                   Dashboard
                 </span>
-              </button>
-
-              <button
-                onClick={() => {
-                  setAppMode('canvas');
-                  isMobile && setIsMobileSidebarOpen(false);
-                }}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
-                  appMode === 'canvas'
-                    ? 'bg-indigo-600 text-white shadow-md'
-                    : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
-                }`}
-                title="Canvas"
-              >
-                <PaintBrushIcon className="w-5 h-5 flex-shrink-0" />
-                <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
-                  (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
-                }`}>
-                  Canvas
-                </span>
-              </button>
-
-              <button
-                onClick={() => {
-                  setAppMode('workspace');
-                  isMobile && setIsMobileSidebarOpen(false);
-                }}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
-                  appMode === 'workspace'
-                    ? 'bg-indigo-600 text-white shadow-md'
-                    : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
-                }`}
-                title="Workspace"
-              >
-                <AnalyzeLogoIcon className="w-5 h-5 flex-shrink-0" />
-                <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
-                  (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
-                }`}>
-                  Workspace
-                </span>
+                {/* Tooltip for collapsed state */}
+                {!isSidebarExpanded && !isMobile && (
+                  <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                    Dashboard <span className="text-slate-400 ml-1">(⌘1)</span>
+                  </div>
+                )}
               </button>
 
               {/* Generate nav removed */}
@@ -791,7 +860,7 @@ export default function App() {
                   setAppMode('qa');
                   isMobile && setIsMobileSidebarOpen(false);
                 }}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
+                className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
                   appMode === 'qa'
                     ? 'bg-indigo-600 text-white shadow-md'
                     : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
@@ -804,6 +873,12 @@ export default function App() {
                 }`}>
                   Support
                 </span>
+                {/* Tooltip for collapsed state */}
+                {!isSidebarExpanded && !isMobile && (
+                  <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                    Support <span className="text-slate-400 ml-1">(⌘4)</span>
+                  </div>
+                )}
               </button>
             </div>
           </nav>
@@ -844,35 +919,27 @@ export default function App() {
           
           {/* Right Side Items */}
           <div className="flex items-center gap-4">
-            {/* Credits Display */}
-            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border ${isDark ? 'bg-slate-800/50 border-slate-700/50' : 'bg-slate-100 border-slate-300'}`}>
-              <span className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>$</span>
-              <span className={`font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>{credits.toFixed(2)}</span>
-            </div>
-            
-            {/* Add Credits Button - Navigate to Billing */}
-            <button
-              onClick={() => {
-                // TODO: Navigate to billing page when implemented
-                console.log('Navigate to Billing');
-              }}
-              className="p-2 bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors"
-              title="Add Credits - Go to Billing"
-            >
-              <svg className="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-            </button>
-            
-            {/* Pricing Link */}
+            {/* Credits Display - Click to view pricing */}
             <button
               onClick={() => setShowPricingModal(true)}
-              className={`text-sm font-medium transition-colors ${isDark ? 'text-slate-300 hover:text-white' : 'text-slate-700 hover:text-slate-900'}`}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border transition-all hover:scale-105 ${
+                credits < 1
+                  ? 'bg-amber-500/10 border-amber-500/30 animate-pulse'
+                  : isDark ? 'bg-slate-800/50 border-slate-700/50 hover:border-indigo-500' : 'bg-slate-100 border-slate-300 hover:border-indigo-500'
+              }`}
+              title={`${credits.toFixed(2)} credits • ${Math.floor(credits * 100)} analyses remaining • Click to view pricing`}
             >
-              Pricing
+              <svg className="w-4 h-4 text-amber-500" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+              </svg>
+              <span className={`font-semibold ${credits < 1 ? 'text-amber-600' : isDark ? 'text-white' : 'text-slate-900'}`}>
+                {credits.toFixed(2)}
+              </span>
+              {credits < 1 && (
+                <span className="text-xs font-medium text-amber-600">Low</span>
+              )}
             </button>
-            
+
             {/* Theme Switcher */}
             <button
               onClick={toggleTheme}
