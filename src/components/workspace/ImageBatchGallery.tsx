@@ -84,7 +84,7 @@ export const ImageBatchGallery: React.FC<ImageBatchGalleryProps> = ({
                             className="w-full h-full focus:outline-none relative"
                         >
                             <img
-                                src={image.file.previewUrl}
+                                src={`data:${image.file.mimeType};base64,${image.file.base64}`}
                                 alt={image.file.file.name}
                                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                             />
