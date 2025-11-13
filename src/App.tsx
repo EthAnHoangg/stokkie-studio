@@ -761,11 +761,40 @@ export default function App() {
       >
         <div className="flex flex-col h-full">
           {/* Navigation Items */}
-          <nav className="flex-1 py-4">
-            {/* Primary Workflows Section */}
-            <div className="mb-6">
+          <nav className="flex-1 py-4 flex flex-col">
+            {/* Dashboard - Top */}
+            <div className="space-y-1 px-2 mb-6">
+              <button
+                onClick={() => {
+                  setAppMode('dashboard');
+                  isMobile && setIsMobileSidebarOpen(false);
+                }}
+                className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
+                  appMode === 'dashboard'
+                    ? 'bg-indigo-600 text-white shadow-md'
+                    : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
+                }`}
+                title="Dashboard"
+              >
+                <PhotoIcon className="w-5 h-5 flex-shrink-0" />
+                <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
+                  (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
+                }`}>
+                  Dashboard
+                </span>
+                {/* Tooltip for collapsed state */}
+                {!isSidebarExpanded && !isMobile && (
+                  <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                    Dashboard <span className="text-slate-400 ml-1">(⌘1)</span>
+                  </div>
+                )}
+              </button>
+            </div>
+
+            {/* Workspace Section - Middle */}
+            <div className="mb-6 flex-1">
               <div className={`text-xs font-semibold mb-2 px-4 transition-all duration-300 ${isDark ? 'text-slate-500' : 'text-slate-400'} ${(isSidebarExpanded || isMobile) ? 'opacity-100' : 'opacity-0'}`}>
-                WORKFLOWS
+                WORKSPACE
               </div>
               <div className="space-y-1 px-2">
                 <button
@@ -822,39 +851,8 @@ export default function App() {
               </div>
             </div>
 
-            {/* Secondary Section */}
-            <div className="space-y-1 px-2">
-              <div className={`text-xs font-semibold mb-2 px-2 transition-all duration-300 ${isDark ? 'text-slate-500' : 'text-slate-400'} ${(isSidebarExpanded || isMobile) ? 'opacity-100' : 'opacity-0'}`}>
-                OTHER
-              </div>
-              <button
-                onClick={() => {
-                  setAppMode('dashboard');
-                  isMobile && setIsMobileSidebarOpen(false);
-                }}
-                className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
-                  appMode === 'dashboard'
-                    ? 'bg-indigo-600 text-white shadow-md'
-                    : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
-                }`}
-                title="Dashboard"
-              >
-                <PhotoIcon className="w-5 h-5 flex-shrink-0" />
-                <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
-                  (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
-                }`}>
-                  Dashboard
-                </span>
-                {/* Tooltip for collapsed state */}
-                {!isSidebarExpanded && !isMobile && (
-                  <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                    Dashboard <span className="text-slate-400 ml-1">(⌘1)</span>
-                  </div>
-                )}
-              </button>
-
-              {/* Generate nav removed */}
-
+            {/* Support - Bottom */}
+            <div className="space-y-1 px-2 mt-auto">
               <button
                 onClick={() => {
                   setAppMode('qa');
