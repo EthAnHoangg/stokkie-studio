@@ -133,7 +133,7 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
                           }}
                         >
                           <img
-                            src={image.file.previewUrl}
+                            src={`data:${image.file.mimeType};base64,${image.file.base64}`}
                             alt={image.file.file.name}
                             className="w-full h-full object-cover"
                           />

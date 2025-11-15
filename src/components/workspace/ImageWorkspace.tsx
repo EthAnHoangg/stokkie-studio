@@ -90,7 +90,8 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
   const sliderOriginalUrl = useMemo(() => {
     if (!selectedImage) return '';
     if (selectedImage.historyIndex <= 0) {
-      return selectedImage.file.previewUrl;
+      // Use data URI from base64 instead of blob URL to avoid ERR_FILE_NOT_FOUND
+      return `data:${selectedImage.file.mimeType};base64,${selectedImage.file.base64}`;
     }
     const previousState = selectedImage.history[selectedImage.historyIndex - 1];
     return `data:${selectedImage.file.mimeType};base64,${previousState.base64}`;
@@ -396,7 +397,7 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
                   ) : (
                     <div className={`rounded-xl overflow-hidden border shadow-lg ${isDark ? 'bg-slate-800/50 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
                       <div className="aspect-video flex items-center justify-center p-4">
-                        <img src={selectedImage.file.previewUrl} alt="Selected Image" className="max-w-full max-h-full object-contain rounded-lg" />
+                        <img src={`data:${selectedImage.file.mimeType};base64,${selectedImage.file.base64}`} alt="Selected Image" className="max-w-full max-h-full object-contain rounded-lg" />
                       </div>
                     </div>
                   )}
