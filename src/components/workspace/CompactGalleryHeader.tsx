@@ -14,6 +14,7 @@ interface CompactGalleryHeaderProps {
   onImageRemove: (id: string) => void;
   onAddMore: (files: FileList | null) => void;
   onAnalyzeRemaining: () => void;
+  onAnalyzeRemainingMetadataOnly: () => void;
   onReset: () => void;
 }
 
@@ -29,24 +30,30 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
   onImageRemove,
   onAddMore,
   onAnalyzeRemaining,
+  onAnalyzeRemainingMetadataOnly,
   onReset
 }) => {
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+  const [isAnalyzeDropdownOpen, setIsAnalyzeDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const analyzeDropdownRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown when clicking outside
+  // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsGalleryOpen(false);
       }
+      if (analyzeDropdownRef.current && !analyzeDropdownRef.current.contains(event.target as Node)) {
+        setIsAnalyzeDropdownOpen(false);
+      }
     };
 
-    if (isGalleryOpen) {
+    if (isGalleryOpen || isAnalyzeDropdownOpen) {
       document.addEventListener('mousedown', handleClickOutside);
       return () => document.removeEventListener('mousedown', handleClickOutside);
     }
-  }, [isGalleryOpen]);
+  }, [isGalleryOpen, isAnalyzeDropdownOpen]);
 
   // Calculate stats
   const totalImages = batch.length;
@@ -219,19 +226,109 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
 
           {/* Action Buttons - Full width on mobile, side by side on larger screens */}
           <div className="flex flex-col sm:flex-row items-stretch gap-3">
-            <button
-              onClick={onAnalyzeRemaining}
-              disabled={anyActionInProgress || batch.every(img => img.status !== 'idle')}
-              className="group flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold px-5 py-2.5 rounded-xl shadow-lg shadow-violet-500/25 hover:from-violet-700 hover:to-purple-700 hover:shadow-xl hover:shadow-violet-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex-1"
-            >
-              <AnalyzeLogoIcon className="w-4 h-4 group-hover:rotate-12 transition-transform" />
-              <span>Analyze Remaining</span>
-              {pendingCount > 0 && (
-                <span className="ml-1 px-2 py-0.5 bg-white/20 rounded-full text-xs font-bold">
-                  {pendingCount}
-                </span>
+            {/* Split Button: Analyze Remaining */}
+            <div className="relative flex-1" ref={analyzeDropdownRef}>
+              <div className="flex">
+                {/* Main Action Button */}
+                <button
+                  onClick={onAnalyzeRemaining}
+                  disabled={anyActionInProgress || batch.every(img => img.status !== 'idle')}
+                  className="group flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold px-5 py-2.5 rounded-l-xl shadow-lg shadow-violet-500/25 hover:from-violet-700 hover:to-purple-700 hover:shadow-xl hover:shadow-violet-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex-1"
+                >
+                  <AnalyzeLogoIcon className="w-4 h-4 group-hover:rotate-12 transition-transform" />
+                  <span>Analyze Remaining</span>
+                  {pendingCount > 0 && (
+                    <span className="ml-1 px-2 py-0.5 bg-white/20 rounded-full text-xs font-bold">
+                      {pendingCount}
+                    </span>
+                  )}
+                </button>
+
+                {/* Dropdown Toggle Button */}
+                <button
+                  onClick={() => setIsAnalyzeDropdownOpen(!isAnalyzeDropdownOpen)}
+                  disabled={anyActionInProgress || batch.every(img => img.status !== 'idle')}
+                  className="bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold px-3 py-2.5 rounded-r-xl shadow-lg shadow-violet-500/25 hover:from-violet-700 hover:to-purple-700 hover:shadow-xl hover:shadow-violet-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed border-l border-violet-500/30"
+                >
+                  <svg
+                    className={`w-4 h-4 transition-transform ${isAnalyzeDropdownOpen ? 'rotate-180' : ''}`}
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+              </div>
+
+              {/* Dropdown Menu */}
+              {isAnalyzeDropdownOpen && (
+                <div className={`absolute top-full left-0 right-0 mt-2 rounded-xl border shadow-xl z-50 overflow-hidden ${
+                  isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
+                }`}>
+                  <button
+                    onClick={() => {
+                      onAnalyzeRemaining();
+                      setIsAnalyzeDropdownOpen(false);
+                    }}
+                    disabled={anyActionInProgress || batch.every(img => img.status !== 'idle')}
+                    className={`w-full flex items-center gap-3 px-4 py-3 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                      isDark
+                        ? 'hover:bg-slate-800 text-slate-200'
+                        : 'hover:bg-slate-50 text-slate-800'
+                    }`}
+                  >
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                      isDark ? 'bg-violet-500/10' : 'bg-violet-50'
+                    }`}>
+                      <AnalyzeLogoIcon className={`w-4 h-4 ${isDark ? 'text-violet-400' : 'text-violet-600'}`} />
+                    </div>
+                    <div className="flex-1 text-left">
+                      <div className="font-semibold text-sm">Full Analysis</div>
+                      <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                        Feedback, metadata, editorial & suggestions
+                      </div>
+                    </div>
+                    <div className={`px-2 py-1 rounded-full text-xs font-medium ${
+                      isDark
+                        ? 'bg-emerald-500/10 text-emerald-400'
+                        : 'bg-emerald-50 text-emerald-700'
+                    }`}>
+                      Recommended
+                    </div>
+                  </button>
+
+                  <div className={`h-px ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`}></div>
+
+                  <button
+                    onClick={() => {
+                      onAnalyzeRemainingMetadataOnly();
+                      setIsAnalyzeDropdownOpen(false);
+                    }}
+                    disabled={anyActionInProgress || batch.every(img => img.status !== 'idle')}
+                    className={`w-full flex items-center gap-3 px-4 py-3 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                      isDark
+                        ? 'hover:bg-slate-800 text-slate-200'
+                        : 'hover:bg-slate-50 text-slate-800'
+                    }`}
+                  >
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                      isDark ? 'bg-blue-500/10' : 'bg-blue-50'
+                    }`}>
+                      <svg className={`w-4 h-4 ${isDark ? 'text-blue-400' : 'text-blue-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                      </svg>
+                    </div>
+                    <div className="flex-1 text-left">
+                      <div className="font-semibold text-sm">Quick Metadata Only</div>
+                      <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                        Just title, description & keywords
+                      </div>
+                    </div>
+                  </button>
+                </div>
               )}
-            </button>
+            </div>
 
             <button
               onClick={onReset}

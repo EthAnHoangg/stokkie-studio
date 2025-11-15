@@ -108,6 +108,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, onNavigate }) => {
         id: n.id,
         file: {
           file: { name: n.prompt || 'Canvas Image' } as any,
+          base64: n.imageData || nodeImageMap[n.id],
+          mimeType: n.mimeType || 'image/png',
           // Only provide a previewUrl if we actually have base64; otherwise leave undefined
           previewUrl: (n.imageData || nodeImageMap[n.id])
             ? `data:${n.mimeType || 'image/png'};base64,${n.imageData || nodeImageMap[n.id]}`
@@ -166,7 +168,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ batch, onNavigate }) => {
         type: 'upload' as const,
         title: img.file.file.name,
         timestamp: 'Recently',
-        thumbnail: img.file.previewUrl,
+        // Use base64 data URL instead of blob URL to avoid ERR_FILE_NOT_FOUND when switching projects
+        thumbnail: img.file.base64 ? `data:${img.file.mimeType || 'image/png'};base64,${img.file.base64}` : img.file.previewUrl,
         status: img.status
       });
     });

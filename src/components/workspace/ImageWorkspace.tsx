@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
-import type { BatchImage, EnhancedImageData } from '../../types';
+import type { BatchImage, EnhancedImageData, Project } from '../../types';
 import { SparklesIcon, DownloadIcon, UndoIcon, RedoIcon } from '../common/icons';
 import { ACCEPT_IMAGE_MIME_TYPES, MAX_IMAGE_BYTES } from '../../constants';
 import { ImageComparisonSlider } from '../image-processing/ImageComparisonSlider';
@@ -8,7 +8,8 @@ import { AnalysisResultsTabs } from '../analysis/AnalysisResultsTabs';
 import { InpaintingCanvas, InpaintingCanvasHandles } from '../image-processing/InpaintingCanvas';
 import { WorkflowChoiceCards } from './WorkflowChoiceCards';
 import { CompactGalleryHeader } from './CompactGalleryHeader';
-import { runStreamingAnalysisForImage } from '../../services/analysis';
+import { ProjectSelector } from './ProjectSelector';
+import { runStreamingAnalysisForImage, runMetadataOnlyForImage } from '../../services/analysis';
 import { enhanceImage, inpaintImage } from '../../services/geminiService';
 import { DEFAULT_ADJUSTMENTS } from '../../constants';
 
@@ -23,9 +24,16 @@ interface ImageWorkspaceProps {
   isEnhancing: boolean;
   isApplyingInpainting: boolean;
   anyActionInProgress: boolean;
+  projects: Project[];
+  activeProjectId: string | null;
+  onCreateProject: () => void;
+  onSwitchProject: (projectId: string) => void;
+  onRenameProject: (projectId: string, newName: string) => void;
+  onDeleteProject: (projectId: string) => void;
   onImageUpload: (files: File[]) => Promise<void>;
   onAddMoreImages: (files: File[]) => Promise<void>;
   onAnalyzeRemaining: () => Promise<void>;
+  onAnalyzeRemainingMetadataOnly: () => Promise<void>;
   onReset: () => void;
   onImageSelect: (id: string) => void;
   onImageRemove: (id: string) => void;
@@ -47,9 +55,16 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
   isEnhancing,
   isApplyingInpainting,
   anyActionInProgress,
+  projects,
+  activeProjectId,
+  onCreateProject,
+  onSwitchProject,
+  onRenameProject,
+  onDeleteProject,
   onImageUpload,
   onAddMoreImages,
   onAnalyzeRemaining,
+  onAnalyzeRemainingMetadataOnly,
   onReset,
   onImageSelect,
   onImageRemove,
@@ -109,7 +124,11 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
     resetAllModes();
     setIsAnalysisMode(true);
 
-    if (selectedImage.status === 'idle') {
+    // Run analysis if image is idle OR if it only has metadata (upgrade from quick metadata)
+    const canAnalyze = selectedImage.status === 'idle' ||
+                       (selectedImage.status === 'complete' && !selectedImage.feedback);
+
+    if (canAnalyze) {
       try {
         await runStreamingAnalysisForImage(
           selectedImage,
@@ -125,6 +144,33 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
           errorMessage.includes('safety') || errorMessage.includes('SAFETY') ||
           errorMessage.includes('blocked at prompt level') || errorMessage.includes('OTHER')) {
           userFriendlyError = '🚫 Content Analysis Restricted: This image contains content that cannot be automatically analyzed due to platform safety policies. This may include sensitive, copyrighted, or inappropriate material. Please review your image and ensure it meets commercial stock photography guidelines.';
+        }
+
+        onBatchImageUpdate(selectedImage.id, { status: 'error', error: userFriendlyError });
+      }
+    }
+  };
+
+  const handleStartQuickMetadata = async () => {
+    if (!selectedImage) return;
+    resetAllModes();
+    setIsAnalysisMode(true);
+
+    if (selectedImage.status === 'idle') {
+      try {
+        await runMetadataOnlyForImage(
+          selectedImage,
+          (updates) => onBatchImageUpdate(selectedImage.id, updates)
+        );
+      } catch (err) {
+        console.error(`Quick metadata failed for ${selectedImage.id}:`, err);
+        const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred during metadata generation.';
+
+        let userFriendlyError = errorMessage;
+        if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') ||
+          errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') ||
+          errorMessage.includes('safety') || errorMessage.includes('SAFETY')) {
+          userFriendlyError = '🚫 Metadata Generation Restricted: This image contains content that cannot be automatically processed due to platform safety policies.';
         }
 
         onBatchImageUpdate(selectedImage.id, { status: 'error', error: userFriendlyError });
@@ -287,7 +333,13 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
     );
   }
 
-  // If no selected image, return null
+  // If no selected image but we have images, auto-select the first one
+  if (!selectedImage && batch.length > 0) {
+    onImageSelect(batch[0].id);
+    return null; // Will re-render with selection
+  }
+
+  // If truly no selected image after auto-select attempt, return null
   if (!selectedImage) {
     return null;
   }
@@ -300,7 +352,18 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
             <div className={`lg:sticky lg:top-0 lg:self-start lg:max-h-screen lg:overflow-y-auto border-b lg:border-b-0 lg:border-r ${isDark ? 'border-slate-700/50' : 'border-slate-200'}`}>
               {/* Compact Header with Gallery Dropdown */}
               <div className={`sticky top-0 z-50 backdrop-blur-lg border-b ${isDark ? 'bg-slate-900/60 border-slate-700/50' : 'bg-white/90 border-slate-200'}`}>
-                <div className="px-6 py-4">
+                <div className="px-6 py-4 space-y-4">
+                  {/* Project Selector */}
+                  <ProjectSelector
+                    projects={projects}
+                    activeProjectId={activeProjectId}
+                    isDark={isDark}
+                    onCreateProject={onCreateProject}
+                    onSwitchProject={onSwitchProject}
+                    onRenameProject={onRenameProject}
+                    onDeleteProject={onDeleteProject}
+                  />
+
                   <CompactGalleryHeader
                     batch={batch}
                     selectedImageId={selectedImageId}
@@ -361,6 +424,7 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
                       }
                     }}
                     onAnalyzeRemaining={onAnalyzeRemaining}
+                    onAnalyzeRemainingMetadataOnly={onAnalyzeRemainingMetadataOnly}
                     onReset={onReset}
                   />
                 </div>
@@ -426,6 +490,7 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
                     isDark={isDark}
                     anyActionInProgress={anyActionInProgress}
                     onStartAnalysis={handleStartAnalysis}
+                    onStartQuickMetadata={handleStartQuickMetadata}
                     onStartAIEditing={handleStartAIEditing}
                   />
                 )}
@@ -470,11 +535,56 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
                       )}
                     </div>
 
+                    {/* Metadata-Only Notice with Upgrade Button */}
+                    {selectedImage.status === 'complete' && selectedImage.metadata && !selectedImage.feedback && (
+                      <div className={`rounded-xl border p-5 ${
+                        isDark
+                          ? 'bg-blue-500/5 border-blue-500/20'
+                          : 'bg-blue-50 border-blue-200'
+                      }`}>
+                        <div className="flex items-start gap-4">
+                          <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                            isDark ? 'bg-blue-500/10' : 'bg-blue-100'
+                          }`}>
+                            <svg className={`w-5 h-5 ${isDark ? 'text-blue-400' : 'text-blue-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h4 className={`font-semibold mb-1 ${isDark ? 'text-blue-300' : 'text-blue-900'}`}>
+                              Quick Metadata Only
+                            </h4>
+                            <p className={`text-sm mb-4 ${isDark ? 'text-blue-200/70' : 'text-blue-700'}`}>
+                              This image has metadata but is missing professional feedback, editorial analysis, and enhancement suggestions.
+                            </p>
+                            <button
+                              onClick={handleStartAnalysis}
+                              disabled={anyActionInProgress}
+                              className={`group flex items-center gap-2 px-4 py-2.5 rounded-lg transition-all border text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed ${
+                                isDark
+                                  ? 'bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white border-violet-500/30'
+                                  : 'bg-gradient-to-r from-violet-500 to-purple-500 hover:from-violet-600 hover:to-purple-600 text-white border-violet-400'
+                              }`}
+                            >
+                              <svg className="w-4 h-4 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11l5-5m0 0l5 5m-5-5v12" />
+                              </svg>
+                              <span>Upgrade to Full Analysis</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
                     {selectedImage.status === 'processing' && (
                       <div className={`rounded-2xl border p-8 ${isDark ? 'bg-slate-800/30 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
                         <div className="text-center mb-6">
                           <div className={`w-16 h-16 border-4 border-t-sky-500 rounded-full animate-spin mx-auto mb-4 ${isDark ? 'border-slate-700' : 'border-slate-300'}`}></div>
-                          <h4 className={`text-lg font-semibold mb-2 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>Analyzing your image...</h4>
+                          <h4 className={`text-lg font-semibold mb-2 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                            {selectedImage.metadata && !selectedImage.feedback && !selectedImage.editorialInfo
+                              ? 'Generating metadata...'
+                              : 'Analyzing your image...'}
+                          </h4>
                           <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>This may take a few moments</p>
                         </div>
 
@@ -659,14 +769,11 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
                   </div>
                 )}
 
-                {/* Analysis Results - Now inside right panel */}
-                {(selectedImage.feedback || selectedImage.metadata || selectedImage.editorialInfo) && (
+                {/* Analysis Results - Only show in Analysis or AI Editing mode */}
+                {(isAnalysisMode || isAIEditingMode) && (selectedImage.feedback || selectedImage.metadata || selectedImage.editorialInfo) && (
                   <AnalysisResultsTabs
                     image={selectedImage}
                     isDark={isDark}
-                    onEnhance={() => {
-                      handleStartAIEditing();
-                    }}
                     onExportMetadata={() => {
                       if (!selectedImage.metadata) return;
                       const data = `Title: ${selectedImage.metadata.title}\n\nDescription: ${selectedImage.metadata.description}\n\nKeywords: ${selectedImage.metadata.keywords.join(', ')}`;

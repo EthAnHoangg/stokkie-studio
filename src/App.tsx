@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import type { ImageFile, ImageMetadata, EnhancedImageData, EditorialInfo, BatchImage, ColorAdjustments, GeneratedImage, AppMode, QASession } from './types';
+import type { ImageFile, ImageMetadata, EnhancedImageData, EditorialInfo, BatchImage, ColorAdjustments, GeneratedImage, AppMode, QASession, Project } from './types';
 import { enhanceImage, inpaintImage } from './services/geminiService';
-import { runStreamingAnalysisForImage } from './services/analysis';
+import { runStreamingAnalysisForImage, runMetadataOnlyForImage } from './services/analysis';
 // ImageGenerationPlayground removed; generation moved into Canvas
 import { QASupport } from './components/support/QASupport';
 import { CreativeCanvas } from './components/canvas/CreativeCanvas';
@@ -33,10 +33,93 @@ export default function App() {
   // App Mode State
   const [appMode, setAppMode] = useState<AppMode>('dashboard' as AppMode);
   
-  // Upload Mode State
-  const [batch, setBatch] = useState<BatchImage[]>([]);
+  // Project & Upload Mode State
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [isWorkspaceHydrated, setIsWorkspaceHydrated] = useState(false);
+  const [processingProjectId, setProcessingProjectId] = useState<string | null>(null);
+
+  // Derived state: Get active project and its batch
+  const activeProject = useMemo(() =>
+    projects.find(p => p.id === activeProjectId) || null,
+    [projects, activeProjectId]
+  );
+  const batch = useMemo(() => activeProject?.batch || [], [activeProject]);
+
+  // Derived: Only show processing state if the current project is being processed
+  const isProcessingBatch = useMemo(() =>
+    processingProjectId === activeProjectId,
+    [processingProjectId, activeProjectId]
+  );
+
+  // Helper function to update active project's batch
+  const updateActiveBatch = useCallback((updater: (prevBatch: BatchImage[]) => BatchImage[]) => {
+    if (!activeProjectId) return;
+
+    setProjects(prevProjects =>
+      prevProjects.map(project =>
+        project.id === activeProjectId
+          ? { ...project, batch: updater(project.batch), updatedAt: new Date() }
+          : project
+      )
+    );
+  }, [activeProjectId]);
+
+  // Project management functions
+  const createProject = useCallback((name: string = 'New Project') => {
+    const newProject: Project = {
+      id: crypto.randomUUID(),
+      name,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      batch: [],
+      color: undefined
+    };
+    setProjects(prev => [...prev, newProject]);
+    setActiveProjectId(newProject.id);
+    return newProject.id;
+  }, []);
+
+  const deleteProject = useCallback((projectId: string) => {
+    setProjects(prev => prev.filter(p => p.id !== projectId));
+    if (activeProjectId === projectId) {
+      // Switch to another project or create a new one
+      setProjects(prev => {
+        if (prev.length > 0) {
+          setActiveProjectId(prev[0].id);
+        } else {
+          // No projects left, create a default one
+          const defaultProject: Project = {
+            id: crypto.randomUUID(),
+            name: 'My Project',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            batch: [],
+          };
+          setActiveProjectId(defaultProject.id);
+          return [defaultProject];
+        }
+        return prev;
+      });
+    }
+  }, [activeProjectId]);
+
+  const renameProject = useCallback((projectId: string, newName: string) => {
+    setProjects(prev =>
+      prev.map(p =>
+        p.id === projectId
+          ? { ...p, name: newName, updatedAt: new Date() }
+          : p
+      )
+    );
+  }, []);
+
+  const switchProject = useCallback((projectId: string) => {
+    setActiveProjectId(projectId);
+    setSelectedImageId(null); // Clear selection when switching projects
+    resetAllModes();
+  }, []);
 
   // Keyboard Navigation for Images
   useEffect(() => {
@@ -84,7 +167,6 @@ export default function App() {
   
   // Shared State
   const [isUploading, setIsUploading] = useState(false);
-  const [isProcessingBatch, setIsProcessingBatch] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
   const [isApplyingInpainting, setIsApplyingInpainting] = useState(false);
   const [isInpaintingMode, setIsInpaintingMode] = useState(false);
@@ -178,11 +260,13 @@ export default function App() {
     let cancelled = false;
     (async () => {
       try {
-        const { batch: savedBatch, selectedImageId: savedSelectedId } = await loadWorkspaceFromIDB();
+        const { projects: savedProjects, activeProjectId: savedActiveProjectId, selectedImageId: savedSelectedId } = await loadWorkspaceFromIDB();
         if (cancelled) return;
 
-        if (savedBatch && savedBatch.length > 0) {
-          setBatch(savedBatch);
+        // Load saved projects if they exist
+        if (savedProjects && savedProjects.length > 0) {
+          setProjects(savedProjects);
+          setActiveProjectId(savedActiveProjectId);
           setSelectedImageId(savedSelectedId);
         }
 
@@ -202,24 +286,25 @@ export default function App() {
   useEffect(() => {
     if (!isWorkspaceHydrated) return; // Guard against overwriting on mount
 
-    if (batch.length === 0) {
-      // Clear IDB when batch is empty
+    if (projects.length === 0) {
+      // Clear IDB when no projects exist
       clearWorkspaceFromIDB().catch(console.error);
       return;
     }
 
     // Show warning for large batches
-    if (batch.length > 50) {
-      console.warn(`Large batch detected (${batch.length} images). This may cause storage issues.`);
+    const totalImages = projects.reduce((sum, p) => sum + p.batch.length, 0);
+    if (totalImages > 50) {
+      console.warn(`Large workspace detected (${totalImages} images across ${projects.length} projects). This may cause storage issues.`);
     }
 
-    saveWorkspaceToIDB(batch, selectedImageId).catch(err => {
+    saveWorkspaceToIDB(projects, activeProjectId, selectedImageId).catch(err => {
       console.error('Failed to persist workspace:', err);
       if (err.message?.includes('Storage full')) {
         setError('Storage full. Please remove some images and try again.');
       }
     });
-  }, [batch, selectedImageId, isWorkspaceHydrated]);
+  }, [projects, activeProjectId, selectedImageId, isWorkspaceHydrated]);
   
   const selectedImage = useMemo(() => batch.find(img => img.id === selectedImageId), [batch, selectedImageId]);
   const currentEnhancedData = useMemo(() => {
@@ -260,12 +345,12 @@ export default function App() {
   }, [selectedImage]);
 
   const updateBatchImage = useCallback((id: string, updates: Partial<BatchImage>) => {
-      setBatch(currentBatch => 
-          currentBatch.map(image => 
+      updateActiveBatch(currentBatch =>
+          currentBatch.map(image =>
               image.id === id ? { ...image, ...updates } : image
           )
       );
-  }, []);
+  }, [updateActiveBatch]);
 
   // Generation Mode Handlers
   const handleImageGenerated = useCallback((image: GeneratedImage) => {
@@ -306,17 +391,31 @@ export default function App() {
       error: null
     };
 
-    // Add to batch and switch to workspace mode
-    setBatch(prev => [batchImage, ...prev]);
+    // Ensure we have an active project, create one if needed
+    if (!activeProjectId) {
+      const newProject: Project = {
+        id: crypto.randomUUID(),
+        name: 'My Project',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        batch: [batchImage],
+      };
+      setProjects([newProject]);
+      setActiveProjectId(newProject.id);
+    } else {
+      // Add to current project's batch
+      updateActiveBatch(prev => [batchImage, ...prev]);
+    }
+
     setSelectedImageId(batchImage.id);
     setAppMode('workspace');
-    
+
     // Activate AI editing mode
     setTimeout(() => {
       setIsAIEditingMode(true);
       setIsInpaintingMode(true);
     }, 100);
-  }, []);
+  }, [activeProjectId, updateActiveBatch]);
 
   // Mode management functions
   const resetAllModes = () => {
@@ -414,17 +513,49 @@ export default function App() {
         };
         newBatchImages.push(newImage);
     }
-    setBatch(currentBatch => [...currentBatch, ...newBatchImages]);
+
+    // If no project exists, create one with the images
+    if (!activeProjectId) {
+      const newProject: Project = {
+        id: crypto.randomUUID(),
+        name: 'My Project',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        batch: newBatchImages,
+      };
+      setProjects([newProject]);
+      setActiveProjectId(newProject.id);
+    } else {
+      // Add to existing project
+      updateActiveBatch(currentBatch => [...currentBatch, ...newBatchImages]);
+    }
+
     if (!selectedImageId && newBatchImages.length > 0) {
         setSelectedImageId(newBatchImages[0].id);
     }
-  }, [selectedImageId]);
+  }, [selectedImageId, activeProjectId, updateActiveBatch]);
 
   const handleAnalyzeRemaining = async () => {
-    setIsProcessingBatch(true);
+    // Guard: Only process if we have an active project
+    if (!activeProjectId || !activeProject) {
+      console.warn('No active project selected');
+      return;
+    }
+
+    setProcessingProjectId(activeProjectId);
     setError(null);
-    const imagesToProcess = batch.filter(img => img.status === 'idle');
+
+    // Explicitly get images from the active project only
+    const currentProjectBatch = activeProject.batch;
+    const imagesToProcess = currentProjectBatch.filter(img => img.status === 'idle');
     const total = imagesToProcess.length;
+
+    console.log(`[Analyze Remaining] Processing ${total} images from project "${activeProject.name}" (ID: ${activeProjectId})`);
+
+    if (total === 0) {
+      setProcessingProjectId(null);
+      return;
+    }
 
     // Initialize progress
     setBatchProgress({ current: 0, total });
@@ -474,11 +605,85 @@ export default function App() {
     // Wait for all batch processing to complete
     await Promise.allSettled(batchPromises);
 
-    setIsProcessingBatch(false);
+    setProcessingProjectId(null);
     setGlobalLoadingMessage('');
     setBatchProgress({ current: 0, total: 0 });
   };
-  
+
+  const handleAnalyzeRemainingMetadataOnly = async () => {
+    // Guard: Only process if we have an active project
+    if (!activeProjectId || !activeProject) {
+      console.warn('No active project selected');
+      return;
+    }
+
+    setProcessingProjectId(activeProjectId);
+    setError(null);
+
+    // Explicitly get images from the active project only
+    const currentProjectBatch = activeProject.batch;
+    const imagesToProcess = currentProjectBatch.filter(img => img.status === 'idle');
+    const total = imagesToProcess.length;
+
+    console.log(`[Analyze Remaining - Metadata Only] Processing ${total} images from project "${activeProject.name}" (ID: ${activeProjectId})`);
+
+    if (total === 0) {
+      setProcessingProjectId(null);
+      return;
+    }
+
+    // Initialize progress
+    setBatchProgress({ current: 0, total });
+    setGlobalLoadingMessage(`Generating metadata for 0 of ${total} images...`);
+
+    // Track completed images by ID for accurate progress
+    const completedImageIds = new Set<string>();
+
+    const updateProgress = (imageId: string) => {
+      // Atomic update - only add if not already present
+      if (!completedImageIds.has(imageId)) {
+        completedImageIds.add(imageId);
+        const current = completedImageIds.size;
+        setBatchProgress({ current, total });
+        setGlobalLoadingMessage(`Generating metadata for ${current} of ${total} images...`);
+      }
+    };
+
+    // Process images concurrently for faster batch processing
+    const batchPromises = imagesToProcess.map(async (image) => {
+        try {
+            await runMetadataOnlyForImage(
+                image,
+                (updates) => updateBatchImage(image.id, updates)
+            );
+            // Mark as completed on success
+            updateProgress(image.id);
+        } catch (err) {
+            console.error(err);
+            const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
+
+            // Provide user-friendly error messages for content blocking
+            let userFriendlyError = errorMessage;
+            if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') ||
+                errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') ||
+                errorMessage.includes('safety') || errorMessage.includes('SAFETY')) {
+                userFriendlyError = '🚫 Metadata Generation Restricted: Platform safety policies prevent automatic metadata generation for this image.';
+            }
+
+            updateBatchImage(image.id, { status: 'error', error: userFriendlyError });
+            // Mark as completed even on error (to track progress)
+            updateProgress(image.id);
+        }
+    });
+
+    // Wait for all batch processing to complete
+    await Promise.allSettled(batchPromises);
+
+    setProcessingProjectId(null);
+    setGlobalLoadingMessage('');
+    setBatchProgress({ current: 0, total: 0 });
+  };
+
   const handleHistoryUpdate = (image: BatchImage, result: Omit<EnhancedImageData, 'adjustments'>) => {
     const newHistoryEntry: EnhancedImageData = { ...result, adjustments: { ...DEFAULT_ADJUSTMENTS } };
     const newHistory = image.history.slice(0, image.historyIndex + 1);
@@ -577,7 +782,9 @@ export default function App() {
 
 
   const reset = () => {
-    setBatch([]);
+    if (!activeProjectId) return;
+
+    updateActiveBatch(() => []);
     setSelectedImageId(null);
     setError(null);
     resetAllModes();
@@ -589,7 +796,7 @@ export default function App() {
     // Clean up from IndexedDB
     deleteImageFromIDB(imageId).catch(console.error);
 
-    setBatch(currentBatch => {
+    updateActiveBatch(currentBatch => {
       const newBatch = currentBatch.filter(img => img.id !== imageId);
 
       // If we removed the selected image, select another one or clear selection
@@ -637,8 +844,8 @@ export default function App() {
         }
       }
       
-      setBatch(currentBatch => [...currentBatch, ...newBatchImages]);
-      
+      updateActiveBatch(currentBatch => [...currentBatch, ...newBatchImages]);
+
       // If no image was selected, select the first new image
       if (!selectedImageId && newBatchImages.length > 0) {
         setSelectedImageId(newBatchImages[0].id);
@@ -648,7 +855,7 @@ export default function App() {
       console.error('Error adding more images:', error);
       throw error;
     }
-  }, [selectedImageId]);
+  }, [selectedImageId, updateActiveBatch]);
 
   const renderContent = () => {
     return (
@@ -676,9 +883,16 @@ export default function App() {
             isEnhancing={isEnhancing}
             isApplyingInpainting={isApplyingInpainting}
                                       anyActionInProgress={anyActionInProgress}
+            projects={projects}
+            activeProjectId={activeProjectId}
+            onCreateProject={createProject}
+            onSwitchProject={switchProject}
+            onRenameProject={renameProject}
+            onDeleteProject={deleteProject}
             onImageUpload={handleImageUpload}
             onAddMoreImages={addMoreImages}
                                       onAnalyzeRemaining={handleAnalyzeRemaining}
+                                      onAnalyzeRemainingMetadataOnly={handleAnalyzeRemainingMetadataOnly}
                                       onReset={reset}
             onImageSelect={(id) => {
               setSelectedImageId(id);

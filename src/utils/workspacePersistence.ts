@@ -1,42 +1,62 @@
-import type { BatchImage } from '../types';
+import type { BatchImage, Project } from '../types';
 import { kvGet, kvSet, saveImageToIDB, getManyImagesFromIDB, deleteImageFromIDB } from './idb';
 
 /**
  * Save workspace state to IndexedDB
- * Strips non-serializable data and stores batch metadata + images separately
+ * Strips non-serializable data and stores projects metadata + images separately
  */
 export async function saveWorkspaceToIDB(
-  batch: BatchImage[],
+  projects: Project[],
+  activeProjectId: string | null,
   selectedImageId: string | null
 ): Promise<void> {
   try {
-    // Strip non-serializable fields (File objects, blob URLs)
-    const batchMetadata = batch.map(img => ({
-      id: img.id,
-      status: img.status,
-      feedback: img.feedback,
-      metadata: img.metadata,
-      editorialInfo: img.editorialInfo,
-      history: img.history,
-      historyIndex: img.historyIndex,
-      enhancementPrompt: img.enhancementPrompt,
-      error: img.error,
-      // Store minimal file info (we'll reconstruct File objects on load)
-      file: {
-        fileName: img.file.file.name,
-        fileType: img.file.file.type,
-        fileSize: img.file.file.size,
-        base64: img.file.base64,
-        mimeType: img.file.mimeType
-      }
-    }));
+    // Collect all images from all projects for saving
+    const allImages: BatchImage[] = [];
+
+    // Process projects and strip non-serializable fields
+    const projectsMetadata = projects.map(project => {
+      const batchMetadata = project.batch.map(img => {
+        allImages.push(img); // Collect for image saving
+
+        return {
+          id: img.id,
+          status: img.status,
+          feedback: img.feedback,
+          metadata: img.metadata,
+          editorialInfo: img.editorialInfo,
+          history: img.history,
+          historyIndex: img.historyIndex,
+          enhancementPrompt: img.enhancementPrompt,
+          error: img.error,
+          // Store minimal file info (we'll reconstruct File objects on load)
+          file: {
+            fileName: img.file.file.name,
+            fileType: img.file.file.type,
+            fileSize: img.file.file.size,
+            base64: img.file.base64,
+            mimeType: img.file.mimeType
+          }
+        };
+      });
+
+      return {
+        id: project.id,
+        name: project.name,
+        createdAt: project.createdAt,
+        updatedAt: project.updatedAt,
+        color: project.color,
+        batch: batchMetadata
+      };
+    });
 
     // Save metadata to KV store
-    await kvSet('workspace-batch', batchMetadata);
+    await kvSet('workspace-projects', projectsMetadata);
+    await kvSet('workspace-active-project-id', activeProjectId);
     await kvSet('workspace-selected-id', selectedImageId);
 
     // Save all base64 images to image store (in parallel)
-    const savePromises = batch.map(img =>
+    const savePromises = allImages.map(img =>
       saveImageToIDB(img.id, img.file.base64, img.file.mimeType)
     );
 
@@ -56,51 +76,65 @@ export async function saveWorkspaceToIDB(
  * Reconstructs File objects and blob URLs
  */
 export async function loadWorkspaceFromIDB(): Promise<{
-  batch: BatchImage[];
+  projects: Project[];
+  activeProjectId: string | null;
   selectedImageId: string | null;
 }> {
   try {
-    // Load metadata from KV store
-    const batchMetadata = await kvGet<any[]>('workspace-batch');
+    // Try loading new projects structure first
+    let projectsMetadata = await kvGet<any[]>('workspace-projects');
+    let activeProjectId = await kvGet<string | null>('workspace-active-project-id');
     const selectedImageId = await kvGet<string | null>('workspace-selected-id');
 
-    if (!batchMetadata || !Array.isArray(batchMetadata)) {
-      // No saved workspace or corrupted data
-      return { batch: [], selectedImageId: null };
+    // Backward compatibility: migrate from old single batch structure
+    if (!projectsMetadata || !Array.isArray(projectsMetadata)) {
+      const oldBatchMetadata = await kvGet<any[]>('workspace-batch');
+
+      if (oldBatchMetadata && Array.isArray(oldBatchMetadata) && oldBatchMetadata.length > 0) {
+        // Migrate old batch to new project structure
+        projectsMetadata = [{
+          id: crypto.randomUUID(),
+          name: 'My Project',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          batch: oldBatchMetadata
+        }];
+        activeProjectId = projectsMetadata[0].id;
+      } else {
+        // No saved workspace or corrupted data
+        return { projects: [], activeProjectId: null, selectedImageId: null };
+      }
     }
 
-    if (batchMetadata.length === 0) {
-      return { batch: [], selectedImageId: null };
+    if (projectsMetadata.length === 0) {
+      return { projects: [], activeProjectId: null, selectedImageId: null };
     }
+
+    // Collect all image IDs from all projects
+    const allImageIds: string[] = [];
+    projectsMetadata.forEach(project => {
+      if (project.batch && Array.isArray(project.batch)) {
+        project.batch.forEach((img: any) => {
+          if (img && img.id) {
+            allImageIds.push(img.id);
+          }
+        });
+      }
+    });
 
     // Load all base64 images in parallel
-    const imageIds = batchMetadata
-      .filter(img => img && img.id) // Filter out invalid entries before loading
-      .map(img => img.id);
-    const imagesMap = await getManyImagesFromIDB(imageIds);
+    const imagesMap = await getManyImagesFromIDB(allImageIds);
 
-    // Reconstruct BatchImage objects
-    const batch: BatchImage[] = batchMetadata
-      .filter(metadata => {
-        // Filter out invalid entries
-        if (!metadata || !metadata.id) {
-          console.warn('Skipping invalid metadata entry (missing id):', metadata);
-          return false;
-        }
-
-        // Check if we have valid image data
-        const imageRecord = imagesMap[metadata.id];
-        const base64 = imageRecord?.base64 || metadata.file?.base64;
-        if (!base64) {
-          console.warn(`Skipping image ${metadata.id}: no base64 data found`);
-          return false;
-        }
-
-        return true;
-      })
-      .map(metadata => {
+    // Helper function to reconstruct a BatchImage from metadata
+    const reconstructBatchImage = (metadata: any): BatchImage | null => {
+      // Check if we have valid image data
       const imageRecord = imagesMap[metadata.id];
-      const base64 = imageRecord?.base64 || metadata.file.base64;
+      const base64 = imageRecord?.base64 || metadata.file?.base64;
+      if (!base64) {
+        console.warn(`Skipping image ${metadata.id}: no base64 data found`);
+        return null;
+      }
+
       const mimeType = imageRecord?.mimeType || metadata.file?.mimeType || 'image/png';
 
       // Create blob URL for preview
@@ -148,9 +182,28 @@ export async function loadWorkspaceFromIDB(): Promise<{
         enhancementPrompt: metadata.enhancementPrompt || '',
         error: metadata.error || null
       };
-    });
+    };
 
-    return { batch, selectedImageId };
+    // Reconstruct all projects with their batches
+    const projects: Project[] = projectsMetadata
+      .map(projectMeta => {
+        const batchImages: BatchImage[] = (projectMeta.batch || [])
+          .filter((imgMeta: any) => imgMeta && imgMeta.id)
+          .map(reconstructBatchImage)
+          .filter((img: BatchImage | null) => img !== null) as BatchImage[];
+
+        return {
+          id: projectMeta.id,
+          name: projectMeta.name,
+          createdAt: new Date(projectMeta.createdAt),
+          updatedAt: new Date(projectMeta.updatedAt),
+          color: projectMeta.color,
+          batch: batchImages
+        };
+      })
+      .filter(project => project !== null);
+
+    return { projects, activeProjectId, selectedImageId };
   } catch (err) {
     console.error('Failed to load workspace from IndexedDB:', err);
     // On error, try to clear corrupted data and start fresh
@@ -159,7 +212,7 @@ export async function loadWorkspaceFromIDB(): Promise<{
     } catch (clearErr) {
       console.error('Failed to clear corrupted workspace data:', clearErr);
     }
-    return { batch: [], selectedImageId: null };
+    return { projects: [], activeProjectId: null, selectedImageId: null };
   }
 }
 
@@ -168,23 +221,47 @@ export async function loadWorkspaceFromIDB(): Promise<{
  */
 export async function clearWorkspaceFromIDB(): Promise<void> {
   try {
-    // Load batch to get image IDs for cleanup
-    const batchMetadata = await kvGet<any[]>('workspace-batch');
+    // Collect all image IDs from all projects for cleanup
+    const allImageIds: string[] = [];
 
-    // Delete metadata
-    await kvSet('workspace-batch', null);
+    // Try loading from new structure
+    const projectsMetadata = await kvGet<any[]>('workspace-projects');
+    if (projectsMetadata && Array.isArray(projectsMetadata)) {
+      projectsMetadata.forEach(project => {
+        if (project.batch && Array.isArray(project.batch)) {
+          project.batch.forEach((img: any) => {
+            if (img && img.id) {
+              allImageIds.push(img.id);
+            }
+          });
+        }
+      });
+    } else {
+      // Fallback to old structure for backward compatibility
+      const batchMetadata = await kvGet<any[]>('workspace-batch');
+      if (batchMetadata && Array.isArray(batchMetadata)) {
+        batchMetadata.forEach((img: any) => {
+          if (img && img.id) {
+            allImageIds.push(img.id);
+          }
+        });
+      }
+    }
+
+    // Delete metadata (both old and new keys)
+    await kvSet('workspace-projects', null);
+    await kvSet('workspace-active-project-id', null);
+    await kvSet('workspace-batch', null); // Keep for backward compatibility
     await kvSet('workspace-selected-id', null);
 
     // Delete all images
-    if (batchMetadata && Array.isArray(batchMetadata)) {
-      const deletePromises = batchMetadata
-        .filter(img => img && img.id) // Only process entries with valid IDs
-        .map(img =>
-          deleteImageFromIDB(img.id).catch((err) => {
-            // Ignore errors for individual image deletions
-            console.warn(`Failed to delete image ${img.id}:`, err);
-          })
-        );
+    if (allImageIds.length > 0) {
+      const deletePromises = allImageIds.map(id =>
+        deleteImageFromIDB(id).catch((err) => {
+          // Ignore errors for individual image deletions
+          console.warn(`Failed to delete image ${id}:`, err);
+        })
+      );
       await Promise.all(deletePromises);
     }
   } catch (err) {

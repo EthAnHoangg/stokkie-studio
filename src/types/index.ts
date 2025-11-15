@@ -99,6 +99,15 @@ export interface BatchImage {
     error: string | null;
 }
 
+export interface Project {
+    id: string;
+    name: string;
+    createdAt: Date;
+    updatedAt: Date;
+    batch: BatchImage[];
+    color?: string;
+}
+
 export interface GeneratedImage {
     id: string;
     prompt: string;
