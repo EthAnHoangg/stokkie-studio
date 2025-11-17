@@ -11,6 +11,12 @@ interface ActivityItem {
   thumbnail?: string;
   status: 'complete' | 'processing' | 'error';
   onClick?: () => void;
+  projectName?: string;
+  workflowType?: 'full' | 'quick' | null;
+  commercialScore?: number | null;
+  isEnhanced?: boolean;
+  canUpgrade?: boolean;
+  errorMessage?: string;
 }
 
 interface ActivityTimelineProps {
@@ -94,30 +100,80 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({ items, maxIt
           }`}
           onClick={item.onClick}
         >
-          {/* Thumbnail */}
-          {item.thumbnail ? (
-            <img
-              src={item.thumbnail}
-              alt={item.title}
-              className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
-            />
-          ) : (
-            <div className={`w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${
-              isDark ? 'bg-slate-700/50' : 'bg-slate-100'
-            }`}>
-              {getIcon(item.type)}
-            </div>
-          )}
+          {/* Thumbnail with overlay badges */}
+          <div className="relative flex-shrink-0">
+            {item.thumbnail ? (
+              <img
+                src={item.thumbnail}
+                alt={item.title}
+                className="w-14 h-14 rounded-lg object-cover"
+              />
+            ) : (
+              <div className={`w-14 h-14 rounded-lg flex items-center justify-center ${
+                isDark ? 'bg-slate-700/50' : 'bg-slate-100'
+              }`}>
+                {getIcon(item.type)}
+              </div>
+            )}
+
+            {/* Commercial Score Badge */}
+            {item.commercialScore && (
+              <div className={`absolute -top-1 -right-1 w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-bold text-white ${
+                item.commercialScore >= 4 ? 'bg-emerald-500' :
+                item.commercialScore >= 3 ? 'bg-indigo-500' :
+                'bg-amber-500'
+              }`}>
+                {item.commercialScore}
+              </div>
+            )}
+
+            {/* Enhancement Badge */}
+            {item.isEnhanced && (
+              <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-purple-500 flex items-center justify-center">
+                <SparklesIcon className="w-3 h-3 text-white" />
+              </div>
+            )}
+          </div>
 
           {/* Content */}
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <p className={`font-medium truncate ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
                 {item.title}
               </p>
               {getStatusBadge(item.status)}
+
+              {/* Workflow Type Badge */}
+              {item.workflowType && (
+                <span className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
+                  item.workflowType === 'full'
+                    ? isDark ? 'bg-indigo-500/20 text-indigo-300' : 'bg-indigo-100 text-indigo-700'
+                    : isDark ? 'bg-sky-500/20 text-sky-300' : 'bg-sky-100 text-sky-700'
+                }`}>
+                  {item.workflowType === 'full' ? 'FULL' : 'QUICK'}
+                </span>
+              )}
+
+              {/* Can Upgrade Badge */}
+              {item.canUpgrade && (
+                <span className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
+                  isDark ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-100 text-amber-700'
+                }`}>
+                  CAN UPGRADE
+                </span>
+              )}
             </div>
-            <div className="flex items-center gap-2 text-xs mt-0.5">
+
+            <div className="flex items-center gap-2 text-xs mt-0.5 flex-wrap">
+              {/* Project Name */}
+              {item.projectName && (
+                <>
+                  <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>
+                    {item.projectName}
+                  </span>
+                  <span className={isDark ? 'text-slate-600' : 'text-slate-400'}>•</span>
+                </>
+              )}
               <span className={isDark ? 'text-slate-500' : 'text-slate-500'}>
                 {getTypeLabel(item.type)}
               </span>
@@ -126,7 +182,14 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({ items, maxIt
                 {item.timestamp}
               </span>
             </div>
-            {item.subtitle && (
+
+            {/* Error Message or Subtitle */}
+            {item.status === 'error' && item.errorMessage && (
+              <p className={`text-xs mt-1 truncate ${isDark ? 'text-red-400' : 'text-red-600'}`}>
+                {item.errorMessage}
+              </p>
+            )}
+            {item.subtitle && item.status !== 'error' && (
               <p className={`text-xs mt-1 truncate ${isDark ? 'text-slate-500' : 'text-slate-600'}`}>
                 {item.subtitle}
               </p>

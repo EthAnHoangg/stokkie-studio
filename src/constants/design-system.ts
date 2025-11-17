@@ -352,7 +352,7 @@ const gradientHoverConfig = {
 } as const;
 
 // Color variants for components
-export type ColorVariant = 'default' | 'indigo' | 'purple' | 'emerald' | 'red';
+export type ColorVariant = 'default' | 'indigo' | 'purple' | 'emerald' | 'red' | 'sky' | 'amber' | 'slate';
 
 // Status types
 export type StatusType = 'processing' | 'error' | 'ready';
@@ -392,6 +392,9 @@ export function getColorClasses(theme: Theme) {
     purple: 'text-purple-400',
     emerald: 'text-emerald-400',
     red: 'text-red-400',
+    sky: 'text-sky-400',
+    amber: 'text-amber-400',
+    slate: 'text-slate-400',
   };
 }
 
@@ -406,6 +409,9 @@ export function getIconBgClasses(theme: Theme) {
     purple: isDark ? 'bg-purple-500/20' : 'bg-purple-100',
     emerald: isDark ? 'bg-emerald-500/20' : 'bg-emerald-100',
     red: isDark ? 'bg-red-500/20' : 'bg-red-100',
+    sky: isDark ? 'bg-sky-500/20' : 'bg-sky-100',
+    amber: isDark ? 'bg-amber-500/20' : 'bg-amber-100',
+    slate: isDark ? 'bg-slate-500/20' : 'bg-slate-100',
   };
 }
 
@@ -416,6 +422,10 @@ export function getProgressGradient(theme: Theme, variant: ColorVariant): string
   if (variant === 'indigo') return 'from-indigo-600 to-purple-600';
   if (variant === 'emerald') return 'from-emerald-600 to-teal-600';
   if (variant === 'purple') return 'from-purple-600 to-pink-600';
+  if (variant === 'red') return 'from-red-600 to-rose-600';
+  if (variant === 'sky') return 'from-sky-600 to-cyan-600';
+  if (variant === 'amber') return 'from-amber-600 to-orange-600';
+  if (variant === 'slate') return 'from-slate-600 to-slate-700';
   return 'from-slate-600 to-slate-700';
 }
 
@@ -568,3 +578,74 @@ export const zIndex = {
 } as const;
 
 export type ZIndex = typeof zIndex[keyof typeof zIndex];
+
+// ============================================================================
+// WORKSPACE UI DESIGN TOKENS
+// ============================================================================
+
+/**
+ * Icon sizing scale for consistent icon usage
+ */
+export const iconSizes = {
+  sm: 'w-4 h-4',    // 16px - button icons, inline icons
+  md: 'w-6 h-6',    // 24px - card headers, navigation
+  lg: 'w-10 h-10',  // 40px - empty states, placeholders
+} as const;
+
+/**
+ * Badge sizing scale
+ */
+export const badgeSizes = {
+  score: 'w-8 h-8',   // Commercial score badges
+  status: 'w-6 h-6',  // Status icons (complete, error)
+} as const;
+
+/**
+ * Standardized component padding scale
+ * Replaces arbitrary p-8 usage with systematic scale
+ */
+export const componentPadding = {
+  tight: 'p-3',    // 12px - small components
+  normal: 'p-4',   // 16px - medium components
+  loose: 'p-6',    // 24px - large sections
+} as const;
+
+/**
+ * Responsive grid patterns for common layouts
+ */
+export const gridPatterns = {
+  gallery: 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6',
+  workflow: 'grid md:grid-cols-2 gap-4',
+} as const;
+
+/**
+ * Modern flat button styles (no gradients)
+ * Provides consistent button appearance across the application
+ */
+export const modernButtons = {
+  primary: 'bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 active:scale-[0.98] text-white font-semibold px-4 py-2.5 rounded-xl transition-all duration-150 disabled:bg-slate-400 disabled:cursor-not-allowed disabled:text-slate-600',
+  secondary: (isDark: boolean) => isDark
+    ? 'bg-slate-800/50 hover:bg-slate-700 active:bg-slate-600 text-slate-200 font-semibold px-4 py-2.5 rounded-xl border border-slate-700 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed'
+    : 'bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-semibold px-4 py-2.5 rounded-xl border border-slate-300 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed',
+  danger: 'bg-red-600 hover:bg-red-700 active:bg-red-800 active:scale-[0.98] text-white font-semibold px-4 py-2.5 rounded-xl transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed',
+} as const;
+
+/**
+ * Commercial score color mapping
+ * Unified color system for image analysis scores
+ */
+export const scoreColors = {
+  high: 'emerald-500',    // 4-5 stars - high commercial potential
+  medium: 'indigo-500',   // 3 stars - moderate potential
+  low: 'amber-500',       // 1-2 stars - needs improvement
+  error: 'red-500',       // Analysis error
+} as const;
+
+/**
+ * Get score color class based on numeric value
+ */
+export function getScoreColor(score: number): string {
+  if (score >= 4) return scoreColors.high;
+  if (score >= 3) return scoreColors.medium;
+  return scoreColors.low;
+}

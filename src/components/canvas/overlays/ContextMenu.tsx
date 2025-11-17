@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useEffect, useLayoutEffect, useState } from 'react';
 import { PaintBrushIcon, DownloadIcon, UploadIcon } from '../../common/icons';
 import type { ContextMenuProps } from '../types/ui';
 
@@ -21,13 +21,76 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   isAuthenticated = false,
   onAddComment,
 }) => {
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [adjustedPosition, setAdjustedPosition] = useState<{ x: number; y: number } | null>(null);
+
+  // Calculate adjusted position to prevent menu from going off-screen
+  // Using useLayoutEffect to prevent visual flash before position adjustment
+  useLayoutEffect(() => {
+    if (!menuRef.current || !contextMenu) return;
+
+    const menu = menuRef.current;
+    const menuRect = menu.getBoundingClientRect();
+
+    // If menu hasn't been measured yet, wait for next frame
+    if (menuRect.width === 0 || menuRect.height === 0) {
+      requestAnimationFrame(() => {
+        if (menuRef.current) {
+          const rect = menuRef.current.getBoundingClientRect();
+          adjustPosition(rect);
+        }
+      });
+      return;
+    }
+
+    adjustPosition(menuRect);
+  }, [contextMenu]);
+
+  const adjustPosition = (menuRect: DOMRect) => {
+    if (!contextMenu) return;
+
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+
+    let x = contextMenu.x;
+    let y = contextMenu.y;
+
+    // Adjust horizontal position if menu overflows right edge
+    if (x + menuRect.width > viewportWidth) {
+      x = viewportWidth - menuRect.width - 10; // 10px margin from edge
+    }
+
+    // Adjust vertical position if menu overflows bottom edge
+    if (y + menuRect.height > viewportHeight) {
+      // Try to position above the click point
+      y = contextMenu.y - menuRect.height;
+
+      // If that would go off the top, just position at bottom with margin
+      if (y < 0) {
+        y = viewportHeight - menuRect.height - 10; // 10px margin from bottom
+      }
+    }
+
+    // Ensure menu doesn't go off left edge
+    if (x < 10) {
+      x = 10;
+    }
+
+    // Ensure menu doesn't go off top edge
+    if (y < 10) {
+      y = 10;
+    }
+
+    setAdjustedPosition({ x, y });
+  };
+
   if (!contextMenu) return null;
 
   const node = nodes.find(n => n.id === contextMenu.nodeId);
   const isEmptyNode = node?.type === 'empty';
-  
+
   // Check if multiple nodes with images are selected
-  const selectedNodesWithImages = nodes.filter(n => 
+  const selectedNodesWithImages = nodes.filter(n =>
     selectedNodeIds.includes(n.id) && n.imageData && n.type !== 'empty' && n.type !== 'analysis'
   );
   const canBatchAnalyze = selectedNodesWithImages.length > 1;
@@ -39,10 +102,15 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
         onClick={onClose}
       />
       <div
-        className={`fixed z-30 rounded-lg shadow-xl overflow-hidden min-w-[200px] ${
+        ref={menuRef}
+        className={`fixed z-30 rounded-lg shadow-xl overflow-hidden min-w-[200px] transition-opacity duration-75 ${
           isDark ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-slate-300 shadow-2xl'
         }`}
-        style={{ left: contextMenu.x, top: contextMenu.y }}
+        style={{
+          left: adjustedPosition?.x ?? contextMenu.x,
+          top: adjustedPosition?.y ?? contextMenu.y,
+          opacity: adjustedPosition ? 1 : 0
+        }}
       >
         {isEmptyNode ? (
           <>

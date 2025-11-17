@@ -15,7 +15,6 @@ export interface ImageMetadata {
 export interface EnhancedImageData {
   base64: string;
   text: string;
-  adjustments: ColorAdjustments;
 }
 
 export interface EditorialInfo {
@@ -72,18 +71,6 @@ export interface EditorialInfo {
   };
 }
 
-export interface ColorAdjustments {
-    brightness: number;
-    contrast: number;
-    saturation: number;
-    hue: number;
-}
-
-export interface Preset {
-  name: string;
-  adjustments: ColorAdjustments;
-}
-
 export type ProcessingStatus = 'idle' | 'processing' | 'complete' | 'error';
 
 export interface BatchImage {
@@ -97,6 +84,15 @@ export interface BatchImage {
     historyIndex: number;
     enhancementPrompt: string;
     error: string | null;
+}
+
+export interface Project {
+    id: string;
+    name: string;
+    createdAt: Date;
+    updatedAt: Date;
+    batch: BatchImage[];
+    color?: string;
 }
 
 export interface GeneratedImage {

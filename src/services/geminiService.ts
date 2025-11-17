@@ -545,8 +545,8 @@ export const enhanceImage = async (base64Image: string, mimeType: string, userPr
     if (!enhancedBase64) {
         throw new Error('Image enhancement failed to return an image.');
     }
-    
-    return { base64: enhancedBase64, text: enhancedText, adjustments: { brightness: 100, contrast: 100, saturation: 100, hue: 0 } };
+
+    return { base64: enhancedBase64, text: enhancedText };
         
     } catch (error) {
         console.error('Image enhancement failed:', error);
@@ -648,7 +648,7 @@ IMPORTANT: Do not change anything outside the white masked areas. The black area
             throw new Error('Inpainting did not return an image, trying fallback approach');
     }
 
-    return { base64: inpaintedBase64, text: responseText, adjustments: { brightness: 100, contrast: 100, saturation: 100, hue: 0 } };
+    return { base64: inpaintedBase64, text: responseText };
         
     } catch (error) {
         console.error('Inpainting failed:', error);

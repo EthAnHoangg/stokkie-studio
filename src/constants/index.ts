@@ -39,13 +39,3 @@ export const EXAMPLE_PROMPTS = [
   'Fresh vegetables and fruits arranged on a clean white background',
   'A scenic mountain landscape during golden hour',
 ];
-
-
-// Image editing defaults
-export const DEFAULT_ADJUSTMENTS = {
-  brightness: 100,
-  contrast: 100,
-  saturation: 100,
-  hue: 0,
-} as const;
-
