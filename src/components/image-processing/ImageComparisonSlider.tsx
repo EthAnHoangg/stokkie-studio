@@ -1,22 +1,16 @@
-import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import type { ColorAdjustments } from '../../types';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { ArrowsRightLeftIcon } from '../common/icons';
 
 interface ImageComparisonSliderProps {
   originalImageUrl: string;
   enhancedImageUrl: string;
   mimeType: string;
-  adjustments: ColorAdjustments;
 }
 
-export const ImageComparisonSlider: React.FC<ImageComparisonSliderProps> = ({ originalImageUrl, enhancedImageUrl, mimeType, adjustments }) => {
+export const ImageComparisonSlider: React.FC<ImageComparisonSliderProps> = ({ originalImageUrl, enhancedImageUrl, mimeType }) => {
   const [sliderPosition, setSliderPosition] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-
-  const filterStyle = useMemo(() => ({
-    filter: `brightness(${adjustments.brightness}%) contrast(${adjustments.contrast}%) saturate(${adjustments.saturation}%) hue-rotate(${adjustments.hue}deg)`,
-  }), [adjustments]);
 
   const handleMove = useCallback((clientX: number) => {
     if (!isDragging || !containerRef.current) return;
@@ -88,8 +82,7 @@ export const ImageComparisonSlider: React.FC<ImageComparisonSliderProps> = ({ or
           <img
             src={`data:${mimeType};base64,${enhancedImageUrl}`}
             alt="Enhanced"
-            className="absolute inset-0 w-full h-full object-contain transition-all duration-100"
-            style={filterStyle}
+            className="absolute inset-0 w-full h-full object-contain"
             draggable="false"
           />
         </div>

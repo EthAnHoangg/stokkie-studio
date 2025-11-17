@@ -15,7 +15,6 @@ export interface ImageMetadata {
 export interface EnhancedImageData {
   base64: string;
   text: string;
-  adjustments: ColorAdjustments;
 }
 
 export interface EditorialInfo {
@@ -70,18 +69,6 @@ export interface EditorialInfo {
     suggestedCategories: string[];
     keywordHints: string[];
   };
-}
-
-export interface ColorAdjustments {
-    brightness: number;
-    contrast: number;
-    saturation: number;
-    hue: number;
-}
-
-export interface Preset {
-  name: string;
-  adjustments: ColorAdjustments;
 }
 
 export type ProcessingStatus = 'idle' | 'processing' | 'complete' | 'error';

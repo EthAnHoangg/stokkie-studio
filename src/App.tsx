@@ -1,12 +1,11 @@
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import type { ImageFile, ImageMetadata, EnhancedImageData, EditorialInfo, BatchImage, ColorAdjustments, GeneratedImage, AppMode, QASession, Project } from './types';
+import type { ImageFile, ImageMetadata, EnhancedImageData, EditorialInfo, BatchImage, GeneratedImage, AppMode, QASession, Project } from './types';
 import { enhanceImage, inpaintImage } from './services/geminiService';
 import { runStreamingAnalysisForImage, runMetadataOnlyForImage } from './services/analysis';
 // ImageGenerationPlayground removed; generation moved into Canvas
 import { QASupport } from './components/support/QASupport';
 import { CreativeCanvas } from './components/canvas/CreativeCanvas';
-import { UploadIcon, WarningIcon, PhotoIcon, UserIcon, PaintBrushIcon, QuestionMarkCircleIcon, BrandLogoIcon, AnalyzeLogoIcon } from './components/common/icons';
-import { DEFAULT_ADJUSTMENTS } from './constants';
+import { WarningIcon, UserIcon, PaintBrushIcon, QuestionMarkCircleIcon, BrandLogoIcon, AnalyzeLogoIcon, DashboardIcon } from './components/common/icons';
 import { fileToBase64 } from './utils';
 import { LoadingOverlay } from './components/common/LoadingOverlay';
 import { Dashboard } from './components/dashboard/Dashboard';
@@ -118,7 +117,6 @@ export default function App() {
   const switchProject = useCallback((projectId: string) => {
     setActiveProjectId(projectId);
     setSelectedImageId(null); // Clear selection when switching projects
-    resetAllModes();
   }, []);
 
   // Keyboard Navigation for Images
@@ -144,23 +142,17 @@ export default function App() {
         e.preventDefault();
         const prevIndex = currentIndex > 0 ? currentIndex - 1 : batch.length - 1;
         setSelectedImageId(batch[prevIndex].id);
-        resetAllModes();
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
         // Next image
         e.preventDefault();
         const nextIndex = currentIndex < batch.length - 1 ? currentIndex + 1 : 0;
         setSelectedImageId(batch[nextIndex].id);
-        resetAllModes();
       }
     };
 
     window.addEventListener('keydown', handleKeyPress);
     return () => window.removeEventListener('keydown', handleKeyPress);
   }, [appMode, batch, selectedImageId]);
-  
-  // Generation Mode State
-  const [generatedImages, setGeneratedImages] = useState<GeneratedImage[]>([]);
-  const [isGenerating, setIsGenerating] = useState(false);
   
   // QA Support State - persisted across tab switches
   const [qaSessions, setQaSessions] = useState<QASession[]>([]);
@@ -169,9 +161,6 @@ export default function App() {
   const [isUploading, setIsUploading] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
   const [isApplyingInpainting, setIsApplyingInpainting] = useState(false);
-  const [isInpaintingMode, setIsInpaintingMode] = useState(false);
-  const [isAnalysisMode, setIsAnalysisMode] = useState(false);
-  const [isAIEditingMode, setIsAIEditingMode] = useState(false);
   const [brushSize, setBrushSize] = useState(40);
   const [globalLoadingMessage, setGlobalLoadingMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -307,42 +296,9 @@ export default function App() {
   }, [projects, activeProjectId, selectedImageId, isWorkspaceHydrated]);
   
   const selectedImage = useMemo(() => batch.find(img => img.id === selectedImageId), [batch, selectedImageId]);
-  const currentEnhancedData = useMemo(() => {
-    if (selectedImage && selectedImage.historyIndex > -1) {
-        return selectedImage.history[selectedImage.historyIndex];
-    }
-    return null;
-  }, [selectedImage]);
-  
-  const canUndo = useMemo(() => selectedImage && selectedImage.historyIndex >= 0, [selectedImage]);
-  const canRedo = useMemo(() => selectedImage && selectedImage.historyIndex < selectedImage.history.length - 1, [selectedImage]);
-  
   // Only block UI for uploads, not batch processing (which runs in background)
   const isGlobalLoading = isUploading;
-  const isWorkspaceLoading = (selectedImage?.status === 'processing' && !isProcessingBatch) || isEnhancing || isApplyingInpainting;
-  const anyActionInProgress = isGlobalLoading || isWorkspaceLoading || isProcessingBatch;
-
-  const workspaceLoadingMessage = useMemo(() => {
-    if (isEnhancing) return 'Applying AI enhancements...';
-    if (isApplyingInpainting) return 'Applying AI inpainting...';
-    if (selectedImage?.status === 'processing') return 'Analyzing image...';
-    return '';
-  }, [isEnhancing, isApplyingInpainting, selectedImage?.status]);
-
-
-  const currentImageSourceForEditing = useMemo(() => {
-    if (!selectedImage) return '';
-    return currentEnhancedData ? `data:${selectedImage.file.mimeType};base64,${currentEnhancedData.base64}` : selectedImage.file.previewUrl;
-  }, [selectedImage, currentEnhancedData]);
-
-  const sliderOriginalUrl = useMemo(() => {
-      if (!selectedImage) return '';
-      if (selectedImage.historyIndex <= 0) {
-          return selectedImage.file.previewUrl;
-      }
-      const previousState = selectedImage.history[selectedImage.historyIndex - 1];
-      return `data:${selectedImage.file.mimeType};base64,${previousState.base64}`;
-  }, [selectedImage]);
+  const anyActionInProgress = isGlobalLoading || isProcessingBatch;
 
   const updateBatchImage = useCallback((id: string, updates: Partial<BatchImage>) => {
       updateActiveBatch(currentBatch =>
@@ -351,148 +307,6 @@ export default function App() {
           )
       );
   }, [updateActiveBatch]);
-
-  // Generation Mode Handlers
-  const handleImageGenerated = useCallback((image: GeneratedImage) => {
-    setGeneratedImages(prev => [image, ...prev]);
-  }, []);
-
-  const handleImageUpdate = useCallback((id: string, updates: Partial<GeneratedImage>) => {
-    setGeneratedImages(prev => 
-      prev.map(image => 
-        image.id === id ? { ...image, ...updates } : image
-      )
-    );
-  }, []);
-
-  const handleImageDelete = useCallback((id: string) => {
-    setGeneratedImages(prev => prev.filter(image => image.id !== id));
-  }, []);
-
-  const handleEditWithAI = useCallback((image: GeneratedImage) => {
-    // Convert GeneratedImage to BatchImage for editing
-    const imageFile: ImageFile = {
-      file: new File([], `generated-${image.id}.png`, { type: 'image/png' }),
-      previewUrl: `data:image/png;base64,${image.base64}`,
-      base64: image.base64,
-      mimeType: 'image/png'
-    };
-
-    const batchImage: BatchImage = {
-      id: `edit-${Date.now()}`,
-      file: imageFile,
-      status: 'complete',
-      feedback: null,
-      metadata: null,
-      editorialInfo: null,
-      history: [],
-      historyIndex: -1,
-      enhancementPrompt: '',
-      error: null
-    };
-
-    // Ensure we have an active project, create one if needed
-    if (!activeProjectId) {
-      const newProject: Project = {
-        id: crypto.randomUUID(),
-        name: 'My Project',
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        batch: [batchImage],
-      };
-      setProjects([newProject]);
-      setActiveProjectId(newProject.id);
-    } else {
-      // Add to current project's batch
-      updateActiveBatch(prev => [batchImage, ...prev]);
-    }
-
-    setSelectedImageId(batchImage.id);
-    setAppMode('workspace');
-
-    // Activate AI editing mode
-    setTimeout(() => {
-      setIsAIEditingMode(true);
-      setIsInpaintingMode(true);
-    }, 100);
-  }, [activeProjectId, updateActiveBatch]);
-
-  // Mode management functions
-  const resetAllModes = () => {
-    setIsInpaintingMode(false);
-    setIsAnalysisMode(false);
-    setIsAIEditingMode(false);
-  };
-
-  const handleStartAnalysis = async () => {
-    if (!selectedImage) return;
-    resetAllModes();
-    setIsAnalysisMode(true);
-    
-    if (selectedImage.status === 'idle') {
-        try {
-            await runStreamingAnalysisForImage(
-                selectedImage, 
-                (updates) => updateBatchImage(selectedImage.id, updates)
-            );
-            } catch (err) {
-            console.error(`Analysis failed for ${selectedImage.id}:`, err);
-                const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred during analysis.';
-            
-            // Provide user-friendly error messages for content blocking
-            let userFriendlyError = errorMessage;
-            if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || 
-                errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') || 
-                errorMessage.includes('safety') || errorMessage.includes('SAFETY') ||
-                errorMessage.includes('blocked at prompt level') || errorMessage.includes('OTHER')) {
-                userFriendlyError = '🚫 Content Analysis Restricted: This image contains content that cannot be automatically analyzed due to platform safety policies. This may include sensitive, copyrighted, or inappropriate material. Please review your image and ensure it meets commercial stock photography guidelines.';
-            }
-            
-            updateBatchImage(selectedImage.id, { status: 'error', error: userFriendlyError });
-        }
-    }
-  };
-
-  const handleReAnalysis = async () => {
-    if (!selectedImage) return;
-    setIsAnalysisMode(true);
-    
-    try {
-      // Use current enhanced version if available, otherwise use original
-      const sourceBase64 = currentEnhancedData ? currentEnhancedData.base64 : selectedImage.file.base64;
-      const imageForAnalysis = {
-        ...selectedImage,
-        file: {
-          ...selectedImage.file,
-          base64: sourceBase64
-        }
-      };
-      
-      await runStreamingAnalysisForImage(
-        imageForAnalysis, 
-        (updates) => updateBatchImage(selectedImage.id, updates)
-      );
-    } catch (err) {
-      console.error(`Re-analysis failed for ${selectedImage.id}:`, err);
-      const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred during re-analysis.';
-      
-      // Provide user-friendly error messages for content blocking
-      let userFriendlyError = errorMessage;
-      if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || 
-          errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') || 
-          errorMessage.includes('safety') || errorMessage.includes('SAFETY') ||
-          errorMessage.includes('blocked at prompt level') || errorMessage.includes('OTHER')) {
-          userFriendlyError = '🚫 Content Re-Analysis Restricted: This image contains content that cannot be automatically analyzed due to platform safety policies. This may include sensitive, copyrighted, or inappropriate material.';
-      }
-      
-      updateBatchImage(selectedImage.id, { status: 'error', error: userFriendlyError });
-    }
-  };
-
-  const handleStartAIEditing = () => {
-    resetAllModes();
-    setIsAIEditingMode(true);
-  };
 
 
   const handleImageUpload = useCallback(async (files: File[]) => {
@@ -684,102 +498,6 @@ export default function App() {
     setBatchProgress({ current: 0, total: 0 });
   };
 
-  const handleHistoryUpdate = (image: BatchImage, result: Omit<EnhancedImageData, 'adjustments'>) => {
-    const newHistoryEntry: EnhancedImageData = { ...result, adjustments: { ...DEFAULT_ADJUSTMENTS } };
-    const newHistory = image.history.slice(0, image.historyIndex + 1);
-    newHistory.push(newHistoryEntry);
-    updateBatchImage(image.id, { history: newHistory, historyIndex: newHistory.length - 1 });
-  };
-
-  const handleEnhancement = async () => {
-      if (!selectedImage) return;
-      setIsEnhancing(true);
-      setError(null);
-      try {
-        // Use current enhanced version if available, otherwise use original
-        const sourceBase64 = currentEnhancedData ? currentEnhancedData.base64 : selectedImage.file.base64;
-        const result = await enhanceImage(sourceBase64, selectedImage.file.mimeType, selectedImage.enhancementPrompt);
-        handleHistoryUpdate(selectedImage, result);
-      } catch (err) {
-        console.error(err);
-        const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
-        
-        // Provide user-friendly error messages for different types of errors
-        if (errorMessage.includes('Unsupported MIME type')) {
-            const mimeMatch = errorMessage.match(/Unsupported MIME type: (.+?)["']/);
-            const mimeType = mimeMatch ? mimeMatch[1] : 'this format';
-            setError(`🚫 Unsupported Image Format: ${mimeType} is not supported for AI enhancement. Please use JPEG, PNG, GIF, or WebP formats.`);
-        } else if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || 
-            errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') || 
-            errorMessage.includes('safety') || errorMessage.includes('SAFETY') ||
-            errorMessage.includes('blocked at prompt level')) {
-            setError('🚫 AI Enhancement Blocked: This image contains content that cannot be processed by AI enhancement tools due to safety restrictions. This may include sensitive, copyrighted, or inappropriate material that violates platform guidelines.');
-        } else if (errorMessage.includes('File too large') || errorMessage.includes('exceed')) {
-            setError('🚫 File Too Large: Please reduce the image size and try again. Maximum supported size is 20MB.');
-        } else {
-            setError(`🚫 Enhancement Failed: ${errorMessage.includes('ApiError') ? 'Unable to enhance this image. Please try a different image or format.' : errorMessage}`);
-        }
-      } finally {
-        setIsEnhancing(false);
-      }
-  };
-
-  const handleStartInpainting = () => {
-    if (selectedImage && selectedImage.historyIndex < selectedImage.history.length - 1) {
-        if(window.confirm("Starting a new edit from here will remove your 'redo' history. Are you sure you want to continue?")) {
-            resetAllModes();
-            setIsInpaintingMode(true);
-            setIsAIEditingMode(true);
-        }
-    } else {
-        resetAllModes();
-        setIsInpaintingMode(true);
-        setIsAIEditingMode(true);
-    }
-  };
-
-
-  const handleBackToChoices = () => {
-    resetAllModes();
-  };
-
-  const handleSaveChanges = () => {
-    if (!selectedImage) return;
-    
-    try {
-      // Determine what to save - enhanced version or original
-      const imageToSave = currentEnhancedData 
-        ? `data:${selectedImage.file.mimeType};base64,${currentEnhancedData.base64}`
-        : selectedImage.file.previewUrl;
-      
-      // Create download link
-      const link = document.createElement('a');
-      link.href = imageToSave;
-      
-      // Generate filename
-      const originalName = selectedImage.file.file.name.split('.')[0];
-      const extension = selectedImage.file.mimeType.split('/')[1];
-      const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
-      const filename = currentEnhancedData 
-        ? `${originalName}_enhanced_${timestamp}.${extension}`
-        : `${originalName}_original_${timestamp}.${extension}`;
-      
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      
-      // Show success message
-      setError(`✅ Image saved as "${filename}"`);
-      setTimeout(() => setError(null), 3000);
-    } catch (err) {
-      console.error('Save failed:', err);
-      setError('Failed to save image. Please try again.');
-    }
-  };
-
-  // Handlers moved to UploadWorkspace component
-
 
   const reset = () => {
     if (!activeProjectId) return;
@@ -787,7 +505,6 @@ export default function App() {
     updateActiveBatch(() => []);
     setSelectedImageId(null);
     setError(null);
-    resetAllModes();
     // Clear persisted data immediately (no confirmation)
     clearWorkspaceFromIDB().catch(console.error);
   };
@@ -806,7 +523,6 @@ export default function App() {
         } else {
           setSelectedImageId(null);
         }
-        resetAllModes();
       }
 
       return newBatch;
@@ -849,7 +565,6 @@ export default function App() {
       // If no image was selected, select the first new image
       if (!selectedImageId && newBatchImages.length > 0) {
         setSelectedImageId(newBatchImages[0].id);
-        resetAllModes();
       }
     } catch (error) {
       console.error('Error adding more images:', error);
@@ -862,7 +577,16 @@ export default function App() {
       <>
         {/* Dashboard - Keep mounted to preserve state */}
         <div style={{ display: appMode === 'dashboard' ? 'block' : 'none' }}>
-          <Dashboard batch={batch} onNavigate={(m) => setAppMode(m as AppMode)} />
+          <Dashboard
+            batch={batch}
+            projects={projects}
+            activeProjectId={activeProjectId}
+            onNavigate={(m) => setAppMode(m as AppMode)}
+            onCreateProject={() => createProject()}
+            onSwitchProject={setActiveProjectId}
+            onRenameProject={renameProject}
+            onDeleteProject={deleteProject}
+          />
         </div>
         
         {/* Canvas - Keep mounted to preserve imageData in React state */}
@@ -894,10 +618,7 @@ export default function App() {
                                       onAnalyzeRemaining={handleAnalyzeRemaining}
                                       onAnalyzeRemainingMetadataOnly={handleAnalyzeRemainingMetadataOnly}
                                       onReset={reset}
-            onImageSelect={(id) => {
-              setSelectedImageId(id);
-              resetAllModes();
-            }}
+            onImageSelect={(id) => setSelectedImageId(id)}
             onImageRemove={removeImage}
             onBatchImageUpdate={updateBatchImage}
             setIsUploading={setIsUploading}
@@ -990,7 +711,7 @@ export default function App() {
                 }`}
                 title="Dashboard"
               >
-                <PhotoIcon className="w-5 h-5 flex-shrink-0" />
+                <DashboardIcon className="w-5 h-5 flex-shrink-0" />
                 <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
                   (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
                 }`}>
