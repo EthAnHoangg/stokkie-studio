@@ -70,11 +70,11 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
         <div className="relative" ref={dropdownRef}>
             <button
               onClick={() => setIsGalleryOpen(!isGalleryOpen)}
-              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all border ${
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-150 border ${
                 isGalleryOpen
                   ? isDark
-                    ? 'bg-sky-500/20 border-sky-500/50 text-sky-300'
-                    : 'bg-sky-50 border-sky-300 text-sky-700'
+                    ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-300'
+                    : 'bg-indigo-50 border-indigo-300 text-indigo-700'
                   : isDark
                     ? 'bg-slate-800/50 border-slate-700 text-slate-300 hover:bg-slate-700/50'
                     : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100'
@@ -119,7 +119,7 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 max-h-[400px] overflow-y-auto p-1 -m-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 max-h-[400px] overflow-y-auto p-1 -m-1">
                     {batch.map(image => {
                       const commercialScore = image.feedback?.match(/Commercial Potential:\s*(\d+)\/5/i)?.[1];
                       const isSelected = image.id === selectedImageId;
@@ -129,7 +129,7 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
                           key={image.id}
                           className={`relative aspect-square rounded-lg overflow-hidden cursor-pointer transition-all group ${
                             isSelected
-                              ? 'ring-2 ring-sky-500 shadow-lg shadow-sky-500/25'
+                              ? 'ring-2 ring-indigo-500 shadow-lg shadow-indigo-500/25'
                               : isDark
                                 ? 'ring-1 ring-slate-700 hover:ring-slate-600'
                                 : 'ring-1 ring-slate-300 hover:ring-slate-400'
@@ -148,14 +148,14 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
                           {/* Status Badge */}
                           {image.status === 'processing' && (
                             <div className={`absolute inset-0 backdrop-blur-sm flex items-center justify-center ${isDark ? 'bg-slate-900/80' : 'bg-white/80'}`}>
-                              <div className="w-6 h-6 border-2 border-t-sky-500 border-sky-200 rounded-full animate-spin"></div>
+                              <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
                             </div>
                           )}
 
                           {image.status === 'complete' && commercialScore && (
-                            <div className={`absolute top-2 right-2 w-7 h-7 rounded-lg shadow-lg flex flex-col items-center justify-center backdrop-blur-sm ${
-                              parseInt(commercialScore) >= 4 ? 'bg-green-500' :
-                              parseInt(commercialScore) >= 3 ? 'bg-blue-500' :
+                            <div className={`absolute top-2 right-2 w-8 h-8 rounded-lg shadow-lg flex flex-col items-center justify-center backdrop-blur-sm ${
+                              parseInt(commercialScore) >= 4 ? 'bg-emerald-500' :
+                              parseInt(commercialScore) >= 3 ? 'bg-indigo-500' :
                               'bg-amber-500'
                             }`}>
                               <span className="text-white text-[10px] font-bold">{commercialScore}</span>
@@ -164,7 +164,7 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
                           )}
 
                           {image.status === 'complete' && !commercialScore && (
-                            <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-green-500 shadow-lg flex items-center justify-center">
+                            <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-emerald-500 shadow-lg flex items-center justify-center">
                               <CheckIcon className="w-3 h-3 text-white" />
                             </div>
                           )}
@@ -176,12 +176,13 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
                           )}
 
                           {/* Remove Button - z-20 ensures it appears above gradient overlays */}
+                          {/* Always visible on mobile/tablet, hover-only on desktop */}
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
                               onImageRemove(image.id);
                             }}
-                            className={`absolute top-2 left-2 w-6 h-6 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all backdrop-blur-sm z-20 ${isDark ? 'bg-red-500/90 hover:bg-red-600' : 'bg-red-500 hover:bg-red-600'} text-white shadow-lg`}
+                            className={`absolute top-2 left-2 w-6 h-6 rounded-lg flex items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all backdrop-blur-sm z-20 ${isDark ? 'bg-red-500/90 hover:bg-red-600' : 'bg-red-500 hover:bg-red-600'} text-white shadow-lg`}
                             title="Remove image"
                           >
                             ×
@@ -189,7 +190,7 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
 
                           {/* Filename Overlay */}
                           <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2">
-                            <p className="text-xs text-white font-medium truncate w-full">
+                            <p className="text-xs text-white font-medium truncate w-full" title={image.file.file.name}>
                               {image.file.file.name}
                             </p>
                           </div>
@@ -198,14 +199,14 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
                     })}
 
                     {/* Add More Button */}
-                    <div className={`relative aspect-square rounded-lg border-2 border-dashed transition-all group hover:shadow-lg ${isDark ? 'border-slate-700 hover:border-sky-500 hover:bg-sky-500/5' : 'border-slate-300 hover:border-sky-500 hover:bg-sky-50'}`}>
+                    <div className={`relative aspect-square rounded-lg border-2 border-dashed transition-all group hover:shadow-lg ${isDark ? 'border-slate-700 hover:border-indigo-500 hover:bg-indigo-500/5' : 'border-slate-300 hover:border-indigo-500 hover:bg-indigo-50'}`}>
                       <label htmlFor="compact-add-more" className="w-full h-full flex flex-col items-center justify-center cursor-pointer p-2 text-center gap-1">
-                        <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${isDark ? 'bg-slate-800 group-hover:bg-sky-500/20' : 'bg-slate-100 group-hover:bg-sky-100'}`}>
-                          <svg className={`w-5 h-5 group-hover:text-sky-500 transition-colors ${isDark ? 'text-slate-500' : 'text-slate-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${isDark ? 'bg-slate-800 group-hover:bg-indigo-500/20' : 'bg-slate-100 group-hover:bg-indigo-100'}`}>
+                          <svg className={`w-5 h-5 group-hover:text-indigo-500 transition-colors ${isDark ? 'text-slate-500' : 'text-slate-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                           </svg>
                         </div>
-                        <span className={`text-xs group-hover:text-sky-500 transition-colors font-semibold ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                        <span className={`text-xs group-hover:text-indigo-500 transition-colors font-semibold ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                           Add More
                         </span>
                       </label>
@@ -225,7 +226,7 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
           </div>
 
           {/* Action Buttons - Full width on mobile, side by side on larger screens */}
-          <div className="flex flex-col sm:flex-row items-stretch gap-3">
+          <div className="flex items-center gap-2">
             {/* Split Button: Analyze Remaining */}
             <div className="relative flex-1" ref={analyzeDropdownRef}>
               <div className="flex">
@@ -233,7 +234,7 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
                 <button
                   onClick={onAnalyzeRemaining}
                   disabled={anyActionInProgress || batch.every(img => img.status !== 'idle')}
-                  className="group flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold px-5 py-2.5 rounded-l-xl shadow-lg shadow-violet-500/25 hover:from-violet-700 hover:to-purple-700 hover:shadow-xl hover:shadow-violet-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex-1"
+                  className="group flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 active:scale-[0.98] text-white font-semibold px-5 py-2.5 rounded-l-xl shadow-md hover:shadow-lg transition-all duration-150 disabled:bg-slate-400 disabled:cursor-not-allowed disabled:text-slate-600 flex-1"
                 >
                   <AnalyzeLogoIcon className="w-4 h-4 group-hover:rotate-12 transition-transform" />
                   <span>Analyze Remaining</span>
@@ -248,7 +249,7 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
                 <button
                   onClick={() => setIsAnalyzeDropdownOpen(!isAnalyzeDropdownOpen)}
                   disabled={anyActionInProgress || batch.every(img => img.status !== 'idle')}
-                  className="bg-gradient-to-r from-violet-600 to-purple-600 text-white font-semibold px-3 py-2.5 rounded-r-xl shadow-lg shadow-violet-500/25 hover:from-violet-700 hover:to-purple-700 hover:shadow-xl hover:shadow-violet-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed border-l border-violet-500/30"
+                  className="bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold px-3 py-2.5 rounded-r-xl shadow-md hover:shadow-lg transition-all duration-150 disabled:bg-slate-400 disabled:cursor-not-allowed border-l border-indigo-500/30"
                 >
                   <svg
                     className={`w-4 h-4 transition-transform ${isAnalyzeDropdownOpen ? 'rotate-180' : ''}`}
@@ -279,9 +280,9 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
                     }`}
                   >
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                      isDark ? 'bg-violet-500/10' : 'bg-violet-50'
+                      isDark ? 'bg-indigo-500/10' : 'bg-indigo-50'
                     }`}>
-                      <AnalyzeLogoIcon className={`w-4 h-4 ${isDark ? 'text-violet-400' : 'text-violet-600'}`} />
+                      <AnalyzeLogoIcon className={`w-4 h-4 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`} />
                     </div>
                     <div className="flex-1 text-left">
                       <div className="font-semibold text-sm">Full Analysis</div>
@@ -313,9 +314,9 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
                     }`}
                   >
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                      isDark ? 'bg-blue-500/10' : 'bg-blue-50'
+                      isDark ? 'bg-indigo-500/10' : 'bg-indigo-50'
                     }`}>
-                      <svg className={`w-4 h-4 ${isDark ? 'text-blue-400' : 'text-blue-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className={`w-4 h-4 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                       </svg>
                     </div>
@@ -333,22 +334,23 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
             <button
               onClick={onReset}
               disabled={anyActionInProgress}
-              className={`group flex items-center justify-center gap-2 font-semibold px-5 py-2.5 rounded-xl transition-all border shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex-1 ${isDark ? 'bg-slate-800/50 text-slate-300 hover:bg-slate-700/50 border-slate-700' : 'bg-white text-slate-700 hover:bg-slate-50 border-slate-300'}`}
+              title="Start Over"
+              className={`group flex items-center justify-center gap-2 font-semibold px-4 sm:px-5 py-2.5 rounded-xl transition-all duration-150 border shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed ${isDark ? 'bg-slate-800/50 text-slate-300 hover:bg-slate-700 active:bg-slate-600 border-slate-700' : 'bg-white text-slate-700 hover:bg-slate-50 active:bg-slate-100 border-slate-300'}`}
             >
               <ResetIcon className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" />
-              <span>Start Over</span>
+              <span className="hidden sm:inline">Start Over</span>
             </button>
           </div>
 
           {/* Batch Processing Progress - Inline below buttons */}
           {isProcessingBatch && batchProgress.total > 0 && (
-            <div className={`mt-4 p-4 rounded-xl border ${
-              isDark 
-                ? 'bg-slate-800/50 border-slate-700/50' 
+            <div className={`mt-3 p-3 rounded-xl border ${
+              isDark
+                ? 'bg-slate-800/50 border-slate-700/50'
                 : 'bg-slate-50 border-slate-200'
             }`}>
               <div className="flex items-center gap-3 mb-2">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-purple-500 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center flex-shrink-0">
                   <AnalyzeLogoIcon className="w-4 h-4 text-white animate-pulse" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -369,7 +371,7 @@ export const CompactGalleryHeader: React.FC<CompactGalleryHeaderProps> = ({
                 isDark ? 'bg-slate-700' : 'bg-slate-200'
               }`}>
                 <div
-                  className="h-full bg-gradient-to-r from-violet-500 to-purple-500 transition-all duration-300"
+                  className="h-full bg-indigo-500 rounded-full transition-all duration-300"
                   style={{ width: `${(batchProgress.current / batchProgress.total) * 100}%` }}
                 />
               </div>

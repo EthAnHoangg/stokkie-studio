@@ -78,11 +78,11 @@ export const ProjectSelector: React.FC<ProjectSelectorProps> = ({
       {/* Project Selector Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all border min-w-[200px] ${
+        className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-150 border min-w-[200px] ${
           isOpen
             ? isDark
-              ? 'bg-blue-500/20 border-blue-500/50 text-blue-300'
-              : 'bg-blue-50 border-blue-300 text-blue-700'
+              ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-300'
+              : 'bg-indigo-50 border-indigo-300 text-indigo-700'
             : isDark
               ? 'bg-slate-800/50 border-slate-700 text-slate-300 hover:bg-slate-700/50'
               : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100'
@@ -113,7 +113,7 @@ export const ProjectSelector: React.FC<ProjectSelectorProps> = ({
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className={`absolute top-full left-0 mt-2 w-80 rounded-xl border shadow-xl z-[100] max-h-96 overflow-y-auto ${
+        <div className={`absolute top-full left-0 right-0 md:right-auto mt-2 md:w-80 rounded-xl border shadow-xl z-[100] max-h-96 overflow-y-auto ${
           isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
         }`}>
           <div className="p-2">
@@ -168,7 +168,7 @@ export const ProjectSelector: React.FC<ProjectSelectorProps> = ({
                         />
                       ) : (
                         <>
-                          <div className={`font-medium text-sm truncate ${isActive ? (isDark ? 'text-blue-300' : 'text-blue-700') : (isDark ? 'text-slate-200' : 'text-slate-900')}`}>
+                          <div className={`font-medium text-sm truncate max-w-[180px] ${isActive ? (isDark ? 'text-indigo-300' : 'text-indigo-700') : (isDark ? 'text-slate-200' : 'text-slate-900')}`} title={project.name}>
                             {project.name}
                           </div>
                           <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>

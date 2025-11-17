@@ -11,7 +11,6 @@ import { CompactGalleryHeader } from './CompactGalleryHeader';
 import { ProjectSelector } from './ProjectSelector';
 import { runStreamingAnalysisForImage, runMetadataOnlyForImage } from '../../services/analysis';
 import { enhanceImage, inpaintImage } from '../../services/geminiService';
-import { DEFAULT_ADJUSTMENTS } from '../../constants';
 
 interface ImageWorkspaceProps {
   batch: BatchImage[];
@@ -221,10 +220,9 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
     resetAllModes();
   };
 
-  const handleHistoryUpdate = (image: BatchImage, result: Omit<EnhancedImageData, 'adjustments'>) => {
-    const newHistoryEntry: EnhancedImageData = { ...result, adjustments: { ...DEFAULT_ADJUSTMENTS } };
+  const handleHistoryUpdate = (image: BatchImage, result: EnhancedImageData) => {
     const newHistory = image.history.slice(0, image.historyIndex + 1);
-    newHistory.push(newHistoryEntry);
+    newHistory.push(result);
     onBatchImageUpdate(image.id, { history: newHistory, historyIndex: newHistory.length - 1 });
   };
 
@@ -311,11 +309,11 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
       <div className="w-full h-full flex items-center justify-center p-6 animate-fade-in">
         <div className="w-full max-w-6xl transform transition-all duration-500 ease-out">
           {/* Workspace Header - Empty State */}
-          <div className="text-center mb-10 animate-slide-down">
-            <h1 className={`text-4xl font-bold mb-3 transition-colors duration-300 bg-gradient-to-r ${isDark ? 'from-indigo-400 via-purple-400 to-pink-400' : 'from-indigo-600 via-purple-600 to-pink-600'} bg-clip-text text-transparent`}>
+          <div className="text-center mb-8 animate-slide-down">
+            <h1 className={`text-2xl font-bold mb-2 transition-colors duration-150 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
               Image Workspace
             </h1>
-            <p className={`text-lg transition-colors duration-300 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+            <p className={`text-sm transition-colors duration-150 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
               Analyze, enhance, and optimize your stock photography with AI
             </p>
           </div>
@@ -346,13 +344,13 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
 
   return (
     <div className="flex flex-col h-full animate-fade-in">
-      <div className={`relative z-10 backdrop-blur-lg border rounded-2xl shadow-lg overflow-hidden transition-all duration-500 ease-out ${isDark ? 'bg-slate-900/40 border-slate-700/50' : 'bg-white border-slate-200'}`}>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-0">
+      <div className={`relative z-10 backdrop-blur-lg border rounded-2xl shadow-lg overflow-hidden transition-all duration-150 ease-out ${isDark ? 'bg-slate-900/40 border-slate-700/50' : 'bg-white border-slate-200'}`}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-0">
             {/* LEFT PANEL: Sticky Image Preview with Header */}
-            <div className={`lg:sticky lg:top-0 lg:self-start lg:max-h-screen lg:overflow-y-auto border-b lg:border-b-0 lg:border-r ${isDark ? 'border-slate-700/50' : 'border-slate-200'}`}>
+            <div className={`md:sticky md:top-0 md:self-start md:max-h-screen md:overflow-y-auto border-b md:border-b-0 md:border-r ${isDark ? 'border-slate-700/50' : 'border-slate-200'}`}>
               {/* Compact Header with Gallery Dropdown */}
               <div className={`sticky top-0 z-50 backdrop-blur-lg border-b ${isDark ? 'bg-slate-900/60 border-slate-700/50' : 'bg-white/90 border-slate-200'}`}>
-                <div className="px-6 py-4 space-y-4">
+                <div className="px-4 py-3 space-y-3">
                   {/* Project Selector */}
                   <ProjectSelector
                     projects={projects}
@@ -430,25 +428,10 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
                 </div>
               </div>
 
-              <div className="p-6 space-y-5">
-                <div className={`p-4 rounded-xl ${isDark ? 'bg-slate-800/30' : 'bg-slate-50'}`}>
-                  <div className="flex items-start gap-3">
-                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-indigo-500/10' : 'bg-indigo-50'}`}>
-                      <svg className={`w-5 h-5 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                      </svg>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h3 className={`text-sm font-semibold mb-1 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
-                        {currentEnhancedData ? 'Image Comparison' : 'Preview'}
-                      </h3>
-                      <p className={`text-xs truncate ${isDark ? 'text-slate-400' : 'text-slate-600'}`} title={selectedImage.file.file.name}>
-                        {selectedImage.file.file.name}
-                      </p>
-                    </div>
-                  </div>
-                </div>
+              {/* Visual Separator */}
+              <div className={`h-px bg-gradient-to-r from-transparent ${isDark ? 'via-slate-700/50' : 'via-slate-300/50'} to-transparent`}></div>
 
+              <div className="p-4 space-y-3">
                 {/* Image Preview with Loading Overlay */}
                 <div className="relative">
                   {currentEnhancedData ? (
@@ -456,13 +439,15 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
                       originalImageUrl={sliderOriginalUrl}
                       enhancedImageUrl={currentEnhancedData.base64}
                       mimeType={selectedImage.file.mimeType}
-                      adjustments={currentEnhancedData.adjustments}
                     />
                   ) : (
-                    <div className={`rounded-xl overflow-hidden border shadow-lg ${isDark ? 'bg-slate-800/50 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
-                      <div className="aspect-video flex items-center justify-center p-4">
-                        <img src={`data:${selectedImage.file.mimeType};base64,${selectedImage.file.base64}`} alt="Selected Image" className="max-w-full max-h-full object-contain rounded-lg" />
-                      </div>
+                    <div className={`relative rounded-xl overflow-hidden border ${isDark ? 'bg-slate-900/30 border-slate-700/50' : 'bg-slate-100/50 border-slate-200'}`}>
+                      <img
+                        src={`data:${selectedImage.file.mimeType};base64,${selectedImage.file.base64}`}
+                        alt="Selected Image"
+                        className="w-full h-auto object-contain"
+                        style={{ maxHeight: '60vh' }}
+                      />
                     </div>
                   )}
 
@@ -470,7 +455,7 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
                   {isWorkspaceLoading && (
                     <div className={`absolute inset-0 rounded-xl flex items-center justify-center backdrop-blur-md ${isDark ? 'bg-slate-900/90' : 'bg-white/90'} animate-fade-in`}>
                       <div className="text-center p-6">
-                        <div className={`w-16 h-16 border-4 border-t-indigo-500 rounded-full animate-spin mx-auto mb-4 ${isDark ? 'border-slate-700' : 'border-slate-300'}`}></div>
+                        <div className="w-12 h-12 border-3 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
                         <p className={`text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                           {workspaceLoadingMessage}
                         </p>
@@ -526,7 +511,7 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
                           )}
                           <button
                             onClick={handleStartAIEditing}
-                            className={`group flex items-center gap-2 px-4 py-2 rounded-lg transition-all text-sm font-medium ${isDark ? 'bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white' : 'bg-gradient-to-r from-violet-500 to-purple-500 hover:from-violet-600 hover:to-purple-600 text-white'}`}
+                            className="group flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-150 text-sm font-medium bg-purple-600 hover:bg-purple-700 active:bg-purple-800 active:scale-[0.98] text-white"
                           >
                             <SparklesIcon className="w-4 h-4 group-hover:rotate-12 transition-transform" />
                             Enhance Image
@@ -577,9 +562,9 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
                     )}
 
                     {selectedImage.status === 'processing' && (
-                      <div className={`rounded-2xl border p-8 ${isDark ? 'bg-slate-800/30 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
+                      <div className={`rounded-2xl border p-6 ${isDark ? 'bg-slate-800/30 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
                         <div className="text-center mb-6">
-                          <div className={`w-16 h-16 border-4 border-t-sky-500 rounded-full animate-spin mx-auto mb-4 ${isDark ? 'border-slate-700' : 'border-slate-300'}`}></div>
+                          <div className="w-12 h-12 border-3 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
                           <h4 className={`text-lg font-semibold mb-2 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                             {selectedImage.metadata && !selectedImage.feedback && !selectedImage.editorialInfo
                               ? 'Generating metadata...'
@@ -734,7 +719,7 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
                         {/* AI Enhance Button */}
                         <button
                           onClick={handleEnhancement}
-                          className={`flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed ${isDark ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white'}`}
+                          className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-medium bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 active:scale-[0.98] text-white transition-all duration-150 disabled:bg-slate-400 disabled:cursor-not-allowed disabled:text-slate-600"
                           disabled={anyActionInProgress || !selectedImage.enhancementPrompt}
                         >
                           <SparklesIcon className="w-5 h-5" />
