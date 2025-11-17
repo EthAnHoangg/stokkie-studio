@@ -500,7 +500,7 @@ export const enhanceImage = async (base64Image: string, mimeType: string, userPr
     
     try {
     const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash-image-preview',
+        model: 'gemini-2.5-flash-image',
         contents: {
             parts: [
                 imagePart,
@@ -598,7 +598,7 @@ IMPORTANT: Do not change anything outside the white masked areas. The black area
         const textPart = { text: enhancedPrompt };
 
     const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash-image-preview',
+        model: 'gemini-2.5-flash-image',
         contents: {
             parts: [
                 originalImagePart,
@@ -831,7 +831,7 @@ export const generateImageVariation = async (base64Image: string, mimeType: stri
 
     const generateSingleVariation = async (): Promise<string> => {
         const response = await ai.models.generateContent({
-            model: 'gemini-2.5-flash-image-preview',
+            model: 'gemini-2.5-flash-image',
             contents: {
                 parts: [
                     imagePart,
