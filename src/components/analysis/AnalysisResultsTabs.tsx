@@ -77,12 +77,12 @@ export const AnalysisResultsTabs: React.FC<AnalysisResultsTabsProps> = ({
     <div className={`backdrop-blur-lg border rounded-2xl shadow-xl overflow-hidden ${isDark ? 'bg-slate-900/40 border-slate-700/50' : 'bg-white border-slate-200'}`}>
       {/* Tab Headers - Compact Design */}
       <div className={`border-b ${isDark ? 'border-slate-700/50' : 'border-slate-200'}`}>
-        <div className="grid grid-cols-4 gap-0">
+        <div className="flex overflow-x-auto scrollbar-hide gap-0">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex flex-col items-center justify-center gap-1.5 px-3 py-3 transition-all relative ${
+              className={`flex-shrink-0 min-w-[90px] flex flex-col items-center justify-center gap-1.5 px-3 py-3 transition-all duration-150 relative ${
                 activeTab === tab.id
                   ? isDark
                     ? 'text-indigo-400 bg-indigo-500/10'
@@ -114,7 +114,7 @@ export const AnalysisResultsTabs: React.FC<AnalysisResultsTabsProps> = ({
       </div>
 
       {/* Tab Content */}
-      <div className="p-8">
+      <div className="p-6">
         {activeTab === 'overview' && (
           <AnalysisResultsSummary
             image={image}

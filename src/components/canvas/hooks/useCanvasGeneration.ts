@@ -167,13 +167,16 @@ export const useCanvasGeneration = ({
     
     let parentCenterY: number;
     let childCenterX: number;
+    const CHILD_W = 200;
+    const CHILD_H = 240;
     if (placement) {
-      childCenterX = placement.x;
+      // Position node so input port (at x:0, y:CHILD_H/2) is exactly at mouse position
+      // Node center = (mouseX + CHILD_W/2, mouseY) puts input port at (mouseX, mouseY)
+      childCenterX = placement.x + CHILD_W / 2;
       parentCenterY = placement.y;
     } else {
       parentCenterY = node.y + node.height / 2;
       const parentRight = node.x + node.width;
-      const CHILD_W = 200;
       const H_GAP = 80;
       childCenterX = parentRight + H_GAP + (CHILD_W / 2);
     }
@@ -192,16 +195,17 @@ export const useCanvasGeneration = ({
       
       setNodes(prev => prev.map(n => {
         if (n.id === newNode.id) {
-          const centerX = n.x + n.width / 2;
-          const centerY = n.y + n.height / 2;
+          // Preserve input port position (at x:0, y:height/2) instead of center
+          const inputPortX = n.x; // Input port is at node.x + 0
+          const inputPortY = n.y + n.height / 2; // Input port is at node.y + height/2
           return {
             ...n,
             imageData: result.base64,
             status: 'complete' as const,
             width: dimensions.width,
             height: dimensions.height,
-            x: centerX - dimensions.width / 2,
-            y: centerY - dimensions.height / 2,
+            x: inputPortX,
+            y: inputPortY - dimensions.height / 2,
             inputPorts: [{ id: 'input', type: 'input', x: 0, y: dimensions.height / 2 }],
             outputPorts: [{ id: 'output', type: 'output', x: dimensions.width, y: dimensions.height / 2 }]
           };
@@ -228,13 +232,16 @@ export const useCanvasGeneration = ({
     if (!node || !node.imageData) return false;
     let parentCenterY: number;
     let childCenterX: number;
+    const CHILD_W = 200;
+    const CHILD_H = 240;
     if (placement) {
-      childCenterX = placement.x;
+      // Position node so input port (at x:0, y:CHILD_H/2) is exactly at mouse position
+      // Node center = (mouseX + CHILD_W/2, mouseY) puts input port at (mouseX, mouseY)
+      childCenterX = placement.x + CHILD_W / 2;
       parentCenterY = placement.y;
     } else {
       parentCenterY = node.y + node.height / 2;
       const parentRight = node.x + node.width;
-      const CHILD_W = 200;
       const H_GAP = 80;
       childCenterX = parentRight + H_GAP + (CHILD_W / 2);
     }
@@ -253,16 +260,17 @@ export const useCanvasGeneration = ({
       
       setNodes(prev => prev.map(n => {
         if (n.id === newNode.id) {
-          const centerX = n.x + n.width / 2;
-          const centerY = n.y + n.height / 2;
+          // Preserve input port position (at x:0, y:height/2) instead of center
+          const inputPortX = n.x; // Input port is at node.x + 0
+          const inputPortY = n.y + n.height / 2; // Input port is at node.y + height/2
           return {
             ...n,
             imageData: results[0] as string,
             status: 'complete' as const,
             width: dimensions.width,
             height: dimensions.height,
-            x: centerX - dimensions.width / 2,
-            y: centerY - dimensions.height / 2,
+            x: inputPortX,
+            y: inputPortY - dimensions.height / 2,
             inputPorts: [{ id: 'input', type: 'input', x: 0, y: dimensions.height / 2 }],
             outputPorts: [{ id: 'output', type: 'output', x: dimensions.width, y: dimensions.height / 2 }]
           };

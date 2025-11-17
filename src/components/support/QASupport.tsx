@@ -651,7 +651,7 @@ export const QASupport: React.FC<QASupportProps> = ({ onError, sessions: externa
                     </button>
                   </div>
                   <img
-                    src={attachedImage.previewUrl}
+                    src={`data:${attachedImage.file.type};base64,${attachedImage.base64}`}
                     alt="Preview"
                     className="max-h-24 rounded-lg border border-slate-700/50"
                   />

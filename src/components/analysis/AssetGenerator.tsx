@@ -167,7 +167,7 @@ export const AssetGenerator: React.FC<{ setError: (error: string | null) => void
                 </button>
             </div>
             <div className="aspect-square rounded-lg overflow-hidden border-2 border-[var(--border-primary)]">
-                <img src={referenceImage.previewUrl} alt="Style Reference" className="w-full h-full object-cover" />
+                <img src={`data:${referenceImage.mimeType};base64,${referenceImage.base64}`} alt="Style Reference" className="w-full h-full object-cover" />
             </div>
             <div className="bg-black/30 p-4 rounded-lg border border-[var(--border-primary)]">
                 <h3 className="text-lg font-semibold text-teal-300 mb-2">AI Style Analysis</h3>

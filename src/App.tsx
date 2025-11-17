@@ -1,12 +1,11 @@
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import type { ImageFile, ImageMetadata, EnhancedImageData, EditorialInfo, BatchImage, ColorAdjustments, GeneratedImage, AppMode, QASession } from './types';
+import type { ImageFile, ImageMetadata, EnhancedImageData, EditorialInfo, BatchImage, GeneratedImage, AppMode, QASession, Project } from './types';
 import { enhanceImage, inpaintImage } from './services/geminiService';
-import { runStreamingAnalysisForImage } from './services/analysis';
+import { runStreamingAnalysisForImage, runMetadataOnlyForImage } from './services/analysis';
 // ImageGenerationPlayground removed; generation moved into Canvas
 import { QASupport } from './components/support/QASupport';
 import { CreativeCanvas } from './components/canvas/CreativeCanvas';
-import { UploadIcon, WarningIcon, PhotoIcon, UserIcon, PaintBrushIcon, QuestionMarkCircleIcon, BrandLogoIcon, AnalyzeLogoIcon } from './components/common/icons';
-import { DEFAULT_ADJUSTMENTS } from './constants';
+import { WarningIcon, UserIcon, PaintBrushIcon, QuestionMarkCircleIcon, BrandLogoIcon, AnalyzeLogoIcon, DashboardIcon } from './components/common/icons';
 import { fileToBase64 } from './utils';
 import { LoadingOverlay } from './components/common/LoadingOverlay';
 import { Dashboard } from './components/dashboard/Dashboard';
@@ -33,10 +32,92 @@ export default function App() {
   // App Mode State
   const [appMode, setAppMode] = useState<AppMode>('dashboard' as AppMode);
   
-  // Upload Mode State
-  const [batch, setBatch] = useState<BatchImage[]>([]);
+  // Project & Upload Mode State
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [isWorkspaceHydrated, setIsWorkspaceHydrated] = useState(false);
+  const [processingProjectId, setProcessingProjectId] = useState<string | null>(null);
+
+  // Derived state: Get active project and its batch
+  const activeProject = useMemo(() =>
+    projects.find(p => p.id === activeProjectId) || null,
+    [projects, activeProjectId]
+  );
+  const batch = useMemo(() => activeProject?.batch || [], [activeProject]);
+
+  // Derived: Only show processing state if the current project is being processed
+  const isProcessingBatch = useMemo(() =>
+    processingProjectId === activeProjectId,
+    [processingProjectId, activeProjectId]
+  );
+
+  // Helper function to update active project's batch
+  const updateActiveBatch = useCallback((updater: (prevBatch: BatchImage[]) => BatchImage[]) => {
+    if (!activeProjectId) return;
+
+    setProjects(prevProjects =>
+      prevProjects.map(project =>
+        project.id === activeProjectId
+          ? { ...project, batch: updater(project.batch), updatedAt: new Date() }
+          : project
+      )
+    );
+  }, [activeProjectId]);
+
+  // Project management functions
+  const createProject = useCallback((name: string = 'New Project') => {
+    const newProject: Project = {
+      id: crypto.randomUUID(),
+      name,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      batch: [],
+      color: undefined
+    };
+    setProjects(prev => [...prev, newProject]);
+    setActiveProjectId(newProject.id);
+    return newProject.id;
+  }, []);
+
+  const deleteProject = useCallback((projectId: string) => {
+    setProjects(prev => prev.filter(p => p.id !== projectId));
+    if (activeProjectId === projectId) {
+      // Switch to another project or create a new one
+      setProjects(prev => {
+        if (prev.length > 0) {
+          setActiveProjectId(prev[0].id);
+        } else {
+          // No projects left, create a default one
+          const defaultProject: Project = {
+            id: crypto.randomUUID(),
+            name: 'My Project',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            batch: [],
+          };
+          setActiveProjectId(defaultProject.id);
+          return [defaultProject];
+        }
+        return prev;
+      });
+    }
+  }, [activeProjectId]);
+
+  const renameProject = useCallback((projectId: string, newName: string) => {
+    setProjects(prev =>
+      prev.map(p =>
+        p.id === projectId
+          ? { ...p, name: newName, updatedAt: new Date() }
+          : p
+      )
+    );
+  }, []);
+
+  const switchProject = useCallback((projectId: string) => {
+    setActiveProjectId(projectId);
+    setSelectedImageId(null); // Clear selection when switching projects
+  }, []);
 
   // Keyboard Navigation for Images
   useEffect(() => {
@@ -61,13 +142,11 @@ export default function App() {
         e.preventDefault();
         const prevIndex = currentIndex > 0 ? currentIndex - 1 : batch.length - 1;
         setSelectedImageId(batch[prevIndex].id);
-        resetAllModes();
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
         // Next image
         e.preventDefault();
         const nextIndex = currentIndex < batch.length - 1 ? currentIndex + 1 : 0;
         setSelectedImageId(batch[nextIndex].id);
-        resetAllModes();
       }
     };
 
@@ -75,21 +154,13 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyPress);
   }, [appMode, batch, selectedImageId]);
   
-  // Generation Mode State
-  const [generatedImages, setGeneratedImages] = useState<GeneratedImage[]>([]);
-  const [isGenerating, setIsGenerating] = useState(false);
-  
   // QA Support State - persisted across tab switches
   const [qaSessions, setQaSessions] = useState<QASession[]>([]);
   
   // Shared State
   const [isUploading, setIsUploading] = useState(false);
-  const [isProcessingBatch, setIsProcessingBatch] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
   const [isApplyingInpainting, setIsApplyingInpainting] = useState(false);
-  const [isInpaintingMode, setIsInpaintingMode] = useState(false);
-  const [isAnalysisMode, setIsAnalysisMode] = useState(false);
-  const [isAIEditingMode, setIsAIEditingMode] = useState(false);
   const [brushSize, setBrushSize] = useState(40);
   const [globalLoadingMessage, setGlobalLoadingMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -178,11 +249,13 @@ export default function App() {
     let cancelled = false;
     (async () => {
       try {
-        const { batch: savedBatch, selectedImageId: savedSelectedId } = await loadWorkspaceFromIDB();
+        const { projects: savedProjects, activeProjectId: savedActiveProjectId, selectedImageId: savedSelectedId } = await loadWorkspaceFromIDB();
         if (cancelled) return;
 
-        if (savedBatch && savedBatch.length > 0) {
-          setBatch(savedBatch);
+        // Load saved projects if they exist
+        if (savedProjects && savedProjects.length > 0) {
+          setProjects(savedProjects);
+          setActiveProjectId(savedActiveProjectId);
           setSelectedImageId(savedSelectedId);
         }
 
@@ -202,198 +275,38 @@ export default function App() {
   useEffect(() => {
     if (!isWorkspaceHydrated) return; // Guard against overwriting on mount
 
-    if (batch.length === 0) {
-      // Clear IDB when batch is empty
+    if (projects.length === 0) {
+      // Clear IDB when no projects exist
       clearWorkspaceFromIDB().catch(console.error);
       return;
     }
 
     // Show warning for large batches
-    if (batch.length > 50) {
-      console.warn(`Large batch detected (${batch.length} images). This may cause storage issues.`);
+    const totalImages = projects.reduce((sum, p) => sum + p.batch.length, 0);
+    if (totalImages > 50) {
+      console.warn(`Large workspace detected (${totalImages} images across ${projects.length} projects). This may cause storage issues.`);
     }
 
-    saveWorkspaceToIDB(batch, selectedImageId).catch(err => {
+    saveWorkspaceToIDB(projects, activeProjectId, selectedImageId).catch(err => {
       console.error('Failed to persist workspace:', err);
       if (err.message?.includes('Storage full')) {
         setError('Storage full. Please remove some images and try again.');
       }
     });
-  }, [batch, selectedImageId, isWorkspaceHydrated]);
+  }, [projects, activeProjectId, selectedImageId, isWorkspaceHydrated]);
   
   const selectedImage = useMemo(() => batch.find(img => img.id === selectedImageId), [batch, selectedImageId]);
-  const currentEnhancedData = useMemo(() => {
-    if (selectedImage && selectedImage.historyIndex > -1) {
-        return selectedImage.history[selectedImage.historyIndex];
-    }
-    return null;
-  }, [selectedImage]);
-  
-  const canUndo = useMemo(() => selectedImage && selectedImage.historyIndex >= 0, [selectedImage]);
-  const canRedo = useMemo(() => selectedImage && selectedImage.historyIndex < selectedImage.history.length - 1, [selectedImage]);
-  
   // Only block UI for uploads, not batch processing (which runs in background)
   const isGlobalLoading = isUploading;
-  const isWorkspaceLoading = (selectedImage?.status === 'processing' && !isProcessingBatch) || isEnhancing || isApplyingInpainting;
-  const anyActionInProgress = isGlobalLoading || isWorkspaceLoading || isProcessingBatch;
-
-  const workspaceLoadingMessage = useMemo(() => {
-    if (isEnhancing) return 'Applying AI enhancements...';
-    if (isApplyingInpainting) return 'Applying AI inpainting...';
-    if (selectedImage?.status === 'processing') return 'Analyzing image...';
-    return '';
-  }, [isEnhancing, isApplyingInpainting, selectedImage?.status]);
-
-
-  const currentImageSourceForEditing = useMemo(() => {
-    if (!selectedImage) return '';
-    return currentEnhancedData ? `data:${selectedImage.file.mimeType};base64,${currentEnhancedData.base64}` : selectedImage.file.previewUrl;
-  }, [selectedImage, currentEnhancedData]);
-
-  const sliderOriginalUrl = useMemo(() => {
-      if (!selectedImage) return '';
-      if (selectedImage.historyIndex <= 0) {
-          return selectedImage.file.previewUrl;
-      }
-      const previousState = selectedImage.history[selectedImage.historyIndex - 1];
-      return `data:${selectedImage.file.mimeType};base64,${previousState.base64}`;
-  }, [selectedImage]);
+  const anyActionInProgress = isGlobalLoading || isProcessingBatch;
 
   const updateBatchImage = useCallback((id: string, updates: Partial<BatchImage>) => {
-      setBatch(currentBatch => 
-          currentBatch.map(image => 
+      updateActiveBatch(currentBatch =>
+          currentBatch.map(image =>
               image.id === id ? { ...image, ...updates } : image
           )
       );
-  }, []);
-
-  // Generation Mode Handlers
-  const handleImageGenerated = useCallback((image: GeneratedImage) => {
-    setGeneratedImages(prev => [image, ...prev]);
-  }, []);
-
-  const handleImageUpdate = useCallback((id: string, updates: Partial<GeneratedImage>) => {
-    setGeneratedImages(prev => 
-      prev.map(image => 
-        image.id === id ? { ...image, ...updates } : image
-      )
-    );
-  }, []);
-
-  const handleImageDelete = useCallback((id: string) => {
-    setGeneratedImages(prev => prev.filter(image => image.id !== id));
-  }, []);
-
-  const handleEditWithAI = useCallback((image: GeneratedImage) => {
-    // Convert GeneratedImage to BatchImage for editing
-    const imageFile: ImageFile = {
-      file: new File([], `generated-${image.id}.png`, { type: 'image/png' }),
-      previewUrl: `data:image/png;base64,${image.base64}`,
-      base64: image.base64,
-      mimeType: 'image/png'
-    };
-
-    const batchImage: BatchImage = {
-      id: `edit-${Date.now()}`,
-      file: imageFile,
-      status: 'complete',
-      feedback: null,
-      metadata: null,
-      editorialInfo: null,
-      history: [],
-      historyIndex: -1,
-      enhancementPrompt: '',
-      error: null
-    };
-
-    // Add to batch and switch to workspace mode
-    setBatch(prev => [batchImage, ...prev]);
-    setSelectedImageId(batchImage.id);
-    setAppMode('workspace');
-    
-    // Activate AI editing mode
-    setTimeout(() => {
-      setIsAIEditingMode(true);
-      setIsInpaintingMode(true);
-    }, 100);
-  }, []);
-
-  // Mode management functions
-  const resetAllModes = () => {
-    setIsInpaintingMode(false);
-    setIsAnalysisMode(false);
-    setIsAIEditingMode(false);
-  };
-
-  const handleStartAnalysis = async () => {
-    if (!selectedImage) return;
-    resetAllModes();
-    setIsAnalysisMode(true);
-    
-    if (selectedImage.status === 'idle') {
-        try {
-            await runStreamingAnalysisForImage(
-                selectedImage, 
-                (updates) => updateBatchImage(selectedImage.id, updates)
-            );
-            } catch (err) {
-            console.error(`Analysis failed for ${selectedImage.id}:`, err);
-                const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred during analysis.';
-            
-            // Provide user-friendly error messages for content blocking
-            let userFriendlyError = errorMessage;
-            if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || 
-                errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') || 
-                errorMessage.includes('safety') || errorMessage.includes('SAFETY') ||
-                errorMessage.includes('blocked at prompt level') || errorMessage.includes('OTHER')) {
-                userFriendlyError = '🚫 Content Analysis Restricted: This image contains content that cannot be automatically analyzed due to platform safety policies. This may include sensitive, copyrighted, or inappropriate material. Please review your image and ensure it meets commercial stock photography guidelines.';
-            }
-            
-            updateBatchImage(selectedImage.id, { status: 'error', error: userFriendlyError });
-        }
-    }
-  };
-
-  const handleReAnalysis = async () => {
-    if (!selectedImage) return;
-    setIsAnalysisMode(true);
-    
-    try {
-      // Use current enhanced version if available, otherwise use original
-      const sourceBase64 = currentEnhancedData ? currentEnhancedData.base64 : selectedImage.file.base64;
-      const imageForAnalysis = {
-        ...selectedImage,
-        file: {
-          ...selectedImage.file,
-          base64: sourceBase64
-        }
-      };
-      
-      await runStreamingAnalysisForImage(
-        imageForAnalysis, 
-        (updates) => updateBatchImage(selectedImage.id, updates)
-      );
-    } catch (err) {
-      console.error(`Re-analysis failed for ${selectedImage.id}:`, err);
-      const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred during re-analysis.';
-      
-      // Provide user-friendly error messages for content blocking
-      let userFriendlyError = errorMessage;
-      if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || 
-          errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') || 
-          errorMessage.includes('safety') || errorMessage.includes('SAFETY') ||
-          errorMessage.includes('blocked at prompt level') || errorMessage.includes('OTHER')) {
-          userFriendlyError = '🚫 Content Re-Analysis Restricted: This image contains content that cannot be automatically analyzed due to platform safety policies. This may include sensitive, copyrighted, or inappropriate material.';
-      }
-      
-      updateBatchImage(selectedImage.id, { status: 'error', error: userFriendlyError });
-    }
-  };
-
-  const handleStartAIEditing = () => {
-    resetAllModes();
-    setIsAIEditingMode(true);
-  };
+  }, [updateActiveBatch]);
 
 
   const handleImageUpload = useCallback(async (files: File[]) => {
@@ -414,17 +327,49 @@ export default function App() {
         };
         newBatchImages.push(newImage);
     }
-    setBatch(currentBatch => [...currentBatch, ...newBatchImages]);
+
+    // If no project exists, create one with the images
+    if (!activeProjectId) {
+      const newProject: Project = {
+        id: crypto.randomUUID(),
+        name: 'My Project',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        batch: newBatchImages,
+      };
+      setProjects([newProject]);
+      setActiveProjectId(newProject.id);
+    } else {
+      // Add to existing project
+      updateActiveBatch(currentBatch => [...currentBatch, ...newBatchImages]);
+    }
+
     if (!selectedImageId && newBatchImages.length > 0) {
         setSelectedImageId(newBatchImages[0].id);
     }
-  }, [selectedImageId]);
+  }, [selectedImageId, activeProjectId, updateActiveBatch]);
 
   const handleAnalyzeRemaining = async () => {
-    setIsProcessingBatch(true);
+    // Guard: Only process if we have an active project
+    if (!activeProjectId || !activeProject) {
+      console.warn('No active project selected');
+      return;
+    }
+
+    setProcessingProjectId(activeProjectId);
     setError(null);
-    const imagesToProcess = batch.filter(img => img.status === 'idle');
+
+    // Explicitly get images from the active project only
+    const currentProjectBatch = activeProject.batch;
+    const imagesToProcess = currentProjectBatch.filter(img => img.status === 'idle');
     const total = imagesToProcess.length;
+
+    console.log(`[Analyze Remaining] Processing ${total} images from project "${activeProject.name}" (ID: ${activeProjectId})`);
+
+    if (total === 0) {
+      setProcessingProjectId(null);
+      return;
+    }
 
     // Initialize progress
     setBatchProgress({ current: 0, total });
@@ -474,113 +419,92 @@ export default function App() {
     // Wait for all batch processing to complete
     await Promise.allSettled(batchPromises);
 
-    setIsProcessingBatch(false);
+    setProcessingProjectId(null);
     setGlobalLoadingMessage('');
     setBatchProgress({ current: 0, total: 0 });
   };
-  
-  const handleHistoryUpdate = (image: BatchImage, result: Omit<EnhancedImageData, 'adjustments'>) => {
-    const newHistoryEntry: EnhancedImageData = { ...result, adjustments: { ...DEFAULT_ADJUSTMENTS } };
-    const newHistory = image.history.slice(0, image.historyIndex + 1);
-    newHistory.push(newHistoryEntry);
-    updateBatchImage(image.id, { history: newHistory, historyIndex: newHistory.length - 1 });
-  };
 
-  const handleEnhancement = async () => {
-      if (!selectedImage) return;
-      setIsEnhancing(true);
-      setError(null);
-      try {
-        // Use current enhanced version if available, otherwise use original
-        const sourceBase64 = currentEnhancedData ? currentEnhancedData.base64 : selectedImage.file.base64;
-        const result = await enhanceImage(sourceBase64, selectedImage.file.mimeType, selectedImage.enhancementPrompt);
-        handleHistoryUpdate(selectedImage, result);
-      } catch (err) {
-        console.error(err);
-        const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
-        
-        // Provide user-friendly error messages for different types of errors
-        if (errorMessage.includes('Unsupported MIME type')) {
-            const mimeMatch = errorMessage.match(/Unsupported MIME type: (.+?)["']/);
-            const mimeType = mimeMatch ? mimeMatch[1] : 'this format';
-            setError(`🚫 Unsupported Image Format: ${mimeType} is not supported for AI enhancement. Please use JPEG, PNG, GIF, or WebP formats.`);
-        } else if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') || 
-            errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') || 
-            errorMessage.includes('safety') || errorMessage.includes('SAFETY') ||
-            errorMessage.includes('blocked at prompt level')) {
-            setError('🚫 AI Enhancement Blocked: This image contains content that cannot be processed by AI enhancement tools due to safety restrictions. This may include sensitive, copyrighted, or inappropriate material that violates platform guidelines.');
-        } else if (errorMessage.includes('File too large') || errorMessage.includes('exceed')) {
-            setError('🚫 File Too Large: Please reduce the image size and try again. Maximum supported size is 20MB.');
-        } else {
-            setError(`🚫 Enhancement Failed: ${errorMessage.includes('ApiError') ? 'Unable to enhance this image. Please try a different image or format.' : errorMessage}`);
-        }
-      } finally {
-        setIsEnhancing(false);
+  const handleAnalyzeRemainingMetadataOnly = async () => {
+    // Guard: Only process if we have an active project
+    if (!activeProjectId || !activeProject) {
+      console.warn('No active project selected');
+      return;
+    }
+
+    setProcessingProjectId(activeProjectId);
+    setError(null);
+
+    // Explicitly get images from the active project only
+    const currentProjectBatch = activeProject.batch;
+    const imagesToProcess = currentProjectBatch.filter(img => img.status === 'idle');
+    const total = imagesToProcess.length;
+
+    console.log(`[Analyze Remaining - Metadata Only] Processing ${total} images from project "${activeProject.name}" (ID: ${activeProjectId})`);
+
+    if (total === 0) {
+      setProcessingProjectId(null);
+      return;
+    }
+
+    // Initialize progress
+    setBatchProgress({ current: 0, total });
+    setGlobalLoadingMessage(`Generating metadata for 0 of ${total} images...`);
+
+    // Track completed images by ID for accurate progress
+    const completedImageIds = new Set<string>();
+
+    const updateProgress = (imageId: string) => {
+      // Atomic update - only add if not already present
+      if (!completedImageIds.has(imageId)) {
+        completedImageIds.add(imageId);
+        const current = completedImageIds.size;
+        setBatchProgress({ current, total });
+        setGlobalLoadingMessage(`Generating metadata for ${current} of ${total} images...`);
       }
-  };
+    };
 
-  const handleStartInpainting = () => {
-    if (selectedImage && selectedImage.historyIndex < selectedImage.history.length - 1) {
-        if(window.confirm("Starting a new edit from here will remove your 'redo' history. Are you sure you want to continue?")) {
-            resetAllModes();
-            setIsInpaintingMode(true);
-            setIsAIEditingMode(true);
+    // Process images concurrently for faster batch processing
+    const batchPromises = imagesToProcess.map(async (image) => {
+        try {
+            await runMetadataOnlyForImage(
+                image,
+                (updates) => updateBatchImage(image.id, updates)
+            );
+            // Mark as completed on success
+            updateProgress(image.id);
+        } catch (err) {
+            console.error(err);
+            const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
+
+            // Provide user-friendly error messages for content blocking
+            let userFriendlyError = errorMessage;
+            if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') ||
+                errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') ||
+                errorMessage.includes('safety') || errorMessage.includes('SAFETY')) {
+                userFriendlyError = '🚫 Metadata Generation Restricted: Platform safety policies prevent automatic metadata generation for this image.';
+            }
+
+            updateBatchImage(image.id, { status: 'error', error: userFriendlyError });
+            // Mark as completed even on error (to track progress)
+            updateProgress(image.id);
         }
-    } else {
-        resetAllModes();
-        setIsInpaintingMode(true);
-        setIsAIEditingMode(true);
-    }
+    });
+
+    // Wait for all batch processing to complete
+    await Promise.allSettled(batchPromises);
+
+    setProcessingProjectId(null);
+    setGlobalLoadingMessage('');
+    setBatchProgress({ current: 0, total: 0 });
   };
-
-
-  const handleBackToChoices = () => {
-    resetAllModes();
-  };
-
-  const handleSaveChanges = () => {
-    if (!selectedImage) return;
-    
-    try {
-      // Determine what to save - enhanced version or original
-      const imageToSave = currentEnhancedData 
-        ? `data:${selectedImage.file.mimeType};base64,${currentEnhancedData.base64}`
-        : selectedImage.file.previewUrl;
-      
-      // Create download link
-      const link = document.createElement('a');
-      link.href = imageToSave;
-      
-      // Generate filename
-      const originalName = selectedImage.file.file.name.split('.')[0];
-      const extension = selectedImage.file.mimeType.split('/')[1];
-      const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
-      const filename = currentEnhancedData 
-        ? `${originalName}_enhanced_${timestamp}.${extension}`
-        : `${originalName}_original_${timestamp}.${extension}`;
-      
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      
-      // Show success message
-      setError(`✅ Image saved as "${filename}"`);
-      setTimeout(() => setError(null), 3000);
-    } catch (err) {
-      console.error('Save failed:', err);
-      setError('Failed to save image. Please try again.');
-    }
-  };
-
-  // Handlers moved to UploadWorkspace component
 
 
   const reset = () => {
-    setBatch([]);
+    if (!activeProjectId) return;
+
+    updateActiveBatch(() => []);
     setSelectedImageId(null);
     setError(null);
-    resetAllModes();
     // Clear persisted data immediately (no confirmation)
     clearWorkspaceFromIDB().catch(console.error);
   };
@@ -589,7 +513,7 @@ export default function App() {
     // Clean up from IndexedDB
     deleteImageFromIDB(imageId).catch(console.error);
 
-    setBatch(currentBatch => {
+    updateActiveBatch(currentBatch => {
       const newBatch = currentBatch.filter(img => img.id !== imageId);
 
       // If we removed the selected image, select another one or clear selection
@@ -599,7 +523,6 @@ export default function App() {
         } else {
           setSelectedImageId(null);
         }
-        resetAllModes();
       }
 
       return newBatch;
@@ -637,25 +560,33 @@ export default function App() {
         }
       }
       
-      setBatch(currentBatch => [...currentBatch, ...newBatchImages]);
-      
+      updateActiveBatch(currentBatch => [...currentBatch, ...newBatchImages]);
+
       // If no image was selected, select the first new image
       if (!selectedImageId && newBatchImages.length > 0) {
         setSelectedImageId(newBatchImages[0].id);
-        resetAllModes();
       }
     } catch (error) {
       console.error('Error adding more images:', error);
       throw error;
     }
-  }, [selectedImageId]);
+  }, [selectedImageId, updateActiveBatch]);
 
   const renderContent = () => {
     return (
       <>
         {/* Dashboard - Keep mounted to preserve state */}
         <div style={{ display: appMode === 'dashboard' ? 'block' : 'none' }}>
-          <Dashboard batch={batch} onNavigate={(m) => setAppMode(m as AppMode)} />
+          <Dashboard
+            batch={batch}
+            projects={projects}
+            activeProjectId={activeProjectId}
+            onNavigate={(m) => setAppMode(m as AppMode)}
+            onCreateProject={() => createProject()}
+            onSwitchProject={setActiveProjectId}
+            onRenameProject={renameProject}
+            onDeleteProject={deleteProject}
+          />
         </div>
         
         {/* Canvas - Keep mounted to preserve imageData in React state */}
@@ -676,14 +607,18 @@ export default function App() {
             isEnhancing={isEnhancing}
             isApplyingInpainting={isApplyingInpainting}
                                       anyActionInProgress={anyActionInProgress}
+            projects={projects}
+            activeProjectId={activeProjectId}
+            onCreateProject={createProject}
+            onSwitchProject={switchProject}
+            onRenameProject={renameProject}
+            onDeleteProject={deleteProject}
             onImageUpload={handleImageUpload}
             onAddMoreImages={addMoreImages}
                                       onAnalyzeRemaining={handleAnalyzeRemaining}
+                                      onAnalyzeRemainingMetadataOnly={handleAnalyzeRemainingMetadataOnly}
                                       onReset={reset}
-            onImageSelect={(id) => {
-              setSelectedImageId(id);
-              resetAllModes();
-            }}
+            onImageSelect={(id) => setSelectedImageId(id)}
             onImageRemove={removeImage}
             onBatchImageUpdate={updateBatchImage}
             setIsUploading={setIsUploading}
@@ -761,11 +696,40 @@ export default function App() {
       >
         <div className="flex flex-col h-full">
           {/* Navigation Items */}
-          <nav className="flex-1 py-4">
-            {/* Primary Workflows Section */}
-            <div className="mb-6">
+          <nav className="flex-1 py-4 flex flex-col">
+            {/* Dashboard - Top */}
+            <div className="space-y-1 px-2 mb-6">
+              <button
+                onClick={() => {
+                  setAppMode('dashboard');
+                  isMobile && setIsMobileSidebarOpen(false);
+                }}
+                className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
+                  appMode === 'dashboard'
+                    ? 'bg-indigo-600 text-white shadow-md'
+                    : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
+                }`}
+                title="Dashboard"
+              >
+                <DashboardIcon className="w-5 h-5 flex-shrink-0" />
+                <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
+                  (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
+                }`}>
+                  Dashboard
+                </span>
+                {/* Tooltip for collapsed state */}
+                {!isSidebarExpanded && !isMobile && (
+                  <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                    Dashboard <span className="text-slate-400 ml-1">(⌘1)</span>
+                  </div>
+                )}
+              </button>
+            </div>
+
+            {/* Workspace Section - Middle */}
+            <div className="mb-6 flex-1">
               <div className={`text-xs font-semibold mb-2 px-4 transition-all duration-300 ${isDark ? 'text-slate-500' : 'text-slate-400'} ${(isSidebarExpanded || isMobile) ? 'opacity-100' : 'opacity-0'}`}>
-                WORKFLOWS
+                WORKSPACE
               </div>
               <div className="space-y-1 px-2">
                 <button
@@ -822,39 +786,8 @@ export default function App() {
               </div>
             </div>
 
-            {/* Secondary Section */}
-            <div className="space-y-1 px-2">
-              <div className={`text-xs font-semibold mb-2 px-2 transition-all duration-300 ${isDark ? 'text-slate-500' : 'text-slate-400'} ${(isSidebarExpanded || isMobile) ? 'opacity-100' : 'opacity-0'}`}>
-                OTHER
-              </div>
-              <button
-                onClick={() => {
-                  setAppMode('dashboard');
-                  isMobile && setIsMobileSidebarOpen(false);
-                }}
-                className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
-                  appMode === 'dashboard'
-                    ? 'bg-indigo-600 text-white shadow-md'
-                    : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
-                }`}
-                title="Dashboard"
-              >
-                <PhotoIcon className="w-5 h-5 flex-shrink-0" />
-                <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
-                  (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
-                }`}>
-                  Dashboard
-                </span>
-                {/* Tooltip for collapsed state */}
-                {!isSidebarExpanded && !isMobile && (
-                  <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                    Dashboard <span className="text-slate-400 ml-1">(⌘1)</span>
-                  </div>
-                )}
-              </button>
-
-              {/* Generate nav removed */}
-
+            {/* Support - Bottom */}
+            <div className="space-y-1 px-2 mt-auto">
               <button
                 onClick={() => {
                   setAppMode('qa');
