@@ -161,3 +161,10 @@ export const BrandLogoIcon: React.FC<{ className?: string }> = ({ className }) =
         <rect x="188" y="208.134" width="28.4738" height="67.6004" rx="14.2369" transform="rotate(-45 188 208.134)" fill="currentColor"/>
     </svg>
 );
+
+export const MergeIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-8 4l4 5m0 0l4-5m-4 5v9m0 0l-4-4m4 4l4-4" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7h6m6 0h6" />
+    </svg>
+);

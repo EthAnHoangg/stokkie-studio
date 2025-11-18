@@ -3,6 +3,7 @@ import type { BatchImage } from '../../types';
 import { fileToBase64 } from '../../utils';
 import { kvGet, kvSet, saveImageToIDB, getManyImagesFromIDB, deleteImageFromIDB } from '../../utils/idb';
 import { ImageVariationModal } from './modals/ImageVariationModal';
+import { MultiInputVariationModal } from './modals/MultiInputVariationModal';
 import { InpaintingModal } from './modals/InpaintingModal';
 import { AssetGenerationModal } from './modals/AssetGenerationModal';
 import { EmptyNodeModal } from './modals/EmptyNodeModal';
@@ -117,6 +118,16 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     isOpen: false,
     nodeId: null
   });
+
+  // Multi-input variation modal state
+  const [multiInputVariationModal, setMultiInputVariationModal] = useState<{
+    isOpen: boolean;
+    nodeIds: [string, string] | null;
+  }>({
+    isOpen: false,
+    nodeIds: null
+  });
+
   const [analysisModal, setAnalysisModal] = useState<{
     isOpen: boolean;
     nodeId: string | null;
@@ -786,6 +797,33 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     await generateVariation(sourceId, variationPrompt, placement);
   };
 
+  const handleGenerateMultiInputVariation = async (nodeIds: [string, string]) => {
+    // Validate that we have exactly 2 nodes with images
+    const validNodes = nodes.filter(n => nodeIds.includes(n.id) && n.imageData);
+    if (validNodes.length !== 2) return;
+
+    setContextMenu(null);
+    // Clear connection drawing state
+    setIsDrawingConnection(false);
+    setConnectionStart(null);
+    setConnectionEnd(null);
+    setMultiInputVariationModal({ isOpen: true, nodeIds });
+  };
+
+  const handleConfirmMultiInputVariation = async (
+    variationPrompt: string,
+    templateType?: 'blend' | 'style-transfer' | 'combine'
+  ) => {
+    if (!multiInputVariationModal.nodeIds) return;
+
+    setMultiInputVariationModal({ isOpen: false, nodeIds: null });
+    await generateMultiInputVariation(
+      multiInputVariationModal.nodeIds,
+      variationPrompt,
+      templateType
+    );
+  };
+
   const handleGenerateAssets = async (nodeId: string) => {
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return;
@@ -1396,7 +1434,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     return () => window.removeEventListener('resize', updateCanvasSize);
   }, [requestRender]);
 
-  const { generateForNode, enhanceNode, inpaintNode, generateAssets, addToGallery, generateVariation, enhanceTextPrompt, generateImages, generateAssetsViaPanel, suggestAssets } = useCanvasGeneration({
+  const { generateForNode, enhanceNode, inpaintNode, generateAssets, addToGallery, generateVariation, generateMultiInputVariation, enhanceTextPrompt, generateImages, generateAssetsViaPanel, suggestAssets } = useCanvasGeneration({
     nodes,
     setNodes,
     setConnections,
@@ -1408,9 +1446,9 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   const enhancedHandleMouseMove = handleMouseMove;
 
   return (
-    <div className="h-full w-full">
+    <div className="h-full w-full" onContextMenu={(e) => e.preventDefault()}>
       {/* Main Canvas */}
-      <div className="h-full w-full relative">
+      <div className="h-full w-full relative" onContextMenu={(e) => e.preventDefault()}>
         <Toolbars
           isDark={isDark}
           activeTool={activeTool}
@@ -1447,12 +1485,12 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
 
 
         {/* Canvas */}
-        <div ref={containerRef} className="w-full h-full relative">
+        <div ref={containerRef} className="w-full h-full relative" onContextMenu={(e) => e.preventDefault()}>
           <canvas
             ref={canvasRef}
             className="w-full h-full cursor-default"
-            aria-label="Canvas workspace. Use V for Select, H or Space for Hand/Pan. Cmd/Ctrl + Plus/Minus to zoom."
-            title="Canvas: V=Select, H/Space=Hand, Cmd/Ctrl +/−=Zoom, Shift+F=Fit"
+            aria-label="Canvas workspace. Use V for Select, H or Space for Hand/Pan. Shift+Click to add to selection. Cmd/Ctrl + Plus/Minus to zoom."
+            title="Canvas: V=Select, H/Space=Hand, Shift+Click=Add to selection, Cmd/Ctrl +/−=Zoom, Shift+F=Fit"
             onMouseDown={handleMouseDown}
             onMouseMove={enhancedHandleMouseMove}
             onMouseUp={handleMouseUp}
@@ -1481,6 +1519,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
           onDeleteNode={handleDeleteNode}
           onInpaint={handleApplyInpaint}
           onGenerateVariation={handleGenerateVariation}
+          onGenerateMultiInputVariation={handleGenerateMultiInputVariation}
           onGenerateAssets={handleGenerateAssets}
           onDeepAnalyze={handleDeepAnalyze}
           onBatchDeepAnalyze={handleBatchDeepAnalyze}
@@ -1577,6 +1616,27 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
             mimeType={node.mimeType || 'image/png'}
             onConfirm={handleConfirmVariation}
             onCancel={() => setVariationModal({ isOpen: false, nodeId: null })}
+          />
+        );
+      })()}
+
+      {/* Multi-Input Variation Modal */}
+      {multiInputVariationModal.isOpen && (() => {
+        if (!multiInputVariationModal.nodeIds) return null;
+
+        const sourceNodes = nodes.filter(n => multiInputVariationModal.nodeIds!.includes(n.id));
+        if (sourceNodes.length !== 2 || !sourceNodes[0].imageData || !sourceNodes[1].imageData) return null;
+
+        return (
+          <MultiInputVariationModal
+            isOpen={multiInputVariationModal.isOpen}
+            images={sourceNodes.map(n => ({
+              nodeId: n.id,
+              imageData: n.imageData!,
+              mimeType: n.mimeType || 'image/png'
+            }))}
+            onConfirm={handleConfirmMultiInputVariation}
+            onCancel={() => setMultiInputVariationModal({ isOpen: false, nodeIds: null })}
           />
         );
       })()}

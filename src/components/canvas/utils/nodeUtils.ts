@@ -9,7 +9,7 @@ export const createImageNode = (
 ): CanvasNode => {
   const nodeWidth = 200;
   const nodeHeight = 240;
-  
+
   return {
     id: `node-${Date.now()}-${Math.random()}`,
     type: 'image',
@@ -23,6 +23,41 @@ export const createImageNode = (
     selected: false,
     parentId,
     inputPorts: [{ id: 'input', type: 'input', x: 0, y: nodeHeight / 2 }],
+    outputPorts: [{ id: 'output', type: 'output', x: nodeWidth, y: nodeHeight / 2 }]
+  };
+};
+
+/**
+ * Create a multi-input variation node with 2 input ports
+ * Used for combining/blending 2 source images into a new image
+ */
+export const createMultiInputNode = (
+  x: number,
+  y: number,
+  parentIds: [string, string]
+): CanvasNode => {
+  const nodeWidth = 200;
+  const nodeHeight = 240;
+
+  // Create 2 input ports positioned vertically at 33% and 67% height
+  const inputPorts: NodePort[] = [
+    { id: 'input-0', type: 'input', x: 0, y: nodeHeight * 0.33 },
+    { id: 'input-1', type: 'input', x: 0, y: nodeHeight * 0.67 }
+  ];
+
+  return {
+    id: `node-${Date.now()}-${Math.random()}`,
+    type: 'multi-input-variation',
+    x: x - nodeWidth / 2,
+    y: y - nodeHeight / 2,
+    width: nodeWidth,
+    height: nodeHeight,
+    imageData: '', // Initially empty, filled after generation
+    mimeType: 'image/png',
+    status: 'processing',
+    selected: false,
+    parentId: undefined, // Multi-input nodes don't have single parent
+    inputPorts,
     outputPorts: [{ id: 'output', type: 'output', x: nodeWidth, y: nodeHeight / 2 }]
   };
 };
