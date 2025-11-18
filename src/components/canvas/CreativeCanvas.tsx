@@ -1446,9 +1446,9 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   const enhancedHandleMouseMove = handleMouseMove;
 
   return (
-    <div className="h-full w-full">
+    <div className="h-full w-full" onContextMenu={(e) => e.preventDefault()}>
       {/* Main Canvas */}
-      <div className="h-full w-full relative">
+      <div className="h-full w-full relative" onContextMenu={(e) => e.preventDefault()}>
         <Toolbars
           isDark={isDark}
           activeTool={activeTool}
@@ -1485,12 +1485,12 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
 
 
         {/* Canvas */}
-        <div ref={containerRef} className="w-full h-full relative">
+        <div ref={containerRef} className="w-full h-full relative" onContextMenu={(e) => e.preventDefault()}>
           <canvas
             ref={canvasRef}
             className="w-full h-full cursor-default"
-            aria-label="Canvas workspace. Use V for Select, H or Space for Hand/Pan. Cmd/Ctrl + Plus/Minus to zoom."
-            title="Canvas: V=Select, H/Space=Hand, Cmd/Ctrl +/−=Zoom, Shift+F=Fit"
+            aria-label="Canvas workspace. Use V for Select, H or Space for Hand/Pan. Shift+Click to add to selection. Cmd/Ctrl + Plus/Minus to zoom."
+            title="Canvas: V=Select, H/Space=Hand, Shift+Click=Add to selection, Cmd/Ctrl +/−=Zoom, Shift+F=Fit"
             onMouseDown={handleMouseDown}
             onMouseMove={enhancedHandleMouseMove}
             onMouseUp={handleMouseUp}
