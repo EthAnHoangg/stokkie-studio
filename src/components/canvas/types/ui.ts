@@ -10,6 +10,7 @@ export interface ContextMenuProps {
   onDeleteNode: (nodeId: string) => void;
   onInpaint: (nodeId: string) => void;
   onGenerateVariation: (nodeId: string) => void;
+  onGenerateMultiInputVariation: (nodeIds: [string, string]) => void;
   onGenerateAssets: (nodeId: string) => void;
   onDeepAnalyze: (nodeId: string) => void;
   onBatchDeepAnalyze?: (nodeIds: string[]) => void; // Batch analysis

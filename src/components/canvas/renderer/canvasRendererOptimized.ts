@@ -58,6 +58,19 @@ export function clearImageCache(nodeId?: string) {
 }
 
 /**
+ * Precache an ImageBitmap for a node to avoid rendering delay
+ * Call this before updating node state to ensure immediate rendering
+ */
+export async function precacheImageBitmap(nodeId: string, imageData: string, mimeType: string): Promise<void> {
+  return loadImageBitmap(nodeId, imageData, mimeType).then(() => {
+    // ImageBitmap is now cached and ready for rendering
+  }).catch(err => {
+    console.warn('Failed to precache image bitmap:', err);
+    // Non-critical - renderer will load it on-demand
+  });
+}
+
+/**
  * Cleanup all resources
  */
 export function cleanup() {
@@ -529,7 +542,9 @@ function drawNodeHeader(
   ctx.font = `600 ${fontSize(11)}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
   ctx.textAlign = 'left';
   (ctx as any).letterSpacing = '0.5px';
-  const displayType = node.type === 'empty' ? 'IMAGE' : node.type.toUpperCase();
+  const displayType = node.type === 'empty' ? 'IMAGE'
+    : node.type === 'multi-input-variation' ? 'MULTI-INPUT'
+    : node.type.toUpperCase();
   ctx.fillText(displayType, node.x + 16, node.y + 25);
 }
 

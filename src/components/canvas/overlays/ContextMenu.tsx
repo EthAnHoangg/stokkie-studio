@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useLayoutEffect, useState } from 'react';
-import { PaintBrushIcon, DownloadIcon, UploadIcon } from '../../common/icons';
+import { PaintBrushIcon, DownloadIcon, UploadIcon, MergeIcon } from '../../common/icons';
 import type { ContextMenuProps } from '../types/ui';
 
 export const ContextMenu: React.FC<ContextMenuProps> = ({
@@ -12,6 +12,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   onDeleteNode,
   onInpaint,
   onGenerateVariation,
+  onGenerateMultiInputVariation,
   onGenerateAssets,
   onDeepAnalyze,
   onBatchDeepAnalyze,
@@ -94,6 +95,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
     selectedNodeIds.includes(n.id) && n.imageData && n.type !== 'empty' && n.type !== 'analysis'
   );
   const canBatchAnalyze = selectedNodesWithImages.length > 1;
+  const canMultiInputVariation = selectedNodesWithImages.length === 2;
 
   return (
     <>
@@ -244,6 +246,21 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               </svg>
               <span>Create Variation</span>
             </button>
+
+            {canMultiInputVariation && (
+              <button
+                onClick={() => {
+                  onGenerateMultiInputVariation(selectedNodesWithImages.map(n => n.id) as [string, string]);
+                  onClose();
+                }}
+                className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${
+                  isDark ? 'text-slate-200 hover:bg-slate-700' : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <MergeIcon className={`w-4 h-4 ${isDark ? 'text-purple-400' : 'text-purple-500'}`} />
+                <span>Multi-Input Variation</span>
+              </button>
+            )}
 
             <button
               onClick={() => onGenerateAssets(contextMenu.nodeId)}

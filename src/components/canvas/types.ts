@@ -7,7 +7,7 @@ export interface NodePort {
 
 export interface CanvasNode {
   id: string;
-  type: 'image' | 'generate' | 'enhance' | 'inpaint' | 'upload' | 'empty' | 'analysis';
+  type: 'image' | 'generate' | 'enhance' | 'inpaint' | 'upload' | 'empty' | 'analysis' | 'multi-input-variation';
   x: number;
   y: number;
   width: number;
