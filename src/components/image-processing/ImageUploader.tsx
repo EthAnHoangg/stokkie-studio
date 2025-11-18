@@ -137,40 +137,65 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, set
     <div className="w-full max-w-5xl mx-auto">
       {/* Unified Card - Upload + Features in one cohesive design */}
       <div
-        className={`relative backdrop-blur-sm border-2 border-dashed rounded-3xl overflow-hidden transition-all duration-300 shadow-xl ${
+        className={`relative backdrop-blur-md border rounded-3xl overflow-hidden transition-all duration-300 ${
           isDragging
             ? isDark
-              ? 'bg-indigo-500/20 border-indigo-500 shadow-2xl shadow-indigo-500/20 scale-[1.01]'
-              : 'bg-indigo-50 border-indigo-500 shadow-2xl shadow-indigo-500/30 scale-[1.01]'
+              ? 'bg-gradient-to-br from-indigo-900/40 via-purple-900/30 to-slate-900/40 border-indigo-400/60 shadow-2xl shadow-indigo-500/30 scale-[1.02]'
+              : 'bg-gradient-to-br from-indigo-50 via-purple-50 to-white border-indigo-400 shadow-2xl shadow-indigo-400/40 scale-[1.02]'
             : isDark
-              ? 'bg-slate-800/40 border-slate-600/50 hover:border-indigo-500/50 hover:bg-slate-800/60 hover:shadow-indigo-500/10'
-              : 'bg-white/60 border-slate-300 hover:border-indigo-400 hover:bg-white/80 hover:shadow-indigo-500/20'
+              ? 'bg-gradient-to-br from-slate-800/80 via-slate-800/60 to-slate-900/80 border-slate-700/50 hover:border-indigo-500/60 hover:shadow-xl hover:shadow-indigo-500/10 shadow-lg'
+              : 'bg-gradient-to-br from-white via-slate-50 to-white border-slate-200 hover:border-indigo-300 hover:shadow-xl hover:shadow-indigo-400/20 shadow-lg'
         }`}
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
         onDragOver={handleDragOver}
         onDrop={handleDrop}
       >
-        <div className="grid md:grid-cols-[1fr_300px] gap-0">
-          {/* Left: Main Upload Area - More compact */}
-          <div className="flex flex-col items-center justify-center p-10 text-center border-r border-slate-700/30">
-            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-5 transition-transform duration-300 ${isDark ? 'bg-indigo-600/20' : 'bg-indigo-100'} ${isDragging ? 'scale-125' : 'scale-100'}`}>
-              <UploadIcon className={`w-8 h-8 transition-colors ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`} />
+        {/* Decorative gradient overlay when dragging */}
+        {isDragging && (
+          <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/10 via-purple-500/10 to-transparent pointer-events-none animate-pulse" />
+        )}
+
+        <div className="grid md:grid-cols-[1fr_300px] gap-0 relative">
+          {/* Left: Main Upload Area */}
+          <div className={`flex flex-col items-center justify-center p-10 text-center ${
+            isDark ? 'border-r border-slate-700/40' : 'border-r border-slate-200'
+          }`}>
+            {/* Icon with gradient background */}
+            <div className={`relative w-20 h-20 rounded-2xl flex items-center justify-center mb-6 transition-all duration-300 ${
+              isDragging ? 'scale-110 rotate-3' : 'scale-100'
+            }`}>
+              <div className={`absolute inset-0 rounded-2xl blur-xl ${
+                isDark ? 'bg-indigo-500/30' : 'bg-indigo-400/40'
+              }`} />
+              <div className={`relative w-full h-full rounded-2xl flex items-center justify-center ${
+                isDark
+                  ? 'bg-gradient-to-br from-indigo-600/30 to-purple-600/30 border border-indigo-500/30'
+                  : 'bg-gradient-to-br from-indigo-100 to-purple-100 border border-indigo-200'
+              }`}>
+                <UploadIcon className={`w-9 h-9 transition-colors ${
+                  isDark ? 'text-indigo-300' : 'text-indigo-600'
+                }`} />
+              </div>
             </div>
 
-            <h2 className={`text-xl font-bold mb-2 ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
+            <h2 className={`text-2xl font-bold mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
               {isDragging ? 'Drop your images here' : 'Upload Your Images'}
             </h2>
-            <p className={`mb-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+            <p className={`text-base mb-1 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
               Drag & drop, paste, or click to browse
             </p>
-            <p className={`text-xs mb-6 ${isDark ? 'text-slate-500' : 'text-slate-600'}`}>
+            <p className={`text-sm mb-8 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               JPEG, PNG, GIF, WebP • Max 20MB each
             </p>
 
-            <label htmlFor="file-upload" className="cursor-pointer inline-flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold px-6 py-2.5 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105">
+            <label htmlFor="file-upload" className={`cursor-pointer inline-flex items-center gap-2.5 font-semibold px-8 py-3.5 rounded-xl transition-all duration-200 transform hover:scale-105 hover:shadow-2xl ${
+              isDark
+                ? 'bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 hover:from-indigo-500 hover:via-purple-500 hover:to-indigo-500 text-white shadow-lg shadow-indigo-600/50'
+                : 'bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 hover:from-indigo-700 hover:via-purple-700 hover:to-indigo-700 text-white shadow-lg shadow-indigo-400/50'
+            }`}>
               <UploadIcon className="w-5 h-5" />
-              Select Images
+              <span>Select Images</span>
             </label>
             <input
               id="file-upload"
@@ -182,28 +207,47 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, set
             />
 
             {/* Keyboard Shortcut Hint */}
-            <div className={`mt-5 flex items-center gap-2 text-xs ${isDark ? 'text-slate-500' : 'text-slate-600'}`}>
-              <kbd className={`px-2 py-1 rounded border font-mono ${isDark ? 'bg-slate-700/50 border-slate-600/50' : 'bg-slate-100 border-slate-300'}`}>Ctrl</kbd>
-              <span>+</span>
-              <kbd className={`px-2 py-1 rounded border font-mono ${isDark ? 'bg-slate-700/50 border-slate-600/50' : 'bg-slate-100 border-slate-300'}`}>V</kbd>
+            <div className={`mt-6 flex items-center gap-2 text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              <kbd className={`px-2.5 py-1.5 rounded-lg border font-mono text-xs font-semibold ${
+                isDark
+                  ? 'bg-slate-800 border-slate-600 text-slate-300 shadow-sm'
+                  : 'bg-white border-slate-300 text-slate-700 shadow-sm'
+              }`}>Ctrl</kbd>
+              <span className="text-slate-500">+</span>
+              <kbd className={`px-2.5 py-1.5 rounded-lg border font-mono text-xs font-semibold ${
+                isDark
+                  ? 'bg-slate-800 border-slate-600 text-slate-300 shadow-sm'
+                  : 'bg-white border-slate-300 text-slate-700 shadow-sm'
+              }`}>V</kbd>
               <span>to paste</span>
             </div>
           </div>
 
           {/* Right: Features - Integrated sidebar */}
-          <div className={`flex flex-col justify-center p-6 space-y-4 ${isDark ? 'bg-slate-900/40' : 'bg-slate-50/80'}`}>
-            <div className="mb-2">
-              <h3 className={`text-sm font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+          <div className={`flex flex-col justify-center p-8 space-y-5 ${
+            isDark
+              ? 'bg-gradient-to-br from-slate-900/60 to-slate-900/40'
+              : 'bg-gradient-to-br from-slate-50/80 to-white/80'
+          }`}>
+            <div className="mb-1">
+              <h3 className={`text-xs font-bold uppercase tracking-widest ${
+                isDark ? 'text-indigo-400' : 'text-indigo-600'
+              }`}>
                 What You Get
               </h3>
             </div>
 
-            <div className="flex items-start gap-3">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-emerald-500/20' : 'bg-emerald-100'}`}>
+            {/* Feature Items */}
+            <div className="flex items-start gap-3.5">
+              <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm ${
+                isDark
+                  ? 'bg-gradient-to-br from-emerald-600/20 to-emerald-700/10 border border-emerald-500/20'
+                  : 'bg-gradient-to-br from-emerald-100 to-emerald-50 border border-emerald-200'
+              }`}>
                 <span className="text-xl">⚡</span>
               </div>
               <div>
-                <h4 className={`text-sm font-semibold mb-0.5 ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
+                <h4 className={`text-sm font-bold mb-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   Fast Analysis
                 </h4>
                 <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
@@ -212,12 +256,16 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, set
               </div>
             </div>
 
-            <div className="flex items-start gap-3">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-blue-500/20' : 'bg-blue-100'}`}>
+            <div className="flex items-start gap-3.5">
+              <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm ${
+                isDark
+                  ? 'bg-gradient-to-br from-blue-600/20 to-blue-700/10 border border-blue-500/20'
+                  : 'bg-gradient-to-br from-blue-100 to-blue-50 border border-blue-200'
+              }`}>
                 <span className="text-xl">🎯</span>
               </div>
               <div>
-                <h4 className={`text-sm font-semibold mb-0.5 ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
+                <h4 className={`text-sm font-bold mb-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   Smart Feedback
                 </h4>
                 <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
@@ -226,12 +274,16 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, set
               </div>
             </div>
 
-            <div className="flex items-start gap-3">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-purple-500/20' : 'bg-purple-100'}`}>
+            <div className="flex items-start gap-3.5">
+              <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm ${
+                isDark
+                  ? 'bg-gradient-to-br from-purple-600/20 to-purple-700/10 border border-purple-500/20'
+                  : 'bg-gradient-to-br from-purple-100 to-purple-50 border border-purple-200'
+              }`}>
                 <span className="text-xl">✨</span>
               </div>
               <div>
-                <h4 className={`text-sm font-semibold mb-0.5 ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
+                <h4 className={`text-sm font-bold mb-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   Auto Enhance
                 </h4>
                 <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
@@ -240,12 +292,16 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, set
               </div>
             </div>
 
-            <div className="flex items-start gap-3">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-amber-500/20' : 'bg-amber-100'}`}>
+            <div className="flex items-start gap-3.5">
+              <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm ${
+                isDark
+                  ? 'bg-gradient-to-br from-amber-600/20 to-amber-700/10 border border-amber-500/20'
+                  : 'bg-gradient-to-br from-amber-100 to-amber-50 border border-amber-200'
+              }`}>
                 <span className="text-xl">📋</span>
               </div>
               <div>
-                <h4 className={`text-sm font-semibold mb-0.5 ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
+                <h4 className={`text-sm font-bold mb-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   SEO Metadata
                 </h4>
                 <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
