@@ -299,29 +299,74 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
           
           {/* Zoom Menu */}
           {showZoomMenu && (
-            <div className={`absolute bottom-full left-0 mb-2 w-48 rounded-lg shadow-lg border backdrop-blur-sm ${isDark ? 'bg-slate-800/95 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
+            <div className={`absolute bottom-full left-0 mb-2 w-64 rounded-lg shadow-lg border backdrop-blur-sm ${isDark ? 'bg-slate-800/95 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
+              {/* Zoom Slider */}
+              <div className="px-4 pt-4 pb-2">
+                <div className="flex items-center justify-between mb-2">
+                  <span className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Zoom Level</span>
+                  <span className={`text-xs font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{zoomPercent}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="10"
+                  max="300"
+                  value={zoomPercent}
+                  onChange={(e) => setViewport(prev => ({ ...prev, zoom: parseInt(e.target.value) / 100 }))}
+                  className={`w-full h-2 rounded-lg appearance-none cursor-pointer ${
+                    isDark ? 'bg-slate-700' : 'bg-slate-200'
+                  }`}
+                  style={{
+                    background: isDark
+                      ? `linear-gradient(to right, #6366f1 0%, #6366f1 ${((zoomPercent - 10) / 290) * 100}%, #334155 ${((zoomPercent - 10) / 290) * 100}%, #334155 100%)`
+                      : `linear-gradient(to right, #6366f1 0%, #6366f1 ${((zoomPercent - 10) / 290) * 100}%, #e2e8f0 ${((zoomPercent - 10) / 290) * 100}%, #e2e8f0 100%)`
+                  }}
+                />
+
+                {/* Preset Zoom Levels */}
+                <div className="flex items-center gap-1 mt-3">
+                  {[25, 50, 100, 200].map((preset) => (
+                    <button
+                      key={preset}
+                      onClick={() => {
+                        setViewport(prev => ({ ...prev, zoom: preset / 100 }));
+                      }}
+                      className={`flex-1 px-2 py-1 text-xs rounded transition-colors ${
+                        zoomPercent === preset
+                          ? 'bg-indigo-600 text-white'
+                          : isDark
+                          ? 'bg-slate-700 text-slate-300 hover:bg-slate-600'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      {preset}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className={`h-px my-2 ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`} />
+
+              {/* Quick Actions */}
               <div className="py-1">
-                <button 
+                <button
                   onClick={() => {
                     setViewport(prev => ({ ...prev, zoom: Math.min(3, prev.zoom + 0.1) }));
-                    setShowZoomMenu(false);
                   }}
                   className={`w-full px-4 py-2 text-left text-sm flex justify-between items-center hover:bg-slate-100 dark:hover:bg-slate-700/50 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}
                 >
                   <span>Zoom in</span>
                   <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>⌘ =</span>
                 </button>
-                <button 
+                <button
                   onClick={() => {
                     setViewport(prev => ({ ...prev, zoom: Math.max(0.1, prev.zoom - 0.1) }));
-                    setShowZoomMenu(false);
                   }}
                   className={`w-full px-4 py-2 text-left text-sm flex justify-between items-center hover:bg-slate-100 dark:hover:bg-slate-700/50 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}
                 >
                   <span>Zoom out</span>
                   <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>⌘ -</span>
                 </button>
-                <button 
+                <button
                   onClick={() => {
                     onResetView();
                     setShowZoomMenu(false);
@@ -331,7 +376,7 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
                   <span>Zoom to fit</span>
                   <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>⇧ F</span>
                 </button>
-                <button 
+                <button
                   onClick={() => {
                     if (selectedCount > 0) {
                       onZoomToSelection();

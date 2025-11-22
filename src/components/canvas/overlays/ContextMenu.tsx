@@ -250,7 +250,11 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             {canMultiInputVariation && (
               <button
                 onClick={() => {
-                  onGenerateMultiInputVariation(selectedNodesWithImages.map(n => n.id) as [string, string]);
+                  // Preserve selection order by using selectedNodeIds order
+                  const orderedIds = Array.from(selectedNodeIds).filter(id =>
+                    selectedNodesWithImages.some(n => n.id === id)
+                  );
+                  onGenerateMultiInputVariation(orderedIds as [string, string]);
                   onClose();
                 }}
                 className={`w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 transition-colors ${

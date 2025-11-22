@@ -13,6 +13,8 @@ import { GenerationPanel } from './overlays/GenerationPanel';
 import { GalleryPanel } from './overlays/GalleryPanel';
 import { Toolbars } from './overlays/Toolbars';
 import { EmptyState } from './overlays/EmptyState';
+import { ShortcutsHelpModal } from './overlays/ShortcutsHelpModal';
+import { CommandPalette } from './overlays/CommandPalette';
 import { renderCanvasOptimized, clearImageCache, cleanup } from './renderer/canvasRendererOptimized';
 import { useCanvasInteractions } from './hooks/useCanvasInteractions';
 import type { CanvasNode, Connection, Viewport, Tool } from './types';
@@ -153,6 +155,12 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   const [showGalleryPanel, setShowGalleryPanel] = useState(false);
   const [galleryImages, setGalleryImages] = useState<Array<{ id: string; base64: string; prompt: string; createdAt: Date }>>([]);
 
+  // Shortcuts help modal state
+  const [showShortcutsModal, setShowShortcutsModal] = useState(false);
+
+  // Command palette state
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
+
   // Empty node generation state
   const [emptyNodeGenModal, setEmptyNodeGenModal] = useState<{
     isOpen: boolean;
@@ -278,7 +286,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
   useEffect(() => {
     if (!isHydrated) return;
     // Find nodes with missing imageData for any image-bearing node types
-    const IMAGE_BEARING_TYPES = new Set(['image', 'generate', 'enhance', 'inpaint', 'upload']);
+    const IMAGE_BEARING_TYPES = new Set(['image', 'generate', 'enhance', 'inpaint', 'upload', 'multi-input-variation']);
     const missingIds = nodes
       .filter(n => IMAGE_BEARING_TYPES.has(n.type as any) && !n.imageData)
       .map(n => n.id);
@@ -812,13 +820,15 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
 
   const handleConfirmMultiInputVariation = async (
     variationPrompt: string,
+    orderedNodeIds: [string, string],
     templateType?: 'blend' | 'style-transfer' | 'combine'
   ) => {
     if (!multiInputVariationModal.nodeIds) return;
 
     setMultiInputVariationModal({ isOpen: false, nodeIds: null });
+    // Use the ordered node IDs from the modal (potentially swapped)
     await generateMultiInputVariation(
-      multiInputVariationModal.nodeIds,
+      orderedNodeIds,
       variationPrompt,
       templateType
     );
@@ -1391,6 +1401,134 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
     }
   };
 
+  // Define command palette commands
+  const paletteCommands = React.useMemo(() => [
+    // Node commands
+    {
+      id: 'add-empty-node',
+      label: 'Add Empty Node',
+      description: 'Create a new empty node on canvas',
+      keywords: ['create', 'new', 'empty', 'node'],
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>,
+      action: handleAddEmptyNode,
+      category: 'nodes' as const
+    },
+    // AI operations
+    {
+      id: 'ai-generation',
+      label: 'Open AI Generation Panel',
+      description: 'Generate images with AI',
+      keywords: ['ai', 'generate', 'create', 'image'],
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3l9 4.5v9L12 21l-9-4.5v-9L12 3z"/><path d="M12 12l9-4.5M12 12v9M12 12L3 7.5"/></svg>,
+      action: () => setShowGenerationPanel(true),
+      category: 'ai' as const
+    },
+    {
+      id: 'gallery',
+      label: 'Open Gallery',
+      description: 'View generated images',
+      keywords: ['gallery', 'images', 'generated'],
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg>,
+      action: () => setShowGalleryPanel(true),
+      category: 'ai' as const
+    },
+    // View commands
+    {
+      id: 'zoom-fit',
+      label: 'Zoom to Fit',
+      description: 'Reset view to fit all content',
+      keywords: ['zoom', 'fit', 'reset', 'view'],
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>,
+      action: handleZoomToSelection,
+      category: 'view' as const
+    },
+    {
+      id: 'reset-view',
+      label: 'Reset View',
+      description: 'Reset zoom and position',
+      keywords: ['reset', 'view', 'zoom', 'center'],
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+      action: () => setViewport({ x: 400, y: 300, zoom: 1 }),
+      category: 'view' as const
+    },
+    // Edit commands
+    {
+      id: 'select-all',
+      label: 'Select All',
+      description: 'Select all nodes on canvas',
+      keywords: ['select', 'all', 'nodes'],
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>,
+      action: () => {
+        if (nodes.length === 0) return;
+        const allIds = new Set(nodes.map(n => n.id));
+        setSelectedNodeIds(allIds);
+        setSelectedNodeId(null);
+        setNodes(prev => prev.map(n => ({ ...n, selected: true })));
+      },
+      category: 'edit' as const
+    },
+    {
+      id: 'undo',
+      label: 'Undo',
+      description: 'Undo last action',
+      keywords: ['undo', 'revert'],
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 00-9-9 9 9 0 00-6 2.3L3 13"/></svg>,
+      action: handleUndo,
+      category: 'edit' as const
+    },
+    {
+      id: 'redo',
+      label: 'Redo',
+      description: 'Redo last undone action',
+      keywords: ['redo', 'repeat'],
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 019-9 9 9 0 016 2.3l3 2.7"/></svg>,
+      action: handleRedo,
+      category: 'edit' as const
+    },
+    {
+      id: 'copy',
+      label: 'Copy Selection',
+      description: 'Copy selected nodes',
+      keywords: ['copy', 'duplicate', 'clipboard'],
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>,
+      action: handleCopyNodes,
+      category: 'edit' as const
+    },
+    {
+      id: 'paste',
+      label: 'Paste',
+      description: 'Paste copied nodes',
+      keywords: ['paste', 'clipboard'],
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>,
+      action: handlePasteNodes,
+      category: 'edit' as const
+    },
+    {
+      id: 'duplicate',
+      label: 'Duplicate Selection',
+      description: 'Duplicate selected nodes',
+      keywords: ['duplicate', 'copy', 'clone'],
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><line x1="15" y1="12" x2="15" y2="18"/><line x1="12" y1="15" x2="18" y2="15"/></svg>,
+      action: handleDuplicateNodes,
+      category: 'edit' as const
+    },
+    {
+      id: 'delete',
+      label: 'Delete Selection',
+      description: 'Delete selected nodes',
+      keywords: ['delete', 'remove', 'trash'],
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>,
+      action: () => {
+        if (selectedNodeIds.size > 0) {
+          handleDeleteMultipleNodes(Array.from(selectedNodeIds));
+        } else if (selectedNodeId) {
+          handleDeleteNode(selectedNodeId);
+        }
+      },
+      category: 'edit' as const
+    }
+  ], [nodes, selectedNodeIds, selectedNodeId, handleAddEmptyNode, handleCopyNodes, handlePasteNodes, handleDuplicateNodes, handleUndo, handleRedo, handleZoomToSelection]);
+
   // Keyboard shortcuts via hook
   useKeyboardShortcuts({
     onUndo: handleUndo,
@@ -1416,6 +1554,41 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
       setNodes(prev => prev.map(n => ({ ...n, selected: true })));
     }
   });
+
+  // Shortcuts modal and command palette keyboard listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      const isTyping = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
+
+      // Cmd/Ctrl+K to show command palette
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        setShowCommandPalette(true);
+      }
+
+      // ? key to show shortcuts
+      if (e.key === '?' && !isTyping && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        setShowShortcutsModal(true);
+      }
+
+      // Escape to close modals
+      if (e.key === 'Escape') {
+        if (showShortcutsModal) {
+          e.preventDefault();
+          setShowShortcutsModal(false);
+        }
+        if (showCommandPalette) {
+          e.preventDefault();
+          setShowCommandPalette(false);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showShortcutsModal, showCommandPalette]);
 
   // Resize canvas to fit container
   useEffect(() => {
@@ -1703,6 +1876,20 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
         onDeleteImage={handleDeleteGalleryImage}
       />
 
+      {/* Keyboard Shortcuts Help Modal */}
+      <ShortcutsHelpModal
+        isOpen={showShortcutsModal}
+        isDark={isDark}
+        onClose={() => setShowShortcutsModal(false)}
+      />
+
+      {/* Command Palette */}
+      <CommandPalette
+        isOpen={showCommandPalette}
+        isDark={isDark}
+        onClose={() => setShowCommandPalette(false)}
+        commands={paletteCommands}
+      />
 
     </div>
   );

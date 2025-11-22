@@ -918,7 +918,11 @@ export const generateMultiImageVariation = async (
             promptPrefix = 'Using both reference images as inspiration, ';
     }
 
-    const fullPrompt = `You are an expert AI image compositor. You have been provided with 2 reference images.
+    const fullPrompt = `You are an expert AI image compositor. You have been provided with exactly 2 reference images BEFORE this text prompt.
+
+IMAGE ORDER:
+- IMAGE 1: The FIRST image you received (provided in position 1)
+- IMAGE 2: The SECOND image you received (provided in position 2)
 
 ${promptPrefix}
 
@@ -929,9 +933,11 @@ IMPORTANT REQUIREMENTS:
 - Maintain high visual quality and photorealistic appearance
 - Ensure all elements blend naturally without obvious seams or artifacts
 - Preserve the resolution and clarity of the source images
-- Output should be a single, cohesive image`;
+- Output should be a single, cohesive image
+- CRITICAL: Respect the image numbering - Image 1 = first input, Image 2 = second input`;
 
     // Create image parts for both inputs
+    // IMPORTANT: Order matters! images[0] = Image 1, images[1] = Image 2
     const imagePart1 = fileToGenerativePart(images[0].base64, images[0].mimeType);
     const imagePart2 = fileToGenerativePart(images[1].base64, images[1].mimeType);
 
