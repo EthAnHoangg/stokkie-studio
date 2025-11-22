@@ -572,6 +572,118 @@ export default function App() {
     }
   }, [selectedImageId, updateActiveBatch]);
 
+  const handleNavigation = useCallback(
+    (mode: AppMode) => {
+      setAppMode(mode);
+      if (isMobile) setIsMobileSidebarOpen(false);
+    },
+    [isMobile]
+  );
+
+  const navigationGroups = useMemo(
+    () => [
+      {
+        id: 'primary',
+        items: [
+          {
+            id: 'dashboard',
+            label: 'Dashboard',
+            icon: DashboardIcon,
+            mode: 'dashboard' as AppMode,
+            shortcut: '⌘1',
+          },
+        ],
+      },
+      {
+        id: 'workspace',
+        label: 'Workspace',
+        items: [
+          {
+            id: 'canvas',
+            label: 'Canvas',
+            icon: PaintBrushIcon,
+            mode: 'canvas' as AppMode,
+            shortcut: '⌘2',
+          },
+          {
+            id: 'workspace',
+            label: 'Workspace',
+            icon: AnalyzeLogoIcon,
+            mode: 'workspace' as AppMode,
+            shortcut: '⌘3',
+          },
+        ],
+      },
+      {
+        id: 'support',
+        items: [
+          {
+            id: 'qa',
+            label: 'Support',
+            icon: QuestionMarkCircleIcon,
+            mode: 'qa' as AppMode,
+            shortcut: '⌘4',
+          },
+        ],
+      },
+    ],
+    []
+  );
+
+  const sidebarBackgroundClass = isDark
+    ? 'bg-slate-950/90 border-slate-800/60'
+    : 'bg-white/95 border-slate-200/70';
+
+  const headerBackgroundClass = isDark
+    ? 'bg-slate-950/90 border-slate-800/50'
+    : 'bg-white/90 border-slate-200/70';
+
+  const navButtonBaseClass = isDark
+    ? 'text-slate-300 hover:text-white hover:bg-white/5'
+    : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100';
+
+  const navButtonActiveClass =
+    'bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-[0_12px_30px_rgba(79,70,229,0.35)]';
+
+  const navSectionLabelClass = isDark ? 'text-slate-500' : 'text-slate-400';
+
+  const renderNavButton = (item: {
+    id: string;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    mode: AppMode;
+    shortcut: string;
+  }) => {
+    const Icon = item.icon;
+    const isActive = appMode === item.mode;
+
+    return (
+      <button
+        key={item.id}
+        onClick={() => handleNavigation(item.mode)}
+        className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${
+          isActive ? navButtonActiveClass : navButtonBaseClass
+        }`}
+        title={item.label}
+      >
+        <Icon className="w-5 h-5 flex-shrink-0" />
+        <span
+          className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
+            isSidebarExpanded || isMobile ? 'max-w-[220px] opacity-100' : 'max-w-0 opacity-0'
+          }`}
+        >
+          {item.label}
+        </span>
+        {!isSidebarExpanded && !isMobile && (
+          <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+            {item.label}{' '}
+            <span className="text-slate-400 ml-1">{item.shortcut}</span>
+          </div>
+        )}
+      </button>
+    );
+  };
+
   const renderContent = () => {
     return (
       <>
@@ -684,143 +796,41 @@ export default function App() {
 
       {/* Left Sidebar Navigation with Hover Expand - Below Header */}
       <aside
-        className={`fixed left-0 top-16 h-[calc(100vh-4rem)] backdrop-blur-xl border-r z-40 transition-all duration-300 ${
-          isDark ? 'bg-slate-950/95 border-slate-700/50' : 'bg-white/95 border-slate-300'
-        } ${
+        className={`fixed left-0 top-16 h-[calc(100vh-4rem)] backdrop-blur-xl border-r z-40 transition-all duration-300 ${sidebarBackgroundClass} ${
           isMobile
             ? `w-64 ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`
-            : isSidebarExpanded ? 'w-64' : 'w-16'
+            : isSidebarExpanded
+              ? 'w-64'
+              : 'w-16'
         }`}
         onMouseEnter={() => !isMobile && setIsSidebarExpanded(true)}
         onMouseLeave={() => !isMobile && setIsSidebarExpanded(false)}
       >
-        <div className="flex flex-col h-full">
-          {/* Navigation Items */}
-          <nav className="flex-1 py-4 flex flex-col">
-            {/* Dashboard - Top */}
-            <div className="space-y-1 px-2 mb-6">
-              <button
-                onClick={() => {
-                  setAppMode('dashboard');
-                  isMobile && setIsMobileSidebarOpen(false);
-                }}
-                className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
-                  appMode === 'dashboard'
-                    ? 'bg-indigo-600 text-white shadow-md'
-                    : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
-                }`}
-                title="Dashboard"
-              >
-                <DashboardIcon className="w-5 h-5 flex-shrink-0" />
-                <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
-                  (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
-                }`}>
-                  Dashboard
-                </span>
-                {/* Tooltip for collapsed state */}
-                {!isSidebarExpanded && !isMobile && (
-                  <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                    Dashboard <span className="text-slate-400 ml-1">(⌘1)</span>
+        <div className="flex flex-col h-full py-4">
+          <nav className="flex-1 flex flex-col gap-6 px-2">
+            {navigationGroups.map((group) => (
+              <div key={group.id} className={group.id === 'support' ? 'mt-auto space-y-2' : 'space-y-2'}>
+                {group.label && (
+                  <div
+                    className={`text-xs font-semibold px-2 transition-all duration-300 ${navSectionLabelClass} ${
+                      isSidebarExpanded || isMobile ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  >
+                    {group.label.toUpperCase()}
                   </div>
                 )}
-              </button>
-            </div>
-
-            {/* Workspace Section - Middle */}
-            <div className="mb-6 flex-1">
-              <div className={`text-xs font-semibold mb-2 px-4 transition-all duration-300 ${isDark ? 'text-slate-500' : 'text-slate-400'} ${(isSidebarExpanded || isMobile) ? 'opacity-100' : 'opacity-0'}`}>
-                WORKSPACE
+                <div className="space-y-2">{group.items.map(renderNavButton)}</div>
               </div>
-              <div className="space-y-1 px-2">
-                <button
-                  onClick={() => {
-                    setAppMode('canvas');
-                    isMobile && setIsMobileSidebarOpen(false);
-                  }}
-                  className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
-                    appMode === 'canvas'
-                      ? 'bg-indigo-600 text-white shadow-md'
-                      : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
-                  }`}
-                  title="Canvas"
-                >
-                  <PaintBrushIcon className="w-5 h-5 flex-shrink-0" />
-                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
-                    (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
-                  }`}>
-                    Canvas
-                  </span>
-                  {/* Tooltip for collapsed state */}
-                  {!isSidebarExpanded && !isMobile && (
-                    <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                      Canvas <span className="text-slate-400 ml-1">(⌘2)</span>
-                    </div>
-                  )}
-                </button>
-
-                <button
-                  onClick={() => {
-                    setAppMode('workspace');
-                    isMobile && setIsMobileSidebarOpen(false);
-                  }}
-                  className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
-                    appMode === 'workspace'
-                      ? 'bg-indigo-600 text-white shadow-md'
-                      : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
-                  }`}
-                  title="Workspace"
-                >
-                  <AnalyzeLogoIcon className="w-5 h-5 flex-shrink-0" />
-                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
-                    (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
-                  }`}>
-                    Workspace
-                  </span>
-                  {/* Tooltip for collapsed state */}
-                  {!isSidebarExpanded && !isMobile && (
-                    <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                      Workspace <span className="text-slate-400 ml-1">(⌘3)</span>
-                    </div>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* Support - Bottom */}
-            <div className="space-y-1 px-2 mt-auto">
-              <button
-                onClick={() => {
-                  setAppMode('qa');
-                  isMobile && setIsMobileSidebarOpen(false);
-                }}
-                className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
-                  appMode === 'qa'
-                    ? 'bg-indigo-600 text-white shadow-md'
-                    : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
-                }`}
-                title="Support"
-              >
-                <QuestionMarkCircleIcon className="w-5 h-5 flex-shrink-0" />
-                <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
-                  (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
-                }`}>
-                  Support
-                </span>
-                {/* Tooltip for collapsed state */}
-                {!isSidebarExpanded && !isMobile && (
-                  <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                    Support <span className="text-slate-400 ml-1">(⌘4)</span>
-                  </div>
-                )}
-              </button>
-            </div>
+            ))}
           </nav>
         </div>
       </aside>
 
       {/* Top Header Bar - Full Width */}
-      <header className={`fixed top-0 left-0 right-0 h-16 backdrop-blur-xl border-b z-50 ${isDark ? 'bg-slate-950/95 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
-        <div className="h-full px-6 flex items-center justify-between gap-4">
+      <header
+        className={`fixed top-0 left-0 right-0 h-16 backdrop-blur-xl border-b z-50 ${headerBackgroundClass}`}
+      >
+        <div className="h-full w-full px-4 sm:px-6 lg:px-10 flex items-center justify-between gap-4">
           {/* Mobile Hamburger Menu + Brand Logo */}
           <div className="flex items-center gap-3">
             {/* Hamburger Menu for Mobile */}
@@ -841,12 +851,14 @@ export default function App() {
             )}
 
             {/* Brand Logo and Name */}
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
               <BrandLogoIcon className="w-6 h-6 text-white" />
             </div>
-            <div>
-              <h1 className={`text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>Stokkie</h1>
-              <p className={`text-xs hidden sm:block ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Where Intelligence meets Imagery</p>
+            <div className="space-y-0.5">
+              <p className={`text-base font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>Stokkie Studio</p>
+              <p className={`text-xs tracking-[0.25em] uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                Creative workflows
+              </p>
             </div>
           </div>
           
@@ -855,21 +867,23 @@ export default function App() {
             {/* Credits Display - Click to view pricing */}
             <button
               onClick={() => setShowPricingModal(true)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border transition-all hover:scale-105 ${
+              className={`flex items-center gap-3 px-4 py-2 rounded-full text-sm font-semibold border transition-all ${
                 credits < 1
-                  ? 'bg-amber-500/10 border-amber-500/30 animate-pulse'
-                  : isDark ? 'bg-slate-800/50 border-slate-700/50 hover:border-indigo-500' : 'bg-slate-100 border-slate-300 hover:border-indigo-500'
+                  ? isDark
+                    ? 'bg-amber-500/20 border-amber-400/60 text-amber-100 animate-pulse'
+                    : 'bg-amber-100 border-amber-300 text-amber-700 animate-pulse'
+                  : isDark
+                    ? 'bg-slate-900/60 border-slate-700/60 text-slate-100 hover:border-indigo-400'
+                    : 'bg-white border-slate-200 text-slate-900 hover:border-indigo-400'
               }`}
               title={`${credits.toFixed(2)} credits • ${Math.floor(credits * 100)} analyses remaining • Click to view pricing`}
             >
-              <svg className="w-4 h-4 text-amber-500" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+              <svg className="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
               </svg>
-              <span className={`font-semibold ${credits < 1 ? 'text-amber-600' : isDark ? 'text-white' : 'text-slate-900'}`}>
-                {credits.toFixed(2)}
-              </span>
+              <span>{credits.toFixed(2)}</span>
               {credits < 1 && (
-                <span className="text-xs font-medium text-amber-600">Low</span>
+                <span className={`text-xs font-medium ${isDark ? 'text-amber-100' : 'text-amber-700'}`}>Low</span>
               )}
             </button>
 
@@ -902,7 +916,9 @@ export default function App() {
             <div className="relative">
               <button
                 onClick={() => setShowUserMenu(!showUserMenu)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border transition-colors ${isDark ? 'bg-slate-800/50 hover:bg-slate-700/50 border-slate-700/50' : 'bg-slate-100 hover:bg-slate-200 border-slate-300'}`}
+                className={`flex items-center gap-3 px-3 py-2 rounded-full border transition-colors ${
+                  isDark ? 'bg-slate-900/60 hover:bg-slate-800/60 border-slate-700/60' : 'bg-white hover:bg-slate-50 border-slate-200'
+                }`}
               >
                 <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center">
                   <UserIcon className="w-5 h-5 text-white" />
