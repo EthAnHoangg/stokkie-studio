@@ -224,7 +224,9 @@ export const ImageWorkspace: React.FC<ImageWorkspaceProps> = ({
 
   const handleHistoryUpdate = (image: BatchImage, result: EnhancedImageData) => {
     const newHistory = image.history.slice(0, image.historyIndex + 1);
-    newHistory.push(result);
+    // Add timestamp to track when enhancement was created
+    const timestampedResult = { ...result, createdAt: new Date() };
+    newHistory.push(timestampedResult);
     onBatchImageUpdate(image.id, { history: newHistory, historyIndex: newHistory.length - 1 });
   };
 

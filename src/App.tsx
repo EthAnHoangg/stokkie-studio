@@ -334,6 +334,7 @@ export default function App() {
         historyIndex: -1,
         enhancementPrompt: '',
         error: null,
+        createdAt: new Date(),
       };
       newBatchImages.push(newImage);
     }
@@ -574,6 +575,7 @@ export default function App() {
             historyIndex: -1,
             enhancementPrompt: '',
             error: null,
+            createdAt: new Date(),
           };
           newBatchImages.push(newImage);
         } catch (fileError) {

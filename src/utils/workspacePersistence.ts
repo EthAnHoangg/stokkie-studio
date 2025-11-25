@@ -29,6 +29,7 @@ export async function saveWorkspaceToIDB(
           historyIndex: img.historyIndex,
           enhancementPrompt: img.enhancementPrompt,
           error: img.error,
+          createdAt: img.createdAt,
           // Store minimal file info (we'll reconstruct File objects on load)
           file: {
             fileName: img.file.file.name,
@@ -180,7 +181,8 @@ export async function loadWorkspaceFromIDB(): Promise<{
         history: metadata.history || [],
         historyIndex: metadata.historyIndex ?? -1,
         enhancementPrompt: metadata.enhancementPrompt || '',
-        error: metadata.error || null
+        error: metadata.error || null,
+        createdAt: metadata.createdAt ? new Date(metadata.createdAt) : new Date()
       };
     };
 
