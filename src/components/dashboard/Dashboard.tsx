@@ -387,10 +387,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const primaryAction = useMemo(() => {
     if (batch.length === 0) {
       return {
-        label: 'Start Creating',
-        subtitle: 'Begin your creative journey',
-        mode: 'canvas' as const,
-        icon: <SparklesIcon className="w-5 h-5" />
+        label: 'Upload Images',
+        subtitle: 'Start analyzing your photos',
+        mode: 'workspace' as const,
+        icon: <PhotoIcon className="w-5 h-5" />
       };
     }
     if (projectStats.pending > 0) {
@@ -402,10 +402,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
       };
     }
     return {
-      label: 'Create New',
-      subtitle: 'Start a new project',
-      mode: 'canvas' as const,
-      icon: <SparklesIcon className="w-5 h-5" />
+      label: 'Upload More',
+      subtitle: 'Add images to analyze',
+      mode: 'workspace' as const,
+      icon: <PhotoIcon className="w-5 h-5" />
     };
   }, [batch.length, projectStats.pending]);
 
@@ -665,11 +665,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
       </section>
       )}
 
-      {/* Unified Card Grid - Project-First Layout */}
-      {!isEmpty && (
+      {/* Unified Card Grid - Shows Project and/or Canvas cards */}
+      {((stats.fullAnalysis > 0 || stats.quickMetadata > 0) || (canvasNodes.length > 0 || canvasStats.generated > 0)) && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Workflow Analysis Card - Compact */}
-          {(stats.fullAnalysis > 0 || stats.quickMetadata > 0) && (
+          {/* Workflow Analysis Card - Compact (Project-specific) */}
+          {!isEmpty && (stats.fullAnalysis > 0 || stats.quickMetadata > 0) && (
             <Card className={cardSurfaceClass}>
               <SectionHeader
                 title="Workflow Analysis"
@@ -752,7 +752,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </Card>
           )}
 
-          {/* Canvas Activity Card - Compact */}
+          {/* Canvas Activity Card - Compact (Independent of project) */}
           {(canvasNodes.length > 0 || canvasStats.generated > 0) && (
             <Card className={cardSurfaceClass}>
               <SectionHeader
@@ -842,8 +842,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
       </section>
 
-      {/* Unified Activity Timeline - Only show if there's activity */}
-      {!isEmpty && activityItems.length > 0 && (
+      {/* Unified Activity Timeline - Show if there's activity from project OR canvas */}
+      {activityItems.length > 0 && (
         <div className="transition-all duration-150">
           <Card padding="lg" className={cardSurfaceClass}>
             <SectionHeader

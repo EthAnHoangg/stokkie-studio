@@ -57,10 +57,6 @@ export const ProjectSelector: React.FC<ProjectSelectorProps> = ({
 
   const handleDelete = (projectId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (projects.length === 1) {
-      alert('Cannot delete the last project');
-      return;
-    }
     if (confirm('Delete this project? All images will be removed.')) {
       onDeleteProject(projectId);
       setIsOpen(false);

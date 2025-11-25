@@ -255,20 +255,20 @@ const canvasRenderColorsConfig = {
     grid: '#1e293b',
     connection: '#6366f1', // Softer indigo
     connectionActive: '#818cf8',
-    // Elevated card design with subtle depth
-    nodeBackground: '#1e293b',
-    nodeBackgroundHover: '#1e3a52',
-    nodeBackgroundSelected: '#1e3a5f',
+    // Elevated card design with subtle depth - Premium Glassmorphism
+    nodeBackground: 'rgba(15, 23, 42, 0.85)', // Deep slate, high opacity
+    nodeBackgroundHover: 'rgba(30, 41, 59, 0.9)',
+    nodeBackgroundSelected: 'rgba(30, 41, 59, 0.95)',
     // Refined borders with better contrast
-    nodeBorder: 'rgba(148, 163, 184, 0.15)',
-    nodeBorderHover: 'rgba(148, 163, 184, 0.25)',
+    nodeBorder: 'rgba(99, 102, 241, 0.2)', // Subtle indigo tint
+    nodeBorderHover: 'rgba(99, 102, 241, 0.4)',
     nodeBorderSelected: '#6366f1',
     nodeShadowLight: 'rgba(255, 255, 255, 0.03)',
-    nodeShadowDark: 'rgba(0, 0, 0, 0.5)',
+    nodeShadowDark: 'rgba(0, 0, 0, 0.6)', // Deeper shadow
     // Modern header with gradient feel
-    nodeHeaderBackground: 'rgba(51, 65, 85, 0.4)',
+    nodeHeaderBackground: 'rgba(30, 41, 59, 0.9)', // Darker header
     nodeHeaderText: '#f1f5f9',
-    nodePlaceholder: '#1e293b',
+    nodePlaceholder: 'rgba(15, 23, 42, 0.5)',
     nodePlaceholderText: '#64748b',
     processingOverlay: 'rgba(15, 23, 42, 0.85)',
     processingText: '#818cf8',
@@ -288,17 +288,17 @@ const canvasRenderColorsConfig = {
     connection: '#6366f1', // Modern indigo
     connectionActive: '#818cf8',
     // Crisp white cards with subtle elevation
-    nodeBackground: '#ffffff',
-    nodeBackgroundHover: '#fafbfc',
-    nodeBackgroundSelected: '#eef2ff',
+    nodeBackground: 'rgba(255, 255, 255, 0.9)',
+    nodeBackgroundHover: '#ffffff',
+    nodeBackgroundSelected: '#ffffff',
     // Clean borders with good definition
-    nodeBorder: 'rgba(100, 116, 139, 0.2)',
-    nodeBorderHover: 'rgba(99, 102, 241, 0.3)',
+    nodeBorder: 'rgba(226, 232, 240, 0.8)',
+    nodeBorderHover: 'rgba(99, 102, 241, 0.4)',
     nodeBorderSelected: '#6366f1',
     nodeShadowLight: 'rgba(255, 255, 255, 1)',
-    nodeShadowDark: 'rgba(0, 0, 0, 0.06)',
+    nodeShadowDark: 'rgba(0, 0, 0, 0.08)',
     // Subtle header separation with modern feel
-    nodeHeaderBackground: 'rgba(241, 245, 249, 0.6)',
+    nodeHeaderBackground: 'rgba(241, 245, 249, 0.8)',
     nodeHeaderText: '#1e293b',
     nodePlaceholder: '#f8fafc',
     nodePlaceholderText: '#64748b',
