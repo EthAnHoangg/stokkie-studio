@@ -240,7 +240,11 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
         ]);
         if (cancelled) return;
         if (savedNodes) {
-          const normalized: CanvasNode[] = (savedNodes as CanvasNode[]).map((node) => node.status === 'processing' ? { ...node, status: 'idle' as const } : node);
+          const normalized: CanvasNode[] = (savedNodes as CanvasNode[]).map((node) => ({
+            ...node,
+            status: node.status === 'processing' ? 'idle' as const : node.status,
+            createdAt: node.createdAt ? new Date(node.createdAt) : undefined
+          }));
           setNodes(normalized);
         }
         if (savedConnections) setConnections(savedConnections);
@@ -288,7 +292,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
           return rec?.base64 ? { ...g, base64: rec.base64 } : g;
         });
         setGalleryImages(updated);
-      } catch {}
+      } catch { }
     })();
     return () => { cancelled = true; };
   }, [galleryImages, isHydrated]);
@@ -643,7 +647,8 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
       history: [],
       historyIndex: 0,
       enhancementPrompt: '',
-      error: null
+      error: null,
+      createdAt: new Date()
     };
     try {
       await runStreamingAnalysisForImage(batchLike, (updates) => {
@@ -723,8 +728,10 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
         history: [],
         historyIndex: 0,
         enhancementPrompt: '',
-        error: null
+        error: null,
+        createdAt: new Date()
       };
+
 
       return runStreamingAnalysisForImage(batchLike, (updates) => {
         setNodes(prev => prev.map(n => {
@@ -933,7 +940,8 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
       history: [],
       historyIndex: 0,
       enhancementPrompt: '',
-      error: null
+      error: null,
+      createdAt: new Date()
     };
     try {
       await runMetadataOnlyForImage(batchLike, (updates) => {
@@ -1394,7 +1402,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
           outputPorts: [{ id: 'output', type: 'output', x: dims.width, y: dims.height / 2 }]
         };
       }));
-    } catch {}
+    } catch { }
 
     setTimeout(() => saveToHistory(), 100);
   };
@@ -1430,7 +1438,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
       label: 'Open AI Generation Panel',
       description: 'Generate images with AI',
       keywords: ['ai', 'generate', 'create', 'image'],
-      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3l9 4.5v9L12 21l-9-4.5v-9L12 3z"/><path d="M12 12l9-4.5M12 12v9M12 12L3 7.5"/></svg>,
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3l9 4.5v9L12 21l-9-4.5v-9L12 3z" /><path d="M12 12l9-4.5M12 12v9M12 12L3 7.5" /></svg>,
       action: () => setShowGenerationPanel(true),
       category: 'ai' as const
     },
@@ -1439,7 +1447,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
       label: 'Open Gallery',
       description: 'View generated images',
       keywords: ['gallery', 'images', 'generated'],
-      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg>,
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21,15 16,10 5,21" /></svg>,
       action: () => setShowGalleryPanel(true),
       category: 'ai' as const
     },
@@ -1449,7 +1457,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
       label: 'Zoom to Fit',
       description: 'Reset view to fit all content',
       keywords: ['zoom', 'fit', 'reset', 'view'],
-      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>,
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" /></svg>,
       action: handleZoomToSelection,
       category: 'view' as const
     },
@@ -1458,7 +1466,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
       label: 'Reset View',
       description: 'Reset zoom and position',
       keywords: ['reset', 'view', 'zoom', 'center'],
-      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>,
       action: () => setViewport({ x: 400, y: 300, zoom: 1 }),
       category: 'view' as const
     },
@@ -1468,7 +1476,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
       label: 'Select All',
       description: 'Select all nodes on canvas',
       keywords: ['select', 'all', 'nodes'],
-      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>,
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></svg>,
       action: () => {
         if (nodes.length === 0) return;
         const allIds = new Set(nodes.map(n => n.id));
@@ -1483,7 +1491,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
       label: 'Undo',
       description: 'Undo last action',
       keywords: ['undo', 'revert'],
-      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 00-9-9 9 9 0 00-6 2.3L3 13"/></svg>,
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 7v6h6" /><path d="M21 17a9 9 0 00-9-9 9 9 0 00-6 2.3L3 13" /></svg>,
       action: handleUndo,
       category: 'edit' as const
     },
@@ -1492,7 +1500,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
       label: 'Redo',
       description: 'Redo last undone action',
       keywords: ['redo', 'repeat'],
-      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 019-9 9 9 0 016 2.3l3 2.7"/></svg>,
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 7v6h-6" /><path d="M3 17a9 9 0 019-9 9 9 0 016 2.3l3 2.7" /></svg>,
       action: handleRedo,
       category: 'edit' as const
     },
@@ -1501,7 +1509,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
       label: 'Copy Selection',
       description: 'Copy selected nodes',
       keywords: ['copy', 'duplicate', 'clipboard'],
-      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>,
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>,
       action: handleCopyNodes,
       category: 'edit' as const
     },
@@ -1510,7 +1518,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
       label: 'Paste',
       description: 'Paste copied nodes',
       keywords: ['paste', 'clipboard'],
-      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>,
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><rect x="8" y="2" width="8" height="4" rx="1" ry="1" /></svg>,
       action: handlePasteNodes,
       category: 'edit' as const
     },
@@ -1519,7 +1527,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
       label: 'Duplicate Selection',
       description: 'Duplicate selected nodes',
       keywords: ['duplicate', 'copy', 'clone'],
-      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><line x1="15" y1="12" x2="15" y2="18"/><line x1="12" y1="15" x2="18" y2="15"/></svg>,
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /><line x1="15" y1="12" x2="15" y2="18" /><line x1="12" y1="15" x2="18" y2="15" /></svg>,
       action: handleDuplicateNodes,
       category: 'edit' as const
     },
@@ -1528,7 +1536,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
       label: 'Delete Selection',
       description: 'Delete selected nodes',
       keywords: ['delete', 'remove', 'trash'],
-      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>,
+      icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></svg>,
       action: () => {
         if (selectedNodeIds.size > 0) {
           handleDeleteMultipleNodes(Array.from(selectedNodeIds));
