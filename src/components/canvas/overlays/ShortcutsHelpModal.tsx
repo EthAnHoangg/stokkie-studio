@@ -74,36 +74,32 @@ export const ShortcutsHelpModal: React.FC<ShortcutsHelpModalProps> = ({ isOpen, 
       {/* Modal */}
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div
-          className={`relative w-full max-w-3xl max-h-[80vh] overflow-y-auto rounded-xl shadow-2xl border ${
-            isDark
-              ? 'bg-slate-900 border-slate-700'
-              : 'bg-white border-slate-200'
-          }`}
+          className={`relative w-full max-w-3xl max-h-[80vh] overflow-y-auto rounded-3xl shadow-2xl shadow-indigo-500/10 border backdrop-blur-xl ${isDark
+              ? 'bg-slate-900/80 border-slate-700/50'
+              : 'bg-white/80 border-slate-200/60'
+            }`}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
           <div
-            className={`sticky top-0 z-10 px-6 py-4 border-b backdrop-blur-sm ${
-              isDark
-                ? 'bg-slate-900/95 border-slate-700'
-                : 'bg-white/95 border-slate-200'
-            }`}
+            className={`sticky top-0 z-10 px-8 py-6 border-b backdrop-blur-xl ${isDark
+                ? 'bg-slate-900/80 border-white/5'
+                : 'bg-white/80 border-slate-100'
+              }`}
           >
             <div className="flex items-center justify-between">
               <h2
-                className={`text-2xl font-semibold ${
-                  isDark ? 'text-slate-100' : 'text-slate-900'
-                }`}
+                className={`text-2xl font-display font-bold ${isDark ? 'text-white' : 'text-slate-900'
+                  }`}
               >
                 Keyboard Shortcuts
               </h2>
               <button
                 onClick={onClose}
-                className={`p-2 rounded-lg transition-colors ${
-                  isDark
-                    ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-200'
-                    : 'hover:bg-slate-100 text-slate-600 hover:text-slate-900'
-                }`}
+                className={`p-2 rounded-full transition-all duration-200 ${isDark
+                    ? 'hover:bg-white/10 text-slate-400 hover:text-white'
+                    : 'hover:bg-slate-100 text-slate-400 hover:text-slate-900'
+                  }`}
                 aria-label="Close"
               >
                 <svg
@@ -129,9 +125,8 @@ export const ShortcutsHelpModal: React.FC<ShortcutsHelpModalProps> = ({ isOpen, 
               {shortcutGroups.map((group) => (
                 <div key={group.title}>
                   <h3
-                    className={`text-sm font-semibold uppercase tracking-wide mb-3 ${
-                      isDark ? 'text-slate-400' : 'text-slate-600'
-                    }`}
+                    className={`text-sm font-semibold uppercase tracking-wide mb-3 ${isDark ? 'text-slate-400' : 'text-slate-600'
+                      }`}
                   >
                     {group.title}
                   </h3>
@@ -142,9 +137,8 @@ export const ShortcutsHelpModal: React.FC<ShortcutsHelpModalProps> = ({ isOpen, 
                         className="flex items-center justify-between gap-4"
                       >
                         <span
-                          className={`text-sm ${
-                            isDark ? 'text-slate-300' : 'text-slate-700'
-                          }`}
+                          className={`text-sm ${isDark ? 'text-slate-300' : 'text-slate-700'
+                            }`}
                         >
                           {shortcut.description}
                         </span>
@@ -152,19 +146,17 @@ export const ShortcutsHelpModal: React.FC<ShortcutsHelpModalProps> = ({ isOpen, 
                           {shortcut.keys.map((key, keyIndex) => (
                             <React.Fragment key={keyIndex}>
                               <kbd
-                                className={`px-2 py-1 text-xs font-mono rounded border shadow-sm ${
-                                  isDark
-                                    ? 'bg-slate-800 border-slate-700 text-slate-300'
-                                    : 'bg-slate-100 border-slate-300 text-slate-700'
-                                }`}
+                                className={`px-2 py-1 text-xs font-mono font-bold rounded-lg border shadow-sm ${isDark
+                                    ? 'bg-slate-800 border-slate-700 text-slate-300 shadow-black/20'
+                                    : 'bg-white border-slate-200 text-slate-600 shadow-slate-200'
+                                  }`}
                               >
                                 {key}
                               </kbd>
                               {keyIndex < shortcut.keys.length - 1 && (
                                 <span
-                                  className={`text-xs ${
-                                    isDark ? 'text-slate-500' : 'text-slate-400'
-                                  }`}
+                                  className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'
+                                    }`}
                                 >
                                   +
                                 </span>
@@ -181,32 +173,28 @@ export const ShortcutsHelpModal: React.FC<ShortcutsHelpModalProps> = ({ isOpen, 
 
             {/* Footer tip */}
             <div
-              className={`mt-8 pt-6 border-t ${
-                isDark ? 'border-slate-700' : 'border-slate-200'
-              }`}
+              className={`mt-8 pt-6 border-t ${isDark ? 'border-white/5' : 'border-slate-100'
+                }`}
             >
               <p
-                className={`text-sm ${
-                  isDark ? 'text-slate-400' : 'text-slate-600'
-                }`}
+                className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'
+                  }`}
               >
                 <span className="font-medium">Tip:</span> On Windows, use{' '}
                 <kbd
-                  className={`px-1.5 py-0.5 text-xs font-mono rounded border ${
-                    isDark
+                  className={`px-1.5 py-0.5 text-xs font-mono rounded border ${isDark
                       ? 'bg-slate-800 border-slate-700 text-slate-300'
                       : 'bg-slate-100 border-slate-300 text-slate-700'
-                  }`}
+                    }`}
                 >
                   Ctrl
                 </kbd>{' '}
                 instead of{' '}
                 <kbd
-                  className={`px-1.5 py-0.5 text-xs font-mono rounded border ${
-                    isDark
+                  className={`px-1.5 py-0.5 text-xs font-mono rounded border ${isDark
                       ? 'bg-slate-800 border-slate-700 text-slate-300'
                       : 'bg-slate-100 border-slate-300 text-slate-700'
-                  }`}
+                    }`}
                 >
                   ⌘
                 </kbd>

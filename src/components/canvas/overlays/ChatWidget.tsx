@@ -396,9 +396,8 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
       {/* Floating chat button (always visible when not expanded) */}
       <button
         onClick={onToggle}
-        className={`fixed bottom-4 right-4 z-30 w-14 h-14 rounded-full shadow-2xl transition-all transform ${
-          isOpen ? 'opacity-0 pointer-events-none scale-75' : 'opacity-100 scale-100 hover:scale-110'
-        } ${isDark ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-indigo-500 hover:bg-indigo-600'}`}
+        className={`fixed bottom-6 right-6 z-30 w-14 h-14 rounded-full shadow-2xl shadow-indigo-500/25 transition-all duration-300 transform ${isOpen ? 'opacity-0 pointer-events-none scale-75' : 'opacity-100 scale-100 hover:scale-110'
+          } ${isDark ? 'bg-gradient-to-br from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400' : 'bg-gradient-to-br from-indigo-500 to-indigo-400 hover:from-indigo-400 hover:to-indigo-300'}`}
         title="Open AI Support Chat"
       >
         <QuestionMarkCircleIcon className="w-7 h-7 text-white mx-auto" />
@@ -406,18 +405,16 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
 
       {/* Chat window */}
       {isOpen && (
-        <div className={`fixed bottom-4 right-4 w-[380px] h-[500px] z-50 backdrop-blur-xl border rounded-xl flex flex-col overflow-hidden shadow-2xl transition-all ${
-          isDark ? 'bg-slate-900/95 border-slate-700/50' : 'bg-white/95 border-slate-300'
-        }`}>
+        <div className={`fixed bottom-6 right-6 w-[400px] h-[600px] z-50 backdrop-blur-xl border rounded-3xl flex flex-col overflow-hidden shadow-2xl shadow-indigo-500/10 transition-all duration-300 ${isDark ? 'bg-slate-900/80 border-slate-700/50' : 'bg-white/80 border-slate-200/60'
+          }`}>
           {/* Header */}
-          <div className={`p-4 border-b flex items-center justify-between ${isDark ? 'border-slate-700/50 bg-slate-900/30' : 'border-slate-200 bg-slate-100/50'}`}>
+          <div className={`p-4 border-b flex items-center justify-between ${isDark ? 'border-white/5 bg-white/5' : 'border-slate-100 bg-slate-50/50'}`}>
             {/* Session dropdown */}
             <div className="flex-1 relative" ref={dropdownRef}>
               <button
                 onClick={() => setShowSessionDropdown(!showSessionDropdown)}
-                className={`flex items-center gap-2 text-sm font-medium truncate max-w-[200px] px-2 py-1 rounded hover:bg-slate-700/30 transition-colors ${
-                  isDark ? 'text-slate-200' : 'text-slate-800'
-                }`}
+                className={`flex items-center gap-2 text-sm font-medium truncate max-w-[200px] px-2 py-1 rounded hover:bg-slate-700/30 transition-colors ${isDark ? 'text-slate-200' : 'text-slate-800'
+                  }`}
               >
                 <QuestionMarkCircleIcon className="w-4 h-4 text-indigo-400 flex-shrink-0" />
                 <span className="truncate">{activeSession?.title || 'AI Support'}</span>
@@ -426,9 +423,8 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
 
               {/* Dropdown menu */}
               {showSessionDropdown && (
-                <div className={`absolute top-full left-0 mt-1 w-64 rounded-lg shadow-xl border overflow-hidden z-50 ${
-                  isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-300'
-                }`}>
+                <div className={`absolute top-full left-0 mt-2 w-64 rounded-2xl shadow-xl border overflow-hidden z-50 backdrop-blur-xl ${isDark ? 'bg-slate-900/90 border-slate-700/50' : 'bg-white/90 border-slate-200/60'
+                  }`}>
                   <div className="max-h-48 overflow-y-auto">
                     {sessions.length === 0 ? (
                       <div className={`px-3 py-2 text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
@@ -442,9 +438,8 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
                             setActiveSessionId(session.id);
                             setShowSessionDropdown(false);
                           }}
-                          className={`w-full text-left px-3 py-2 text-sm hover:bg-slate-700/50 transition-colors ${
-                            session.id === activeSessionId ? 'bg-indigo-600/20' : ''
-                          } ${isDark ? 'text-slate-200' : 'text-slate-800'}`}
+                          className={`w-full text-left px-3 py-2 text-sm hover:bg-slate-700/50 transition-colors ${session.id === activeSessionId ? 'bg-indigo-600/20' : ''
+                            } ${isDark ? 'text-slate-200' : 'text-slate-800'}`}
                         >
                           <div className="truncate font-medium">{session.title}</div>
                           <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
@@ -457,9 +452,8 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
                   <div className={`border-t ${isDark ? 'border-slate-700' : 'border-slate-300'}`}>
                     <button
                       onClick={createNewSession}
-                      className={`w-full flex items-center gap-2 px-3 py-2 text-sm font-medium hover:bg-slate-700/50 transition-colors ${
-                        isDark ? 'text-indigo-400' : 'text-indigo-600'
-                      }`}
+                      className={`w-full flex items-center gap-2 px-3 py-2 text-sm font-medium hover:bg-slate-700/50 transition-colors ${isDark ? 'text-indigo-400' : 'text-indigo-600'
+                        }`}
                     >
                       <PlusIcon className="w-4 h-4" />
                       New Conversation
@@ -472,9 +466,8 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
             {/* Close button */}
             <button
               onClick={onToggle}
-              className={`p-1.5 rounded-lg hover:bg-slate-700/30 transition-colors ${
-                isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-900'
-              }`}
+              className={`p-1.5 rounded-lg hover:bg-slate-700/30 transition-colors ${isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-900'
+                }`}
               title="Close chat"
             >
               <XMarkIcon className="w-5 h-5" />
@@ -503,13 +496,12 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
                     className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
-                      className={`max-w-[85%] rounded-2xl p-3 shadow-md text-sm ${
-                        message.role === 'user'
-                          ? 'bg-indigo-600 text-white'
+                      className={`max-w-[85%] rounded-2xl p-4 shadow-sm text-sm ${message.role === 'user'
+                          ? 'bg-gradient-to-br from-indigo-600 to-indigo-500 text-white shadow-indigo-500/20'
                           : isDark
-                            ? 'bg-slate-800/80 text-slate-200 border border-slate-700/50'
-                            : 'bg-white text-slate-900 border border-slate-300'
-                      }`}
+                            ? 'bg-slate-800/50 text-slate-200 border border-white/5'
+                            : 'bg-white/60 text-slate-900 border border-slate-100'
+                        }`}
                     >
                       {/* Image attachment preview */}
                       {message.imageContext && (
@@ -571,7 +563,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
           </div>
 
           {/* Input Area */}
-          <div className={`border-t px-4 py-3 backdrop-blur-sm ${isDark ? 'border-slate-700/50 bg-slate-900/50' : 'border-slate-200 bg-slate-100/50'}`}>
+          <div className={`border-t px-4 py-4 backdrop-blur-xl ${isDark ? 'border-white/5 bg-slate-900/30' : 'border-slate-100 bg-white/50'}`}>
             {/* Image attachment preview */}
             {attachedImage && (
               <div className={`mb-3 p-2 rounded-lg border ${isDark ? 'bg-slate-800/50 border-slate-700/50' : 'bg-slate-100 border-slate-300'}`}>
@@ -614,7 +606,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
                   inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 80)}px`;
                 }}
                 placeholder="Ask anything..."
-                className={`flex-1 bg-transparent border-0 resize-none focus:outline-none text-sm leading-5 max-h-[80px] py-0.5 ${isDark ? 'text-slate-200 placeholder-slate-500' : 'text-slate-900 placeholder-slate-500'}`}
+                className={`flex-1 bg-transparent border-0 resize-none focus:outline-none text-sm leading-5 max-h-[80px] py-2 ${isDark ? 'text-slate-200 placeholder-slate-500' : 'text-slate-900 placeholder-slate-500'}`}
                 rows={1}
                 disabled={isLoading}
               />
@@ -622,7 +614,10 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
               <button
                 onClick={handleSendMessage}
                 disabled={!inputMessage.trim() || isLoading}
-                className="flex-shrink-0 w-8 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-700 disabled:cursor-not-allowed text-white flex items-center justify-center transition-all shadow-md hover:shadow-lg"
+                className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200 ${!inputMessage.trim() || isLoading
+                    ? isDark ? 'bg-slate-800 text-slate-600' : 'bg-slate-200 text-slate-400'
+                    : 'bg-gradient-to-br from-indigo-600 to-indigo-500 text-white shadow-lg shadow-indigo-500/20 hover:scale-105'
+                  }`}
                 title="Send message"
               >
                 <PaperAirplaneIcon className="w-4 h-4" />
