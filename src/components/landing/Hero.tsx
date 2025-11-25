@@ -135,52 +135,95 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
 
       <div className="max-w-7xl mx-auto relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-12 items-center">
-          <div className="space-y-10 text-center lg:text-left">
-            <div className={`flex items-center justify-center lg:justify-start gap-3 text-xs uppercase tracking-[0.35em] font-semibold ${accentLabelClass}`}>
-              <span className="inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              Beta · AI-Powered · Browser-Based
+          <div className="space-y-8 text-center lg:text-left">
+            {/* Beta Badge */}
+            <div className="flex items-center justify-center lg:justify-start">
+              <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border backdrop-blur-sm ${isDark
+                  ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-300'
+                  : 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                }`}>
+                <span className="inline-flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-xs font-semibold tracking-wider">BETA · FREE DURING BETA</span>
+              </div>
+            </div>
+
+            {/* Main Headline with Visual Emphasis */}
+            <div className="space-y-4">
+              {/* Eyebrow */}
+              <div className="flex items-center justify-center lg:justify-start gap-2">
+                <div className={`h-px w-8 ${isDark ? 'bg-gradient-to-r from-transparent to-indigo-500' : 'bg-gradient-to-r from-transparent to-indigo-400'}`} />
+                <p className={`font-display text-sm uppercase tracking-[0.3em] ${accentLabelClass} font-bold`}>
+                  For Creators & Photographers
+                </p>
               </div>
 
-            <div>
-              <p
-                className={`font-display text-sm md:text-base uppercase tracking-[0.3em] mb-4 ${accentLabelClass}`}
-              >
-                Smart analysis · Better workflow
-              </p>
-              <h1
-                className={`font-display text-4xl sm:text-5xl md:text-6xl xl:text-[4.5rem] leading-[1.05] ${
-                  isDark ? 'text-white' : 'text-slate-900'
-                }`}
-              >
-                AI-powered toolkit for stock photography
+              {/* Main Headline with Gradient Emphasis */}
+              <h1 className="space-y-2">
+                <div className={`font-display text-5xl sm:text-6xl md:text-7xl xl:text-8xl font-bold leading-[1.05] ${isDark ? 'text-white' : 'text-slate-900'
+                  }`}>
+                  AI-powered
+                </div>
+                <div className="font-display text-4xl sm:text-5xl md:text-6xl xl:text-7xl font-bold leading-[1.05] bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-transparent bg-clip-text">
+                  toolkit
+                </div>
+                <div className={`font-display text-3xl sm:text-4xl md:text-5xl xl:text-6xl leading-[1.05] ${isDark ? 'text-slate-300' : 'text-slate-700'
+                  }`}>
+                  for stock photography
+                </div>
               </h1>
             </div>
 
+            {/* Description */}
             <p
-              className={`${isDark ? 'text-slate-300' : 'text-slate-600'} text-base md:text-lg max-w-2xl mx-auto lg:mx-0`}
+              className={`${isDark ? 'text-slate-300' : 'text-slate-600'} text-lg md:text-xl leading-relaxed max-w-2xl mx-auto lg:mx-0`}
               style={{ fontFamily: 'var(--font-body)' }}
             >
-              Analyze images with AI, generate optimized metadata, and organize your workflow visually.
-              All in your browser, powered by Google Gemini.
+              Analyze images with professional AI critique, generate SEO-optimized metadata, and organize your workflow with a visual canvas.
+              <span className={`block mt-2 text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                All in your browser, powered by Google Gemini AI
+              </span>
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
+            {/* CTA Buttons */}
+            <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+              {/* Primary CTA */}
               <button
                 onClick={onGetStarted}
-                className="inline-flex items-center justify-center px-8 py-4 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white font-semibold shadow-[0_20px_40px_rgba(15,23,42,0.35)] hover:-translate-y-1 transition-transform"
+                className="group relative inline-flex items-center justify-center"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
-                Try Stokkie Beta
-                <svg className="w-5 h-5 ml-2" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <path d="M13 7l5 5-5 5M18 12H6" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+                {/* Subtle glow effect */}
+                <div className="absolute inset-0 rounded-[1.25rem] bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 opacity-20 blur-md group-hover:opacity-30 transition-opacity" />
+
+                {/* Button */}
+                <div className="relative px-10 py-4 rounded-[1.25rem] bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white font-semibold text-base shadow-lg group-hover:shadow-xl group-hover:scale-[1.02] transition-all duration-300">
+                  Get Started Free
+                  <svg className="w-4 h-4 ml-2 inline-block group-hover:translate-x-1 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
+                    <path d="M13 7l5 5-5 5M18 12H6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+              </button>
+
+              {/* Secondary CTA */}
+              <button
+                onClick={onGetStarted}
+                className={`group inline-flex items-center justify-center px-8 py-4 rounded-[1.25rem] border font-medium text-base transition-all duration-300 hover:scale-[1.02] ${
+                  isDark
+                    ? 'border-slate-700 bg-slate-900/60 text-slate-200 hover:bg-slate-800 hover:border-slate-600 shadow-lg'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 shadow-lg'
+                }`}
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                Watch Demo
+                <svg className="w-4 h-4 ml-2 opacity-70 group-hover:opacity-100 transition-opacity" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 5v14l11-7z" />
                 </svg>
               </button>
             </div>
 
             <div
-              className={`flex flex-wrap gap-6 text-left justify-center lg:justify-start border-t ${
-                isDark ? 'border-white/10' : 'border-slate-200'
-              } pt-6`}
+              className={`flex flex-wrap gap-6 text-left justify-center lg:justify-start border-t ${isDark ? 'border-white/10' : 'border-slate-200'
+                } pt-6`}
             >
               {[
                 'AI image analysis & critique',
@@ -189,12 +232,11 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
               ].map((statement) => (
                 <p
                   key={statement}
-                  className={`text-xs uppercase tracking-[0.25em] ${
-                      isDark ? 'text-slate-400' : 'text-slate-500'
-                  }`}
-                  >
+                  className={`text-xs uppercase tracking-[0.25em] ${isDark ? 'text-slate-400' : 'text-slate-500'
+                    }`}
+                >
                   {statement}
-                  </p>
+                </p>
               ))}
             </div>
           </div>
@@ -206,7 +248,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
                 className={`relative ${mockupCardClass} backdrop-blur-xl border ${mockupCardBorderClass} rounded-2xl p-6 shadow-lg`}
               >
                 <BrowserTabHeader title="Canvas workflow" />
-                <div ref={connectionContainerRef} className="relative min-h-[180px] px-3 py-5">
+                <div ref={connectionContainerRef} className="relative min-h-[100px] px-3 py-3">
                   <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 0 }}>
                     {connectionPaths.imageToGenerate && (
                       <path
@@ -246,7 +288,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
                           <p className={`text-[10px] font-semibold uppercase tracking-[0.2em] ${nodeHeaderTextClass}`}>Image</p>
                         </div>
                         <div className="p-2.5">
-                          <div className={`w-full aspect-video overflow-hidden rounded border ${nodeContentBorderClass}`}>
+                          <div className={`w-full aspect-[2/1] overflow-hidden rounded border ${nodeContentBorderClass}`}>
                             <img src="/fix-blurry-photos.jpg" alt="Original preview" className="h-full w-full object-cover" loading="lazy" />
                           </div>
                         </div>
@@ -254,7 +296,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
                         <div ref={imageOutputPortRef} className="absolute right-[-6px] top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white shadow" />
                       </div>
                     </div>
-                    <div className="flex flex-col gap-8 items-end">
+                    <div className="flex flex-col gap-5 items-end">
                       <div className="relative">
                         <div className={`relative ${nodeCardClass} rounded-lg shadow-lg w-[150px]`}>
                           <div ref={generateInputPortRef} className="absolute left-[-6px] top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-sky-500 border-2 border-white shadow" />
@@ -262,7 +304,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
                             <p className={`text-[10px] font-semibold uppercase tracking-[0.2em] ${nodeHeaderTextClass}`}>Generate</p>
                           </div>
                           <div className="p-2.5">
-                            <div className={`w-full aspect-video overflow-hidden rounded border ${nodeContentBorderClass}`}>
+                            <div className={`w-full aspect-[2/1] overflow-hidden rounded border ${nodeContentBorderClass}`}>
                               <img src="/fix-blurry-enhanced.jpeg" alt="Enhanced preview" className="h-full w-full object-cover" loading="lazy" />
                             </div>
                           </div>
@@ -275,14 +317,13 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
                           <div className={`px-2.5 py-1.5 border-b ${nodeHeaderBorderClass}`}>
                             <p className={`text-[10px] font-semibold uppercase tracking-[0.2em] ${nodeHeaderTextClass}`}>Analysis</p>
                           </div>
-                          <div className="p-3 space-y-2.5">
-                            <span className={`inline-flex px-3 py-1 rounded-full text-[10px] font-semibold ${analysisStatusBadgeClass}`}>
+                          <div className="p-2 space-y-1.5">
+                            <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[9px] font-semibold ${analysisStatusBadgeClass}`}>
                               Ready
                             </span>
-                            <div className="space-y-1.5">
-                              <div className={`h-1.5 rounded ${analysisBarClass}`} />
-                              <div className={`h-1.5 rounded ${analysisBarClass}`} style={{ width: '80%' }} />
-                              <div className={`h-1.5 rounded ${analysisBarClass}`} style={{ width: '60%' }} />
+                            <div className="space-y-1">
+                              <div className={`h-1 rounded ${analysisBarClass}`} />
+                              <div className={`h-1 rounded ${analysisBarClass}`} style={{ width: '80%' }} />
                             </div>
                           </div>
                         </div>
@@ -314,11 +355,10 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
                       {['Overview', 'Analysis', 'Metadata', 'Editorial'].map((tab, idx) => (
                         <span
                           key={tab}
-                          className={`text-[10px] px-3 py-1 rounded-full relative ${
-                            idx === 0
-                              ? themeClass('bg-indigo-500 text-white', 'bg-indigo-500 text-white')
-                              : themeClass('text-slate-500', 'text-slate-400')
-                          }`}
+                          className={`text-[10px] px-3 py-1 rounded-full relative ${idx === 0
+                            ? themeClass('bg-indigo-500 text-white', 'bg-indigo-500 text-white')
+                            : themeClass('text-slate-500', 'text-slate-400')
+                            }`}
                         >
                           {tab}
                           {idx === 3 && (

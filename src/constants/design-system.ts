@@ -19,7 +19,7 @@ export const colors = {
     800: 'rgb(55, 48, 163)',
     900: 'rgb(49, 46, 129)',
   },
-  
+
   // Accent colors (same for both themes)
   accent: {
     cyan: 'rgb(34, 211, 238)',
@@ -28,7 +28,7 @@ export const colors = {
     orange: 'rgb(251, 146, 60)',
     pink: 'rgb(236, 72, 153)',
   },
-  
+
   // Status colors (same for both themes)
   status: {
     success: 'rgb(34, 197, 94)',
@@ -156,7 +156,7 @@ export const getThemeShadows = (theme: Theme) => shadows[theme];
 // Component-specific theme-aware styles
 export const getComponentStyles = (theme: Theme) => {
   const isDark = theme === 'dark';
-  
+
   return {
     card: {
       base: isDark

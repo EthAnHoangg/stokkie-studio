@@ -156,7 +156,10 @@ export default function App() {
   
   // QA Support State - persisted across tab switches
   const [qaSessions, setQaSessions] = useState<QASession[]>([]);
-  
+
+  // Chat Widget State (for canvas mode)
+  const [isChatWidgetOpen, setIsChatWidgetOpen] = useState(false);
+
   // Shared State
   const [isUploading, setIsUploading] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
@@ -243,6 +246,13 @@ export default function App() {
     window.addEventListener('keydown', handleKeyboardShortcuts);
     return () => window.removeEventListener('keydown', handleKeyboardShortcuts);
   }, []);
+
+  // Auto-close chat widget when switching to QA mode
+  useEffect(() => {
+    if (appMode === 'qa' && isChatWidgetOpen) {
+      setIsChatWidgetOpen(false);
+    }
+  }, [appMode, isChatWidgetOpen]);
 
   // Hydrate workspace state from IndexedDB on mount
   useEffect(() => {
@@ -703,7 +713,13 @@ export default function App() {
         
         {/* Canvas - Keep mounted to preserve imageData in React state */}
         <div style={{ display: appMode === 'canvas' ? 'block' : 'none', width: '100%', height: '100%' }}>
-          <CreativeCanvas onError={setError} />
+          <CreativeCanvas
+            onError={setError}
+            qaSessions={qaSessions}
+            onQASessionsChange={setQaSessions}
+            isChatWidgetOpen={isChatWidgetOpen}
+            onChatWidgetToggle={() => setIsChatWidgetOpen(!isChatWidgetOpen)}
+          />
         </div>
         
         {/* Workspace mode - Image analysis and enhancement */}

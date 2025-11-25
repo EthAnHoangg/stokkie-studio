@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import type { BatchImage } from '../../types';
+import type { BatchImage, QASession } from '../../types';
 import { fileToBase64 } from '../../utils';
 import { kvGet, kvSet, saveImageToIDB, getManyImagesFromIDB, deleteImageFromIDB } from '../../utils/idb';
 import { ImageVariationModal } from './modals/ImageVariationModal';
@@ -15,6 +15,7 @@ import { Toolbars } from './overlays/Toolbars';
 import { EmptyState } from './overlays/EmptyState';
 import { ShortcutsHelpModal } from './overlays/ShortcutsHelpModal';
 import { CommandPalette } from './overlays/CommandPalette';
+import { ChatWidget } from './overlays/ChatWidget';
 import { renderCanvasOptimized, clearImageCache, cleanup } from './renderer/canvasRendererOptimized';
 import { useCanvasInteractions } from './hooks/useCanvasInteractions';
 import type { CanvasNode, Connection, Viewport, Tool } from './types';
@@ -39,9 +40,19 @@ type BackgroundPattern = 'plain';
 
 interface CreativeCanvasProps {
   onError: (error: string | null) => void;
+  qaSessions: QASession[];
+  onQASessionsChange: (sessions: QASession[]) => void;
+  isChatWidgetOpen: boolean;
+  onChatWidgetToggle: () => void;
 }
 
-export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
+export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
+  onError,
+  qaSessions,
+  onQASessionsChange,
+  isChatWidgetOpen,
+  onChatWidgetToggle
+}) => {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
@@ -1889,6 +1900,16 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({ onError }) => {
         isDark={isDark}
         onClose={() => setShowCommandPalette(false)}
         commands={paletteCommands}
+      />
+
+      {/* Chat Widget */}
+      <ChatWidget
+        isDark={isDark}
+        isOpen={isChatWidgetOpen}
+        onToggle={onChatWidgetToggle}
+        sessions={qaSessions}
+        onSessionsChange={onQASessionsChange}
+        onError={onError}
       />
 
     </div>
