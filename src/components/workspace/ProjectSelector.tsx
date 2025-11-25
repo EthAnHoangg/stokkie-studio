@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import type { Project } from '../../types';
 
 interface ProjectSelectorProps {
@@ -23,14 +24,47 @@ export const ProjectSelector: React.FC<ProjectSelectorProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0, width: 0 });
+
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const activeProject = projects.find(p => p.id === activeProjectId);
+
+  // Calculate position when opening
+  useEffect(() => {
+    if (isOpen && buttonRef.current) {
+      const updatePosition = () => {
+        const rect = buttonRef.current!.getBoundingClientRect();
+        setDropdownPos({
+          top: rect.bottom + 8,
+          left: rect.left,
+          width: Math.max(rect.width, 320) // Min width 320px
+        });
+      };
+
+      updatePosition();
+      window.addEventListener('resize', updatePosition);
+      window.addEventListener('scroll', updatePosition, true);
+
+      return () => {
+        window.removeEventListener('resize', updatePosition);
+        window.removeEventListener('scroll', updatePosition, true);
+      };
+    }
+  }, [isOpen]);
 
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (
+        isOpen &&
+        buttonRef.current &&
+        !buttonRef.current.contains(target) &&
+        menuRef.current &&
+        !menuRef.current.contains(target)
+      ) {
         setIsOpen(false);
         setEditingProjectId(null);
       }
@@ -70,9 +104,10 @@ export const ProjectSelector: React.FC<ProjectSelectorProps> = ({
   };
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <>
       {/* Project Selector Button - Floating Capsule */}
       <button
+        ref={buttonRef}
         onClick={() => setIsOpen(!isOpen)}
         className={`flex items-center gap-3 px-5 py-2.5 rounded-full transition-all duration-150 border min-w-[200px] shadow-lg hover:shadow-xl group ${isOpen
           ? isDark
@@ -113,19 +148,28 @@ export const ProjectSelector: React.FC<ProjectSelectorProps> = ({
         </svg>
       </button>
 
-      {/* Dropdown Menu - Glass Pane */}
-      {isOpen && (
-        <div className={`absolute top-full left-0 right-0 md:right-auto mt-3 md:w-80 rounded-2xl border shadow-2xl z-[100] max-h-96 overflow-y-auto origin-top ${isDark
-          ? 'bg-slate-900/90 backdrop-blur-xl border-white/10 shadow-black/50'
-          : 'bg-white/90 backdrop-blur-xl border-white/40 shadow-slate-200/50'
-          }`}>
-          <div className="p-2 space-y-1">
-            <div className={`px-3 py-2 text-xs font-bold uppercase tracking-wider ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+      {/* Dropdown Menu - Portal */}
+      {isOpen && createPortal(
+        <div
+          ref={menuRef}
+          style={{
+            top: dropdownPos.top,
+            left: dropdownPos.left,
+            width: dropdownPos.width,
+            maxHeight: 'min(500px, calc(100vh - ' + (dropdownPos.top + 20) + 'px))'
+          }}
+          className={`fixed z-[9999] rounded-2xl border shadow-2xl flex flex-col overflow-hidden origin-top animate-in fade-in zoom-in-95 duration-100 ${isDark
+            ? 'bg-slate-900/95 backdrop-blur-xl border-white/10 shadow-black/50'
+            : 'bg-white/95 backdrop-blur-xl border-white/40 shadow-slate-200/50'
+            }`}
+        >
+          <div className="p-2 flex flex-col h-full">
+            <div className={`px-3 py-2 text-xs font-bold uppercase tracking-wider flex-shrink-0 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
               Your Projects
             </div>
 
-            {/* Project List */}
-            <div className="space-y-1">
+            {/* Scrollable Project List */}
+            <div className="flex-1 overflow-y-auto min-h-0 space-y-1 pr-1 custom-scrollbar">
               {projects.map(project => {
                 const stats = getProjectStats(project);
                 const isActive = project.id === activeProjectId;
@@ -140,7 +184,7 @@ export const ProjectSelector: React.FC<ProjectSelectorProps> = ({
                         setIsOpen(false);
                       }
                     }}
-                    className={`group relative flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-100 cursor-pointer ${isActive
+                    className={`group relative flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-100 cursor-pointer flex-shrink-0 ${isActive
                       ? isDark
                         ? 'bg-indigo-500/20 text-indigo-300'
                         : 'bg-indigo-50 text-indigo-700'
@@ -222,15 +266,15 @@ export const ProjectSelector: React.FC<ProjectSelectorProps> = ({
               })}
             </div>
 
-            <div className={`h-px my-2 ${isDark ? 'bg-white/10' : 'bg-slate-200'}`}></div>
+            <div className={`h-px my-2 flex-shrink-0 ${isDark ? 'bg-white/10' : 'bg-slate-200'}`}></div>
 
-            {/* New Project Button */}
+            {/* Fixed Footer - Create New Project */}
             <button
               onClick={() => {
                 onCreateProject();
                 setIsOpen(false);
               }}
-              className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl transition-all border border-dashed group ${isDark
+              className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl transition-all border border-dashed group flex-shrink-0 ${isDark
                 ? 'border-slate-700 hover:border-indigo-500/50 hover:bg-indigo-500/10 text-slate-400 hover:text-indigo-400'
                 : 'border-slate-300 hover:border-indigo-400 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600'
                 }`}
@@ -244,8 +288,9 @@ export const ProjectSelector: React.FC<ProjectSelectorProps> = ({
               <span className="font-bold text-sm">Create New Project</span>
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
-    </div>
+    </>
   );
 };

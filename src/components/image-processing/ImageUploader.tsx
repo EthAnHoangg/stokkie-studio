@@ -4,7 +4,7 @@ import { ACCEPT_IMAGE_MIME_TYPES, MAX_IMAGE_BYTES } from '../../constants';
 import { useTheme } from '../../contexts/ThemeContext';
 
 interface ImageUploaderProps {
-  onImageUpload: (files: File[]) => void;
+  onImageUpload: (files: File[], projectName?: string) => void;
   setIsLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
 }
@@ -14,6 +14,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, set
   const isDark = theme === 'dark';
   const supportedMimeTypes = ACCEPT_IMAGE_MIME_TYPES;
   const [isDragging, setIsDragging] = useState(false);
+  const [projectName, setProjectName] = useState('');
 
   const validateImageFiles = (files: File[]): { validFiles: File[], errors: string[] } => {
     const validFiles: File[] = [];
@@ -59,7 +60,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, set
       try {
         setIsLoading(true);
         setError(null);
-        onImageUpload(validFiles);
+        onImageUpload(validFiles, projectName);
       } catch (err) {
         setError('Failed to read image files.');
         console.error(err);
@@ -67,7 +68,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, set
         setIsLoading(false);
       }
     }
-  }, [onImageUpload, setIsLoading, setError]);
+  }, [onImageUpload, setIsLoading, setError, projectName]);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files: File[] = event.target.files ? Array.from(event.target.files) : [];
@@ -103,38 +104,9 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, set
     handleFiles(files);
   };
 
-  useEffect(() => {
-    const handlePaste = (event: ClipboardEvent) => {
-      const items = event.clipboardData?.items;
-      if (!items) return;
-
-      const files: File[] = [];
-      for (let i = 0; i < items.length; i++) {
-        if (items[i].kind === 'file' && items[i].type.startsWith('image/')) {
-          const file = items[i].getAsFile();
-          if (file) {
-            const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-            const fileExtension = file.type.split('/')[1] || 'png';
-            const renamedFile = new File([file], `pasted-image-${timestamp}.${fileExtension}`, { type: file.type });
-            files.push(renamedFile);
-          }
-        }
-      }
-
-      if (files.length > 0) {
-        event.preventDefault();
-        handleFiles(files);
-      }
-    };
-
-    document.addEventListener('paste', handlePaste);
-    return () => {
-      document.removeEventListener('paste', handlePaste);
-    };
-  }, [handleFiles]);
 
   return (
-    <div className="w-full max-w-5xl mx-auto">
+    <div className="w-full max-w-4xl mx-auto">
       {/* Unified Card - Upload + Features in one cohesive design */}
       <div
         className={`relative backdrop-blur-md border rounded-3xl overflow-hidden transition-all duration-300 ${isDragging
@@ -177,15 +149,29 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, set
               {isDragging ? 'Drop your images here' : 'Upload Your Images'}
             </h2>
             <p className={`text-base mb-1 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-              Drag & drop, paste, or click to browse
+              Drag & drop or click to browse
             </p>
-            <p className={`text-sm mb-8 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            <p className={`text-sm mb-6 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               JPEG, PNG, GIF, WebP • Max 20MB each
             </p>
 
+            {/* Project Name Input */}
+            <div className="w-full max-w-xs mb-6">
+              <input
+                type="text"
+                placeholder="Project Name (Optional)"
+                value={projectName}
+                onChange={(e) => setProjectName(e.target.value)}
+                className={`w-full px-4 py-3 rounded-xl text-center font-medium transition-all outline-none ring-2 ${isDark
+                  ? 'bg-slate-800/50 border-slate-700 text-white placeholder-slate-500 ring-transparent focus:ring-indigo-500/50 focus:bg-slate-800'
+                  : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 ring-transparent focus:ring-indigo-500/30 focus:bg-white'
+                  }`}
+              />
+            </div>
+
             <label htmlFor="file-upload" className={`cursor-pointer inline-flex items-center gap-2.5 font-semibold px-8 py-3.5 rounded-xl transition-all duration-300 transform hover:scale-105 ${isDark
-                ? 'bg-gradient-to-b from-indigo-500 to-indigo-600 border border-indigo-400/30 text-white shadow-[0_0_20px_rgba(99,102,241,0.3)] hover:shadow-[0_0_30px_rgba(99,102,241,0.5)]'
-                : 'bg-gradient-to-b from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-500/30 hover:shadow-indigo-500/50'
+              ? 'bg-gradient-to-b from-indigo-500 to-indigo-600 border border-indigo-400/30 text-white shadow-[0_0_20px_rgba(99,102,241,0.3)] hover:shadow-[0_0_30px_rgba(99,102,241,0.5)]'
+              : 'bg-gradient-to-b from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-500/30 hover:shadow-indigo-500/50'
               }`}>
               <UploadIcon className="w-5 h-5" />
               <span>Select Images</span>
@@ -198,20 +184,6 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, set
               onChange={handleFileChange}
               multiple
             />
-
-            {/* Keyboard Shortcut Hint */}
-            <div className={`mt-6 flex items-center gap-2 text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              <kbd className={`px-2.5 py-1.5 rounded-lg border font-mono text-xs font-semibold ${isDark
-                ? 'bg-slate-800 border-slate-600 text-slate-300 shadow-sm'
-                : 'bg-white border-slate-300 text-slate-700 shadow-sm'
-                }`}>Ctrl</kbd>
-              <span className="text-slate-500">+</span>
-              <kbd className={`px-2.5 py-1.5 rounded-lg border font-mono text-xs font-semibold ${isDark
-                ? 'bg-slate-800 border-slate-600 text-slate-300 shadow-sm'
-                : 'bg-white border-slate-300 text-slate-700 shadow-sm'
-                }`}>V</kbd>
-              <span>to paste</span>
-            </div>
           </div>
 
           {/* Right: Features - Integrated sidebar */}

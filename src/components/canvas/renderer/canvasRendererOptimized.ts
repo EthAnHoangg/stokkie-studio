@@ -328,9 +328,22 @@ export function renderCanvasOptimized(params: OptimizedRenderParams): void {
   ctx.translate(viewport.x, viewport.y);
   ctx.scale(viewport.zoom, viewport.zoom);
 
-  // Font size clamping utility
-  const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
-  const fontSize = (basePx: number) => clamp(basePx, 10 / viewport.zoom, 22 / viewport.zoom);
+  // Configure rendering for better quality at all zoom levels
+  // High-quality image smoothing for bitmap images
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  // Font size utility - uses fixed base sizes that scale naturally with canvas transform
+  // This prevents the blurriness caused by inverse scaling
+  const fontSize = (basePx: number) => {
+    // Use fixed font sizes that scale with the canvas transform
+    // This produces much crisper text than inverse scaling
+    // At very low zoom, slightly bump size for readability threshold
+    if (viewport.zoom < 0.4) {
+      return Math.round(basePx * 1.3);
+    }
+    return basePx;
+  };
 
   // OPTIMIZATION: Create shared gradients once per frame
   // We will use ctx.translate() in drawNodeHeader so we can reuse this single gradient
@@ -452,7 +465,7 @@ export function renderCanvasOptimized(params: OptimizedRenderParams): void {
       : isHovered
         ? canvasColors.nodeBorderHover
         : canvasColors.nodeBorder;
-    ctx.lineWidth = isSelected ? 2.5 : 1.5;
+    ctx.lineWidth = isSelected ? 2 : 1;
     ctx.save();
     ctx.translate(node.x, node.y);
     ctx.stroke(nodePath);
@@ -558,13 +571,16 @@ function drawNodeHeader(
   ctx.stroke();
 
   ctx.fillStyle = canvasColors.nodeHeaderText;
-  ctx.font = `700 ${fontSize(10)}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
+  // Use larger base font size (12px instead of 10px) for better clarity
+  // The bold weight (700) helps with crispness at smaller zoom levels
+  ctx.font = `700 ${fontSize(12)}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
   ctx.textAlign = 'left';
-  (ctx as any).letterSpacing = '1.5px';
+  ctx.textBaseline = 'middle';
+  (ctx as any).letterSpacing = '1px';
   const displayType = node.type === 'empty' ? 'IMAGE'
     : node.type === 'multi-input-variation' ? 'MULTI-INPUT'
       : node.type.toUpperCase();
-  ctx.fillText(displayType, 16, 20);
+  ctx.fillText(displayType, 16, headerHeight / 2);
 
   ctx.restore();
 }
