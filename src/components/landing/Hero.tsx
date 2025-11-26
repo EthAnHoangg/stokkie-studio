@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { getLandingComponentStyles } from '../../constants/design-system';
-import { AnalyzeLogoIcon, WarningIcon } from '../common/icons';
+import { WarningIcon } from '../common/icons';
 
 interface HeroProps {
   onGetStarted: () => void;
@@ -11,7 +11,6 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
   const { theme } = useTheme();
   const styles = getLandingComponentStyles(theme);
   const isDark = theme === 'dark';
-  const accentLabelClass = isDark ? 'text-indigo-300' : 'text-indigo-600';
   const themeClass = (darkClass: string, lightClass: string) => (isDark ? darkClass : lightClass);
   const nodeCardClass = themeClass('bg-slate-900/80 border border-slate-800/80', 'bg-white border border-slate-200');
   const nodeHeaderBorderClass = themeClass('border-slate-800/70', 'border-slate-200');

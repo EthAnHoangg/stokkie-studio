@@ -430,7 +430,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       // Determine the correct activity type based on node type
       let activityType: 'upload' | 'generate' | 'enhance' | 'analyze';
       let isEnhancedFlag = false;
-      let title = img.prompt || 'Canvas Image';
+      let title: string;
 
       if (img.source === 'canvas') {
         // Gallery images are always generations
