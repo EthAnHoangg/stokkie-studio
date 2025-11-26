@@ -31,19 +31,21 @@ export const ProjectSelector: React.FC<ProjectSelectorProps> = ({
 
   const activeProject = projects.find(p => p.id === activeProjectId);
 
-  // Calculate position when opening
-  useEffect(() => {
-    if (isOpen && buttonRef.current) {
-      const updatePosition = () => {
-        const rect = buttonRef.current!.getBoundingClientRect();
-        setDropdownPos({
-          top: rect.bottom + 8,
-          left: rect.left,
-          width: Math.max(rect.width, 320) // Min width 320px
-        });
-      };
+  // Function to calculate dropdown position
+  const updatePosition = () => {
+    if (buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setDropdownPos({
+        top: rect.bottom + 8,
+        left: rect.left,
+        width: Math.max(rect.width, 320) // Min width 320px
+      });
+    }
+  };
 
-      updatePosition();
+  // Update position on resize/scroll when dropdown is open
+  useEffect(() => {
+    if (isOpen) {
       window.addEventListener('resize', updatePosition);
       window.addEventListener('scroll', updatePosition, true);
 
@@ -108,7 +110,12 @@ export const ProjectSelector: React.FC<ProjectSelectorProps> = ({
       {/* Project Selector Button - Floating Capsule */}
       <button
         ref={buttonRef}
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => {
+          if (!isOpen) {
+            updatePosition(); // Calculate position before opening
+          }
+          setIsOpen(!isOpen);
+        }}
         className={`flex items-center gap-3 px-5 py-2.5 rounded-full transition-all duration-150 border min-w-[200px] shadow-lg hover:shadow-xl group ${isOpen
           ? isDark
             ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-300 shadow-indigo-500/20'
@@ -156,14 +163,14 @@ export const ProjectSelector: React.FC<ProjectSelectorProps> = ({
             top: dropdownPos.top,
             left: dropdownPos.left,
             width: dropdownPos.width,
-            maxHeight: 'min(500px, calc(100vh - ' + (dropdownPos.top + 20) + 'px))'
+            maxHeight: 'min(480px, calc(100vh - ' + (dropdownPos.top + 40) + 'px))'
           }}
           className={`fixed z-[9999] rounded-2xl border shadow-2xl flex flex-col overflow-hidden origin-top animate-in fade-in zoom-in-95 duration-100 ${isDark
             ? 'bg-slate-900/95 backdrop-blur-xl border-white/10 shadow-black/50'
             : 'bg-white/95 backdrop-blur-xl border-white/40 shadow-slate-200/50'
             }`}
         >
-          <div className="p-2 flex flex-col h-full">
+          <div className="p-2 flex flex-col min-h-0 h-full">
             <div className={`px-3 py-2 text-xs font-bold uppercase tracking-wider flex-shrink-0 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
               Your Projects
             </div>

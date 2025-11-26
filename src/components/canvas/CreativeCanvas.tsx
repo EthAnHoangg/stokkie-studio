@@ -1626,7 +1626,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
     return () => window.removeEventListener('resize', updateCanvasSize);
   }, [requestRender]);
 
-  const { generateForNode, enhanceNode, inpaintNode, generateAssets, addToGallery, generateVariation, generateMultiInputVariation, enhanceTextPrompt, generateImages, generateAssetsViaPanel, suggestAssets } = useCanvasGeneration({
+  const { generateForNode, enhanceNode, inpaintNode, generateAssets, generateVariation, generateMultiInputVariation, enhanceTextPrompt, generateImages, generateAssetsViaPanel, suggestAssets } = useCanvasGeneration({
     nodes,
     setNodes,
     setConnections,
