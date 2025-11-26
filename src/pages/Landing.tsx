@@ -18,11 +18,10 @@ export const Landing: React.FC<LandingProps> = ({ onEnterApp }) => {
 
   return (
     <div
-      className={`min-h-screen ${
-        isDark
+      className={`min-h-screen ${isDark
           ? 'bg-gradient-to-b from-slate-950 via-slate-950 to-slate-950'
           : 'bg-gradient-to-b from-slate-50 via-slate-50 to-slate-50'
-      }`}
+        }`}
     >
       {/* Navigation */}
       <LandingNav onLaunchApp={onEnterApp} />
@@ -51,9 +50,8 @@ export const Landing: React.FC<LandingProps> = ({ onEnterApp }) => {
         className="py-24 px-4 bg-cover bg-center bg-[url('/node-water%20color.png')]"
       >
         <div
-          className={`max-w-5xl mx-auto relative overflow-hidden rounded-[32px] border ${
-            isDark ? 'border-white/10' : 'border-slate-200/70'
-          }`}
+          className={`max-w-5xl mx-auto relative overflow-hidden rounded-[32px] border ${isDark ? 'border-white/10' : 'border-slate-200/70'
+            }`}
         >
           <div className="absolute inset-0 bg-slate-900/80 backdrop-blur-lg mix-blend-multiply" />
           <div className="absolute -inset-1 bg-gradient-to-r from-indigo-500/40 via-purple-500/30 to-pink-500/30 blur-3xl opacity-60" />
@@ -97,9 +95,8 @@ export const Landing: React.FC<LandingProps> = ({ onEnterApp }) => {
 
       {/* Footer */}
       <footer
-        className={`py-12 px-4 border-t ${
-          isDark ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'
-        }`}
+        className={`py-12 px-4 border-t ${isDark ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'
+          }`}
       >
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">

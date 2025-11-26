@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { kvGet, getManyImagesFromIDB } from '../../utils/idb';
 import type { BatchImage, Project } from '../../types';
-import { PhotoIcon, SparklesIcon, WarningIcon, CheckIcon, QuestionMarkCircleIcon, UploadIcon, SparklesPhotoIcon } from '../common/icons';
+import { PhotoIcon, SparklesIcon, WarningIcon, CheckIcon, QuestionMarkCircleIcon, UploadIcon, SparklesPhotoIcon, TrendingUpIcon } from '../common/icons';
 import { Card, SectionHeader } from '../common/ui/Card';
 import { StatCard } from '../common/ui/StatCard';
 import { ActivityTimeline } from './ActivityTimeline';
@@ -9,13 +9,7 @@ import { NavigationCard } from './NavigationCard';
 import { ProjectSelector } from '../workspace/ProjectSelector';
 import { useTheme } from '../../contexts/ThemeContext';
 
-// TrendingUpIcon component
-const TrendingUpIcon: React.FC<{ className?: string }> = ({ className }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
-    <polyline points="17 6 23 6 23 12" />
-  </svg>
-);
+
 
 const formatTimeAgo = (date: Date | string | undefined) => {
   if (!date) return 'Recently';
@@ -623,7 +617,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <div className="lg:col-span-4">
           <div className={`h-full rounded-[32px] border p-5 flex flex-col justify-between relative overflow-hidden ${metricPanelClass}`}>
             {/* Background decorative elements */}
-            <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${isDark ? 'from-indigo-500/10' : 'from-indigo-500/5'} to-transparent rounded-bl-[100px] pointer-events-none`} />
+            <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${isDark ? 'from-indigo-500/25' : 'from-indigo-500/10'} to-transparent rounded-bl-[100px] pointer-events-none`} />
 
             <div>
               <div className="flex items-center justify-between mb-2">
