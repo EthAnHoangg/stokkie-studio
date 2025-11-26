@@ -15,6 +15,7 @@ export interface ImageMetadata {
 export interface EnhancedImageData {
   base64: string;
   text: string;
+  createdAt?: Date;
 }
 
 export interface EditorialInfo {
@@ -74,47 +75,48 @@ export interface EditorialInfo {
 export type ProcessingStatus = 'idle' | 'processing' | 'complete' | 'error';
 
 export interface BatchImage {
-    id: string;
-    file: ImageFile;
-    status: ProcessingStatus;
-    feedback: string | null;
-    metadata: ImageMetadata | null;
-    editorialInfo: EditorialInfo | null;
-    history: EnhancedImageData[];
-    historyIndex: number;
-    enhancementPrompt: string;
-    error: string | null;
+  id: string;
+  file: ImageFile;
+  status: ProcessingStatus;
+  feedback: string | null;
+  metadata: ImageMetadata | null;
+  editorialInfo: EditorialInfo | null;
+  history: EnhancedImageData[];
+  historyIndex: number;
+  enhancementPrompt: string;
+  error: string | null;
+  createdAt: Date;
 }
 
 export interface Project {
-    id: string;
-    name: string;
-    createdAt: Date;
-    updatedAt: Date;
-    batch: BatchImage[];
-    color?: string;
+  id: string;
+  name: string;
+  createdAt: Date;
+  updatedAt: Date;
+  batch: BatchImage[];
+  color?: string;
 }
 
 export interface GeneratedImage {
-    id: string;
-    prompt: string;
-    base64: string;
-    timestamp: Date;
-    status: ProcessingStatus;
-    error: string | null;
-    // New optional fields for asset generation
-    object?: string; // e.g. "a treasure chest"
-    styleReference?: string; // base64 of the reference image
-    // New optional field for image-to-image generation
-    sourceImage?: string; // base64 of the source image
+  id: string;
+  prompt: string;
+  base64: string;
+  timestamp: Date;
+  status: ProcessingStatus;
+  error: string | null;
+  // New optional fields for asset generation
+  object?: string; // e.g. "a treasure chest"
+  styleReference?: string; // base64 of the reference image
+  // New optional field for image-to-image generation
+  sourceImage?: string; // base64 of the source image
 }
 
 export interface GenerationParams {
-    prompt: string;
-    style?: string;
-    aspectRatio?: string;
-    quality?: string;
-    numberOfImages?: number;
+  prompt: string;
+  style?: string;
+  aspectRatio?: string;
+  quality?: string;
+  numberOfImages?: number;
 }
 
 // Q&A related interfaces

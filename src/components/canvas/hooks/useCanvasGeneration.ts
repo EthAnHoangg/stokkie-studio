@@ -312,16 +312,31 @@ export const useCanvasGeneration = ({
     variationPrompt: string,
     templateType?: 'blend' | 'style-transfer' | 'combine'
   ) => {
-    // Validate both source nodes exist and have image data
-    const sourceNodes = nodes.filter(n => nodeIds.includes(n.id));
-    if (sourceNodes.length !== 2 || !sourceNodes.every(n => n.imageData)) {
+    // IMPORTANT: Map over nodeIds to preserve order (not filter over nodes array)
+    // This ensures Image 1 and Image 2 respect the user's selection order
+    const sourceNodes = nodeIds
+      .map(id => nodes.find(n => n.id === id))
+      .filter((n): n is CanvasNode => n !== undefined && !!n.imageData);
+
+    if (sourceNodes.length !== 2) {
       onError('Multi-input variation requires exactly 2 image nodes');
       return false;
     }
 
-    // Calculate position for child node (average of parent positions)
-    const avgX = (sourceNodes[0].x + sourceNodes[1].x) / 2 + (sourceNodes[0].width + sourceNodes[1].width) / 4;
-    const avgY = (sourceNodes[0].y + sourceNodes[1].y) / 2 + (sourceNodes[0].height + sourceNodes[1].height) / 4;
+    // Calculate position for child node - place to the right of the rightmost parent
+    // Find the rightmost parent
+    const rightmostParent = sourceNodes.reduce((rightmost, node) =>
+      (node.x + node.width) > (rightmost.x + rightmost.width) ? node : rightmost
+    , sourceNodes[0]);
+
+    // Calculate average Y position (vertical center between both parents)
+    const avgY = (sourceNodes[0].y + sourceNodes[0].height / 2 + sourceNodes[1].y + sourceNodes[1].height / 2) / 2;
+
+    // Place child to the right of the rightmost parent
+    const CHILD_W = 200;
+    const H_GAP = 80;
+    const parentRight = rightmostParent.x + rightmostParent.width;
+    const avgX = parentRight + H_GAP + (CHILD_W / 2);
 
     // Create multi-input child node
     const { createMultiInputNode } = await import('../utils/nodeUtils');

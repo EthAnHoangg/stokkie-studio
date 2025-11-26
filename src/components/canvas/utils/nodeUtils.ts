@@ -23,7 +23,8 @@ export const createImageNode = (
     selected: false,
     parentId,
     inputPorts: [{ id: 'input', type: 'input', x: 0, y: nodeHeight / 2 }],
-    outputPorts: [{ id: 'output', type: 'output', x: nodeWidth, y: nodeHeight / 2 }]
+    outputPorts: [{ id: 'output', type: 'output', x: nodeWidth, y: nodeHeight / 2 }],
+    createdAt: new Date()
   };
 };
 
@@ -58,7 +59,8 @@ export const createMultiInputNode = (
     selected: false,
     parentId: undefined, // Multi-input nodes don't have single parent
     inputPorts,
-    outputPorts: [{ id: 'output', type: 'output', x: nodeWidth, y: nodeHeight / 2 }]
+    outputPorts: [{ id: 'output', type: 'output', x: nodeWidth, y: nodeHeight / 2 }],
+    createdAt: new Date()
   };
 };
 
@@ -70,7 +72,7 @@ export const getNodeAtPosition = (
   for (let i = nodes.length - 1; i >= 0; i--) {
     const node = nodes[i];
     if (x >= node.x && x <= node.x + node.width &&
-        y >= node.y && y <= node.y + node.height) {
+      y >= node.y && y <= node.y + node.height) {
       return node;
     }
   }
@@ -85,19 +87,19 @@ export const getAddButtonAtPosition = (
 ): CanvasNode | null => {
   for (let i = nodes.length - 1; i >= 0; i--) {
     const node = nodes[i];
-    
+
     if (!node.imageData || node.outputPorts.length === 0) continue;
-    
+
     const port = node.outputPorts[0];
     const buttonSize = 20 / zoom;
     const buttonX = node.x + port.x;
     const buttonY = node.y + port.y;
-    
+
     const distance = Math.sqrt(
-      Math.pow(x - buttonX, 2) + 
+      Math.pow(x - buttonX, 2) +
       Math.pow(y - buttonY, 2)
     );
-    
+
     if (distance < buttonSize / 2) {
       return node;
     }
@@ -130,7 +132,7 @@ export const calculateNodeDimensions = (
   aspectRatio: '1:1' | '16:9' | '9:16'
 ): { width: number; height: number } => {
   let nodeWidth, nodeHeight;
-  
+
   if (aspectRatio === '1:1') {
     nodeWidth = nodeHeight = 240;
   } else if (aspectRatio === '16:9') {
@@ -140,7 +142,7 @@ export const calculateNodeDimensions = (
     nodeWidth = 180;
     nodeHeight = 320;
   }
-  
+
   return {
     width: nodeWidth,
     height: nodeHeight + 60 // Add padding for header and ports
@@ -159,14 +161,14 @@ export const calculateNodeDimensionsFromImage = (
       const imgWidth = img.naturalWidth;
       const imgHeight = img.naturalHeight;
       const aspectRatio = imgWidth / imgHeight;
-      
+
       // Calculate the content area (excluding header)
       const headerHeight = 40;
       const padding = 24; // 12px on each side
-      
+
       let contentWidth: number;
       let contentHeight: number;
-      
+
       // Fit image within max dimensions while maintaining aspect ratio
       if (aspectRatio > 1) {
         // Landscape
@@ -185,19 +187,19 @@ export const calculateNodeDimensionsFromImage = (
           contentHeight = contentWidth / aspectRatio;
         }
       }
-      
+
       // Add header and padding to get total node dimensions
       resolve({
         width: Math.round(contentWidth + padding),
         height: Math.round(contentHeight + headerHeight + padding)
       });
     };
-    
+
     img.onerror = () => {
       // Fallback to default size on error
       resolve({ width: 200, height: 240 });
     };
-    
+
     img.src = `data:${mimeType};base64,${base64Image}`;
   });
 };
@@ -231,7 +233,8 @@ export const createAnalysisNode = (
     },
     // analysis nodes receive input (from parent image) but have no output
     inputPorts: [{ id: 'input', type: 'input', x: 0, y: nodeHeight / 2 }],
-    outputPorts: []
+    outputPorts: [],
+    createdAt: new Date()
   };
 };
 
