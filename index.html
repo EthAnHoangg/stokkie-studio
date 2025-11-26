@@ -276,6 +276,19 @@
         animation: gradientShift 8s ease infinite;
       }
 
+      @keyframes marquee {
+        from {
+          transform: translateX(0);
+        }
+        to {
+          transform: translateX(-50%);
+        }
+      }
+
+      .marquee-track {
+        animation: marquee 35s linear infinite;
+      }
+
       /* Smooth scroll */
       html {
         scroll-behavior: smooth;

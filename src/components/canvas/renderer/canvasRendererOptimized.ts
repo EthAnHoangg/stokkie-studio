@@ -58,6 +58,19 @@ export function clearImageCache(nodeId?: string) {
 }
 
 /**
+ * Precache an ImageBitmap for a node to avoid rendering delay
+ * Call this before updating node state to ensure immediate rendering
+ */
+export async function precacheImageBitmap(nodeId: string, imageData: string, mimeType: string): Promise<void> {
+  return loadImageBitmap(nodeId, imageData, mimeType).then(() => {
+    // ImageBitmap is now cached and ready for rendering
+  }).catch(err => {
+    console.warn('Failed to precache image bitmap:', err);
+    // Non-critical - renderer will load it on-demand
+  });
+}
+
+/**
  * Cleanup all resources
  */
 export function cleanup() {
@@ -89,7 +102,7 @@ function hashViewport(viewport: { x: number; y: number; zoom: number }): string 
  */
 function hashNodes(nodes: CanvasNode[]): string {
   if (nodes.length === 0) return '';
-  
+
   const parts: string[] = new Array(nodes.length);
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
@@ -104,7 +117,7 @@ function hashNodes(nodes: CanvasNode[]): string {
  */
 function hashConnections(connections: Connection[]): string {
   if (connections.length === 0) return '';
-  
+
   const parts: string[] = new Array(connections.length);
   for (let i = 0; i < connections.length; i++) {
     const c = connections[i];
@@ -280,8 +293,8 @@ export function renderCanvasOptimized(params: OptimizedRenderParams): void {
   const themeChanged = lastTheme !== isDark;
 
   const nothingChanged = !viewportChanged && !nodesChanged && !connectionsChanged &&
-                         !hoverChanged && !drawingChanged && !connectionEndChanged &&
-                         !selectingChanged && !selectionRectChanged && !themeChanged;
+    !hoverChanged && !drawingChanged && !connectionEndChanged &&
+    !selectingChanged && !selectionRectChanged && !themeChanged;
 
   if (nothingChanged) {
     // Skip render entirely - nothing to update
@@ -315,9 +328,29 @@ export function renderCanvasOptimized(params: OptimizedRenderParams): void {
   ctx.translate(viewport.x, viewport.y);
   ctx.scale(viewport.zoom, viewport.zoom);
 
-  // Font size clamping utility
-  const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
-  const fontSize = (basePx: number) => clamp(basePx, 10 / viewport.zoom, 22 / viewport.zoom);
+  // Configure rendering for better quality at all zoom levels
+  // High-quality image smoothing for bitmap images
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  // Font size utility - uses fixed base sizes that scale naturally with canvas transform
+  // This prevents the blurriness caused by inverse scaling
+  const fontSize = (basePx: number) => {
+    // Use fixed font sizes that scale with the canvas transform
+    // This produces much crisper text than inverse scaling
+    // At very low zoom, slightly bump size for readability threshold
+    if (viewport.zoom < 0.4) {
+      return Math.round(basePx * 1.3);
+    }
+    return basePx;
+  };
+
+  // OPTIMIZATION: Create shared gradients once per frame
+  // We will use ctx.translate() in drawNodeHeader so we can reuse this single gradient
+  const headerHeight = 32;
+  const headerGradient = ctx.createLinearGradient(0, 0, 0, headerHeight);
+  headerGradient.addColorStop(0, canvasColors.nodeHeaderBackground);
+  headerGradient.addColorStop(1, canvasColors.nodeHeaderBackground.replace('0.9', '0.7').replace('0.8', '0.6'));
 
   // Filter visible nodes (viewport culling)
   const visibleNodes = nodes.filter(node => isNodeVisible(node, viewport, canvas.width, canvas.height));
@@ -332,8 +365,8 @@ export function renderCanvasOptimized(params: OptimizedRenderParams): void {
     const sourceNode = nodeMap.get(conn.sourceNodeId);
     const targetNode = nodeMap.get(conn.targetNodeId);
     // Only render if both nodes exist and at least one is visible
-    return sourceNode && targetNode && 
-           (visibleNodeIds.has(conn.sourceNodeId) || visibleNodeIds.has(conn.targetNodeId));
+    return sourceNode && targetNode &&
+      (visibleNodeIds.has(conn.sourceNodeId) || visibleNodeIds.has(conn.targetNodeId));
   });
 
   // Render connections (only visible ones)
@@ -394,18 +427,25 @@ export function renderCanvasOptimized(params: OptimizedRenderParams): void {
     const isSelected = node.selected;
     const radius = 16;
 
-    // Node shadow
-    ctx.shadowColor = canvasColors.nodeShadowDark;
-    ctx.shadowBlur = isHovered ? 16 : 12;
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = isHovered ? 6 : 4;
+    // Node shadow - OPTIMIZATION: Only apply expensive shadow when hovered or selected
+    if (isHovered || isSelected) {
+      ctx.shadowColor = canvasColors.nodeShadowDark;
+      ctx.shadowBlur = isHovered ? 16 : 12;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = isHovered ? 6 : 4;
+    } else {
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+    }
 
     // Node background - use cached path
     ctx.fillStyle = isSelected
       ? canvasColors.nodeBackgroundSelected
       : isHovered
-      ? canvasColors.nodeBackgroundHover
-      : canvasColors.nodeBackground;
+        ? canvasColors.nodeBackgroundHover
+        : canvasColors.nodeBackground;
 
     const nodePath = getCachedRoundedRectPath(node.width, node.height, radius);
     ctx.save();
@@ -423,24 +463,24 @@ export function renderCanvasOptimized(params: OptimizedRenderParams): void {
     ctx.strokeStyle = isSelected
       ? canvasColors.nodeBorderSelected
       : isHovered
-      ? canvasColors.nodeBorderHover
-      : canvasColors.nodeBorder;
-    ctx.lineWidth = isSelected ? 2.5 : 1.5;
+        ? canvasColors.nodeBorderHover
+        : canvasColors.nodeBorder;
+    ctx.lineWidth = isSelected ? 2 : 1;
     ctx.save();
     ctx.translate(node.x, node.y);
     ctx.stroke(nodePath);
     ctx.restore();
 
     // Draw header
-    const headerHeight = 40;
-    drawNodeHeader(ctx, node, radius, headerHeight, canvasColors, fontSize);
+    const headerHeight = 32;
+    drawNodeHeader(ctx, node, radius, headerHeight, canvasColors, fontSize, headerGradient);
 
     // Re-stroke outer border to appear above header
     ctx.strokeStyle = isSelected
       ? canvasColors.nodeBorderSelected
       : isHovered
-      ? canvasColors.nodeBorderHover
-      : canvasColors.nodeBorder;
+        ? canvasColors.nodeBorderHover
+        : canvasColors.nodeBorder;
     ctx.lineWidth = isSelected ? 2.5 : 1.5;
     ctx.save();
     ctx.translate(node.x, node.y);
@@ -504,33 +544,45 @@ function drawNodeHeader(
   radius: number,
   headerHeight: number,
   canvasColors: CanvasRenderColors,
-  fontSize: (basePx: number) => number
+  fontSize: (basePx: number) => number,
+  headerGradient: CanvasGradient
 ) {
-  ctx.fillStyle = canvasColors.nodeHeaderBackground;
+  ctx.save();
+  ctx.translate(node.x, node.y);
+
+  ctx.fillStyle = headerGradient;
   ctx.beginPath();
-  ctx.moveTo(node.x + radius, node.y);
-  ctx.lineTo(node.x + node.width - radius, node.y);
-  ctx.quadraticCurveTo(node.x + node.width, node.y, node.x + node.width, node.y + radius);
-  ctx.lineTo(node.x + node.width, node.y + headerHeight);
-  ctx.lineTo(node.x, node.y + headerHeight);
-  ctx.lineTo(node.x, node.y + radius);
-  ctx.quadraticCurveTo(node.x, node.y, node.x + radius, node.y);
+  ctx.moveTo(radius, 0);
+  ctx.lineTo(node.width - radius, 0);
+  ctx.quadraticCurveTo(node.width, 0, node.width, radius);
+  ctx.lineTo(node.width, headerHeight);
+  ctx.lineTo(0, headerHeight);
+  ctx.lineTo(0, radius);
+  ctx.quadraticCurveTo(0, 0, radius, 0);
   ctx.closePath();
   ctx.fill();
 
+  // Bottom border for header
   ctx.strokeStyle = canvasColors.nodeBorder;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(node.x + 12, node.y + headerHeight);
-  ctx.lineTo(node.x + node.width - 12, node.y + headerHeight);
+  ctx.moveTo(0, headerHeight);
+  ctx.lineTo(node.width, headerHeight);
   ctx.stroke();
 
   ctx.fillStyle = canvasColors.nodeHeaderText;
-  ctx.font = `600 ${fontSize(11)}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
+  // Use larger base font size (12px instead of 10px) for better clarity
+  // The bold weight (700) helps with crispness at smaller zoom levels
+  ctx.font = `700 ${fontSize(12)}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
   ctx.textAlign = 'left';
-  (ctx as any).letterSpacing = '0.5px';
-  const displayType = node.type === 'empty' ? 'IMAGE' : node.type.toUpperCase();
-  ctx.fillText(displayType, node.x + 16, node.y + 25);
+  ctx.textBaseline = 'middle';
+  (ctx as any).letterSpacing = '1px';
+  const displayType = node.type === 'empty' ? 'IMAGE'
+    : node.type === 'multi-input-variation' ? 'MULTI-INPUT'
+      : node.type.toUpperCase();
+  ctx.fillText(displayType, 16, headerHeight / 2);
+
+  ctx.restore();
 }
 
 function drawAnalysisCardContent(
@@ -567,8 +619,8 @@ function drawAnalysisCardContent(
   const statusColor = node.status === 'processing'
     ? (isDark ? '#60a5fa' : '#2563eb')
     : node.status === 'error'
-    ? (isDark ? '#f87171' : '#dc2626')
-    : (isDark ? '#34d399' : '#059669');
+      ? (isDark ? '#f87171' : '#dc2626')
+      : (isDark ? '#34d399' : '#059669');
 
   ctx.fillStyle = statusColor;
   ctx.font = `600 ${fontSize(11)}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;

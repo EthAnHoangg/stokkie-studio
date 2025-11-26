@@ -13,22 +13,22 @@ export const ImageComparisonSlider: React.FC<ImageComparisonSliderProps> = ({ or
   const containerRef = useRef<HTMLDivElement>(null);
 
   const handleMove = useCallback((clientX: number) => {
-    if (!isDragging || !containerRef.current) return;
+    if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
     const x = clientX - rect.left;
     let percentage = (x / rect.width) * 100;
     if (percentage < 0) percentage = 0;
     if (percentage > 100) percentage = 100;
     setSliderPosition(percentage);
-  }, [isDragging]);
+  }, []);
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
-    handleMove(e.clientX);
-  }, [handleMove]);
+    if (isDragging) handleMove(e.clientX);
+  }, [isDragging, handleMove]);
 
   const handleTouchMove = useCallback((e: TouchEvent) => {
-    handleMove(e.touches[0].clientX);
-  }, [handleMove]);
+    if (isDragging) handleMove(e.touches[0].clientX);
+  }, [isDragging, handleMove]);
 
   const handleMouseUp = useCallback(() => setIsDragging(false), []);
   const handleTouchEnd = useCallback(() => setIsDragging(false), []);
@@ -49,32 +49,28 @@ export const ImageComparisonSlider: React.FC<ImageComparisonSliderProps> = ({ or
   }, [isDragging, handleMouseMove, handleTouchMove, handleMouseUp, handleTouchEnd]);
 
   return (
-    <div className="w-full">
-      <div className="mb-4">
-        <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-1">
-          Before & After Comparison
-        </h3>
-        {enhancedImageUrl && originalImageUrl !== enhancedImageUrl && (
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Drag to compare versions
-          </p>
-        )}
-      </div>
+    <div className="w-full h-full relative group select-none">
       <div
         ref={containerRef}
-        className="relative w-full aspect-video select-none overflow-hidden rounded-xl group bg-slate-900 dark:bg-slate-900 border border-slate-700/50 dark:border-slate-700/50 transition-all duration-300"
-        onMouseDown={(e) => { e.preventDefault(); setIsDragging(true); }}
-        onTouchStart={(e) => { e.preventDefault(); setIsDragging(true); }}
+        className="relative w-full h-full overflow-hidden cursor-ew-resize"
+        onMouseDown={(e) => { e.preventDefault(); setIsDragging(true); handleMove(e.clientX); }}
+        onTouchStart={(e) => { e.preventDefault(); setIsDragging(true); handleMove(e.touches[0].clientX); }}
       >
-        {/* Original Image */}
+        {/* Original Image (Background) - Relative to set container height */}
         <img
           src={originalImageUrl}
           alt="Original"
-          className="absolute inset-0 w-full h-full object-contain"
+          className="relative block w-full h-auto object-contain"
           draggable="false"
         />
 
-        {/* Enhanced Image */}
+        {/* Floating Label: Original */}
+        <div className={`absolute top-4 left-4 px-3 py-1.5 rounded-full backdrop-blur-md bg-black/40 border border-white/10 text-white text-xs font-bold tracking-wider uppercase transition-opacity duration-300 ${sliderPosition < 10 ? 'opacity-0' : 'opacity-100'
+          }`}>
+          Original
+        </div>
+
+        {/* Enhanced Image (Foreground, Clipped) */}
         <div
           className="absolute inset-0 w-full h-full overflow-hidden"
           style={{ clipPath: `inset(0 ${100 - sliderPosition}% 0 0)` }}
@@ -85,18 +81,31 @@ export const ImageComparisonSlider: React.FC<ImageComparisonSliderProps> = ({ or
             className="absolute inset-0 w-full h-full object-contain"
             draggable="false"
           />
+
+          {/* Floating Label: Enhanced */}
+          <div className={`absolute top-4 right-4 px-3 py-1.5 rounded-full backdrop-blur-md bg-indigo-500/80 border border-white/20 text-white text-xs font-bold tracking-wider uppercase shadow-lg shadow-indigo-500/20 transition-opacity duration-300 ${sliderPosition > 90 ? 'opacity-0' : 'opacity-100'
+            }`}>
+            Enhanced
+          </div>
         </div>
+
+        {/* Slider Handle Line */}
         <div
-          className="absolute top-0 bottom-0 w-1 bg-sky-500 cursor-ew-resize"
-          style={{ left: `${sliderPosition}%`, transform: 'translateX(-50%)' }}
+          className="absolute top-0 bottom-0 w-0.5 bg-gradient-to-b from-transparent via-white to-transparent shadow-[0_0_10px_rgba(255,255,255,0.5)]"
+          style={{ left: `${sliderPosition}%` }}
         >
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-slate-800 border-2 border-sky-500 text-sky-600 dark:text-sky-400 rounded-full p-2 transition-transform group-hover:scale-110">
-            <ArrowsRightLeftIcon className="w-5 h-5" />
+          {/* Circular Handle */}
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+            <div className={`relative flex items-center justify-center w-10 h-10 rounded-full backdrop-blur-xl border-2 border-white/80 shadow-[0_0_20px_rgba(99,102,241,0.5)] transition-transform duration-200 ${isDragging ? 'scale-110 bg-white/20' : 'bg-white/10 hover:scale-105'
+              }`}>
+              <ArrowsRightLeftIcon className="w-5 h-5 text-white drop-shadow-md" />
+
+              {/* Glow Effect Ring */}
+              <div className="absolute inset-0 rounded-full border border-white/30 animate-pulse-slow"></div>
+            </div>
           </div>
         </div>
       </div>
     </div>
   );
 };
-
-

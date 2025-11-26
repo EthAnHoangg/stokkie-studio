@@ -1,8 +1,9 @@
 import { useCallback } from 'react';
 import type { CanvasNode, Connection } from '../types';
-import { generateImageFromText, enhanceImage, inpaintImage, analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageVariation, enhancePrompt, suggestRelatedObjects } from '../../../services/geminiService';
+import { generateImageFromText, enhanceImage, inpaintImage, analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageVariation, generateMultiImageVariation, enhancePrompt, suggestRelatedObjects } from '../../../services/geminiService';
 import { createImageNode, calculateNodeDimensions } from '../utils/nodeUtils';
 import { saveImageToIDB } from '../../../utils/idb';
+import { precacheImageBitmap } from '../renderer/canvasRendererOptimized';
 
 interface UseCanvasGenerationProps {
   nodes: CanvasNode[];
@@ -13,6 +14,7 @@ interface UseCanvasGenerationProps {
   onError: (error: string | null) => void;
 }
 
+
 export const useCanvasGeneration = ({
   nodes,
   setNodes,
@@ -21,7 +23,7 @@ export const useCanvasGeneration = ({
   saveToHistory,
   onError
 }: UseCanvasGenerationProps) => {
-  
+
   const addToGallery = useCallback((base64: string, prompt: string) => {
     const galleryItem = {
       id: `gallery-${Date.now()}-${Math.random()}`,
@@ -188,11 +190,17 @@ export const useCanvasGeneration = ({
     
     try {
       const result = await inpaintImage(node.imageData, node.mimeType || 'image/png', maskBase64, instruction);
-      
-      // Calculate proper dimensions based on the result image
+      const mimeType = node.mimeType || 'image/png';
+
+      // Run dimension calculation and ImageBitmap precaching in parallel
       const { calculateNodeDimensionsFromImage } = await import('../utils/nodeUtils');
-      const dimensions = await calculateNodeDimensionsFromImage(result.base64, node.mimeType || 'image/png');
-      
+      const [dimensions] = await Promise.all([
+        calculateNodeDimensionsFromImage(result.base64, mimeType),
+        precacheImageBitmap(newNode.id, result.base64, mimeType)
+      ]);
+
+      // Update node with both image data and dimensions
+      // ImageBitmap is now cached, so node will render immediately
       setNodes(prev => prev.map(n => {
         if (n.id === newNode.id) {
           // Preserve input port position (at x:0, y:height/2) instead of center
@@ -212,7 +220,8 @@ export const useCanvasGeneration = ({
         }
         return n;
       }));
-      
+
+      // Add to gallery AFTER node is fully updated and ImageBitmap is cached
       addToGallery(result.base64, `Inpaint: ${instruction}`);
       saveToHistory();
       return true;
@@ -253,11 +262,16 @@ export const useCanvasGeneration = ({
       const mimeType = node.mimeType || 'image/png';
       const results = await generateImageVariation(node.imageData, mimeType, variationPrompt.trim(), 1);
       if (results[0] instanceof Error) throw results[0];
-      
-      // Calculate proper dimensions based on the result image
+
+      // Run dimension calculation and ImageBitmap precaching in parallel
       const { calculateNodeDimensionsFromImage } = await import('../utils/nodeUtils');
-      const dimensions = await calculateNodeDimensionsFromImage(results[0] as string, mimeType);
-      
+      const [dimensions] = await Promise.all([
+        calculateNodeDimensionsFromImage(results[0] as string, mimeType),
+        precacheImageBitmap(newNode.id, results[0] as string, mimeType)
+      ]);
+
+      // Update node with both image data and dimensions
+      // ImageBitmap is now cached, so node will render immediately
       setNodes(prev => prev.map(n => {
         if (n.id === newNode.id) {
           // Preserve input port position (at x:0, y:height/2) instead of center
@@ -277,7 +291,8 @@ export const useCanvasGeneration = ({
         }
         return n;
       }));
-      
+
+      // Add to gallery AFTER node is fully updated and ImageBitmap is cached
       addToGallery(results[0] as string, variationPrompt.trim());
       saveToHistory();
       return true;
@@ -287,6 +302,125 @@ export const useCanvasGeneration = ({
       return false;
     }
   }, [nodes, setNodes, setConnections, createConnectedNode, addToGallery, saveToHistory, onError]);
+
+  /**
+   * Generate a new image by combining 2 source images using AI
+   * Creates a multi-input-variation node connected to both source nodes
+   */
+  const generateMultiInputVariation = useCallback(async (
+    nodeIds: [string, string],
+    variationPrompt: string,
+    templateType?: 'blend' | 'style-transfer' | 'combine'
+  ) => {
+    // IMPORTANT: Map over nodeIds to preserve order (not filter over nodes array)
+    // This ensures Image 1 and Image 2 respect the user's selection order
+    const sourceNodes = nodeIds
+      .map(id => nodes.find(n => n.id === id))
+      .filter((n): n is CanvasNode => n !== undefined && !!n.imageData);
+
+    if (sourceNodes.length !== 2) {
+      onError('Multi-input variation requires exactly 2 image nodes');
+      return false;
+    }
+
+    // Calculate position for child node - place to the right of the rightmost parent
+    // Find the rightmost parent
+    const rightmostParent = sourceNodes.reduce((rightmost, node) =>
+      (node.x + node.width) > (rightmost.x + rightmost.width) ? node : rightmost
+    , sourceNodes[0]);
+
+    // Calculate average Y position (vertical center between both parents)
+    const avgY = (sourceNodes[0].y + sourceNodes[0].height / 2 + sourceNodes[1].y + sourceNodes[1].height / 2) / 2;
+
+    // Place child to the right of the rightmost parent
+    const CHILD_W = 200;
+    const H_GAP = 80;
+    const parentRight = rightmostParent.x + rightmostParent.width;
+    const avgX = parentRight + H_GAP + (CHILD_W / 2);
+
+    // Create multi-input child node
+    const { createMultiInputNode } = await import('../utils/nodeUtils');
+    const childNode = createMultiInputNode(avgX, avgY, [nodeIds[0], nodeIds[1]]);
+    childNode.prompt = variationPrompt;
+
+    // Create connections from both parents
+    const connections: Connection[] = sourceNodes.map((parent, idx) => ({
+      id: `conn-${Date.now()}-${idx}`,
+      sourceNodeId: parent.id,
+      sourcePortId: 'output',
+      targetNodeId: childNode.id,
+      targetPortId: `input-${idx}`
+    }));
+
+    setNodes(prev => [...prev, childNode]);
+    setConnections(prev => [...prev, ...connections]);
+
+    try {
+      // Call multi-image variation API
+      const result = await generateMultiImageVariation(
+        sourceNodes.map(n => ({
+          base64: n.imageData!,
+          mimeType: n.mimeType || 'image/png'
+        })),
+        variationPrompt,
+        templateType
+      );
+
+      const mimeType = 'image/png';
+
+      // Run dimension calculation and ImageBitmap precaching in parallel
+      const { calculateNodeDimensionsFromImage } = await import('../utils/nodeUtils');
+      const [dimensions] = await Promise.all([
+        calculateNodeDimensionsFromImage(result.base64, mimeType),
+        precacheImageBitmap(childNode.id, result.base64, mimeType)
+      ]);
+
+      // Update node with generated image and proper dimensions
+      setNodes(prev => prev.map(n => {
+        if (n.id === childNode.id) {
+          // Center the node at the calculated position
+          const centerX = n.x + n.width / 2;
+          const centerY = n.y + n.height / 2;
+          return {
+            ...n,
+            imageData: result.base64,
+            status: 'complete' as const,
+            width: dimensions.width,
+            height: dimensions.height,
+            x: centerX - dimensions.width / 2,
+            y: centerY - dimensions.height / 2,
+            inputPorts: [
+              { id: 'input-0', type: 'input', x: 0, y: dimensions.height * 0.33 },
+              { id: 'input-1', type: 'input', x: 0, y: dimensions.height * 0.67 }
+            ],
+            outputPorts: [{ id: 'output', type: 'output', x: dimensions.width, y: dimensions.height / 2 }]
+          };
+        }
+        return n;
+      }));
+
+      // Add to gallery with multi-input label
+      const promptLabel = templateType
+        ? `Multi-Input (${templateType}): ${variationPrompt}`
+        : `Multi-Input: ${variationPrompt}`;
+      addToGallery(result.base64, promptLabel);
+      saveToHistory();
+      return true;
+    } catch (err) {
+      console.error('Multi-input variation failed:', err);
+      setNodes(prev => prev.map(n =>
+        n.id === childNode.id
+          ? { ...n, status: 'error' as const }
+          : n
+      ));
+      onError(
+        err instanceof Error && err.message.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS')
+          ? 'Multi-input variation blocked by safety filters'
+          : 'Multi-input variation failed'
+      );
+      return false;
+    }
+  }, [nodes, setNodes, setConnections, addToGallery, saveToHistory, onError]);
 
   const generateAssets = useCallback(async (nodeId: string, assets: string[]) => {
     const node = nodes.find(n => n.id === nodeId);
@@ -451,6 +585,7 @@ export const useCanvasGeneration = ({
     generateAssets,
     addToGallery,
     generateVariation,
+    generateMultiInputVariation,
     // panel/helper exports
     enhanceTextPrompt,
     generateImages,

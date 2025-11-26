@@ -2,6 +2,10 @@ import React from 'react';
 import { LandingNav } from '../components/landing/LandingNav';
 import { Hero } from '../components/landing/Hero';
 import { FeatureGrid } from '../components/landing/FeatureGrid';
+import { HowItWorks } from '../components/landing/HowItWorks';
+import { ProductPillars } from '../components/landing/ProductPillars';
+import { PricingTeaser } from '../components/landing/PricingTeaser';
+import { PressMarquee } from '../components/landing/PressMarquee';
 import { useTheme } from '../contexts/ThemeContext';
 
 interface LandingProps {
@@ -13,90 +17,87 @@ export const Landing: React.FC<LandingProps> = ({ onEnterApp }) => {
   const isDark = theme === 'dark';
 
   return (
-    <div className={`min-h-screen ${isDark ? 'bg-slate-950' : 'bg-slate-50'}`}>
+    <div
+      className={`min-h-screen ${isDark
+          ? 'bg-gradient-to-b from-slate-950 via-slate-950 to-slate-950'
+          : 'bg-gradient-to-b from-slate-50 via-slate-50 to-slate-50'
+        }`}
+    >
       {/* Navigation */}
       <LandingNav onLaunchApp={onEnterApp} />
 
       {/* Hero Section */}
       <Hero onGetStarted={onEnterApp} />
 
-      {/* Features Section */}
+      {/* Press / Awards Marquee */}
+      <PressMarquee />
+
+      {/* Feature Stories */}
       <FeatureGrid />
 
-      {/* Call to Action Section */}
-      <section className={`py-24 px-4 ${isDark ? 'bg-slate-950' : 'bg-slate-50'}`}>
-        <div className="max-w-4xl mx-auto text-center">
-          <div className={`relative ${isDark ? 'bg-slate-900/50' : 'bg-white/80'} backdrop-blur-xl border ${isDark ? 'border-slate-700/50' : 'border-slate-200'} rounded-3xl p-12 shadow-2xl overflow-hidden`}>
-            {/* Background gradient */}
-            <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 pointer-events-none"></div>
+      {/* Creator Workflow Timeline */}
+      <HowItWorks />
 
-            <div className="relative z-10">
-              <h2
-                className={`text-4xl md:text-5xl font-bold mb-6 ${isDark ? 'text-white' : 'text-slate-900'}`}
+      {/* Product Pillars */}
+      <ProductPillars />
+
+      {/* Pricing */}
+      <PricingTeaser onGetStarted={onEnterApp} />
+
+      {/* Immersive CTA */}
+      <section
+        id="contact"
+        className="py-24 px-4 bg-cover bg-center bg-[url('/node-water%20color.png')]"
+      >
+        <div
+          className={`max-w-5xl mx-auto relative overflow-hidden rounded-[32px] border ${isDark ? 'border-white/10' : 'border-slate-200/70'
+            }`}
+        >
+          <div className="absolute inset-0 bg-slate-900/80 backdrop-blur-lg mix-blend-multiply" />
+          <div className="absolute -inset-1 bg-gradient-to-r from-indigo-500/40 via-purple-500/30 to-pink-500/30 blur-3xl opacity-60" />
+
+          <div className="relative z-10 px-8 md:px-14 py-14 text-center text-white">
+            <p
+              className="text-xs sm:text-sm tracking-[0.3em] uppercase mb-4 text-indigo-200"
+              style={{ fontFamily: 'var(--font-body)' }}
+            >
+              Try Stokkie Beta
+            </p>
+            <h2
+              className="text-3xl md:text-5xl font-bold mb-6 leading-tight"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Ready to streamline your stock photography workflow?
+            </h2>
+            <p
+              className="text-base md:text-lg text-slate-200 max-w-2xl mx-auto mb-10"
+              style={{ fontFamily: 'var(--font-body)' }}
+            >
+              Start using Stokkie's AI-powered tools to analyze, enhance, and organize your images.
+              Free while in beta.
+            </p>
+
+            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+              <button
+                onClick={onEnterApp}
+                className="inline-flex items-center justify-center px-8 py-4 rounded-2xl bg-white text-slate-900 font-semibold shadow-[0_20px_40px_rgba(15,23,42,0.35)] hover:-translate-y-1 transition-transform"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
-                Ready to Transform Your{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-purple-500">
-                  Stock Photography?
-                </span>
-              </h2>
-              <p
-                className={`text-lg md:text-xl mb-8 max-w-2xl mx-auto ${isDark ? 'text-slate-300' : 'text-slate-600'}`}
-                style={{ fontFamily: 'var(--font-body)' }}
-              >
-                Join thousands of photographers who are maximizing their earnings with AI-powered analysis and optimization.
-              </p>
-
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <button
-                  onClick={onEnterApp}
-                  className="inline-flex items-center px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1"
-                  style={{ fontFamily: 'var(--font-display)' }}
-                >
-                  <span>Get Started Free</span>
-                  <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                  </svg>
-                </button>
-                <button
-                  className={`inline-flex items-center px-8 py-4 ${isDark ? 'bg-slate-800/50 hover:bg-slate-700/50 text-slate-200 border-slate-700' : 'bg-white hover:bg-slate-50 text-slate-900 border-slate-200'} font-semibold rounded-xl border hover:border-indigo-400 transition-all duration-300`}
-                  style={{ fontFamily: 'var(--font-display)' }}
-                >
-                  <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                  </svg>
-                  <span>Contact Sales</span>
-                </button>
-              </div>
-
-              {/* Trust badges */}
-              <div className="mt-12 flex flex-wrap items-center justify-center gap-8">
-                <div className={`flex items-center gap-2 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                  <svg className="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                  </svg>
-                  <span className="text-sm font-medium">No Credit Card Required</span>
-                </div>
-                <div className={`flex items-center gap-2 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                  <svg className="w-5 h-5 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                  </svg>
-                  <span className="text-sm font-medium">Secure & Private</span>
-                </div>
-                <div className={`flex items-center gap-2 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                  <svg className="w-5 h-5 text-purple-500" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z" />
-                  </svg>
-                  <span className="text-sm font-medium">10,000+ Users</span>
-                </div>
-              </div>
+                Launch Stokkie
+                <svg className="w-5 h-5 ml-2" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <path d="M13 7l5 5-5 5M18 12H6" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
             </div>
           </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className={`py-12 px-4 border-t ${isDark ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'}`}>
+      <footer
+        className={`py-12 px-4 border-t ${isDark ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'
+          }`}
+      >
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
             {/* Brand */}
@@ -112,7 +113,7 @@ export const Landing: React.FC<LandingProps> = ({ onEnterApp }) => {
                 </span>
               </div>
               <p className={`${isDark ? 'text-slate-400' : 'text-slate-600'} max-w-sm`} style={{ fontFamily: 'var(--font-body)' }}>
-                AI-powered platform for stock photography success. Transform your images with intelligent analysis and optimization.
+                AI-powered toolkit for stock photographers. Analyze, enhance, and organize your images with intelligent workflows powered by Google Gemini.
               </p>
             </div>
 

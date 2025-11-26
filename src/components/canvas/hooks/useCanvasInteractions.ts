@@ -144,6 +144,7 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
         return;
     }
     if (e.button === 2) {
+      e.preventDefault(); // Prevent browser's default context menu
       (window as any).__VC_PENDING_CHILD_PLACEMENT__ = null;
       const node = getNodeAtPosition(canvasPos.x, canvasPos.y);
       if (node) setContextMenu({ x: e.clientX, y: e.clientY, nodeId: node.id });
@@ -195,8 +196,16 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
       lastClickRef.current = { nodeId: clickedNode.id, time: now };
 
       if (e.ctrlKey || e.metaKey) {
+        // Ctrl/Cmd+Click: Toggle node in selection
         const newSelectedIds = new Set(selectedNodeIds);
         if (newSelectedIds.has(clickedNode.id)) newSelectedIds.delete(clickedNode.id); else newSelectedIds.add(clickedNode.id);
+        setSelectedNodeIds(newSelectedIds);
+        setSelectedNodeId(newSelectedIds.size === 1 ? Array.from(newSelectedIds)[0] : null);
+        setNodes(nodes.map(n => ({ ...n, selected: newSelectedIds.has(n.id) })));
+      } else if (e.shiftKey) {
+        // Shift+Click: Add node to selection
+        const newSelectedIds = new Set(selectedNodeIds);
+        newSelectedIds.add(clickedNode.id);
         setSelectedNodeIds(newSelectedIds);
         setSelectedNodeId(newSelectedIds.size === 1 ? Array.from(newSelectedIds)[0] : null);
         setNodes(nodes.map(n => ({ ...n, selected: newSelectedIds.has(n.id) })));
@@ -217,9 +226,12 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
       if (activeTool === 'select' && !e.ctrlKey && !e.metaKey) {
         setIsSelecting(true);
         setSelectionRect({ x: canvasPos.x, y: canvasPos.y, width: 0, height: 0 });
-        setSelectedNodeId(null);
-        setSelectedNodeIds(new Set());
-        setNodes(nodes.map(n => ({ ...n, selected: false })));
+        // If not holding Shift, clear existing selection
+        if (!e.shiftKey) {
+          setSelectedNodeId(null);
+          setSelectedNodeIds(new Set());
+          setNodes(nodes.map(n => ({ ...n, selected: false })));
+        }
       } else {
         setSelectedNodeId(null);
         setSelectedNodeIds(new Set());
@@ -393,10 +405,16 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
 
     if (isSelecting && selectionRect) {
       const rect = rectFromDrag(selectionRect.x, selectionRect.y, selectionRect.x + selectionRect.width, selectionRect.y + selectionRect.height);
-      const selectedIds = nodesIntersectingRect(nodes, rect);
-      setSelectedNodeIds(selectedIds);
-      setSelectedNodeId(selectedIds.size === 1 ? Array.from(selectedIds)[0] : null);
-      setNodes(nodes.map(n => ({ ...n, selected: selectedIds.has(n.id) })));
+      const boxSelectedIds = nodesIntersectingRect(nodes, rect);
+
+      // If Shift was held (indicated by having existing selection), merge with existing selection
+      const finalSelectedIds = e.shiftKey
+        ? new Set([...selectedNodeIds, ...boxSelectedIds])
+        : boxSelectedIds;
+
+      setSelectedNodeIds(finalSelectedIds);
+      setSelectedNodeId(finalSelectedIds.size === 1 ? Array.from(finalSelectedIds)[0] : null);
+      setNodes(nodes.map(n => ({ ...n, selected: finalSelectedIds.has(n.id) })));
       setIsSelecting(false);
       setSelectionRect(null);
     }

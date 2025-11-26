@@ -28,10 +28,10 @@ export default function App() {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
   const styles = getComponentStyles(theme);
-  
+
   // App Mode State
   const [appMode, setAppMode] = useState<AppMode>('dashboard' as AppMode);
-  
+
   // Project & Upload Mode State
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
@@ -153,10 +153,13 @@ export default function App() {
     window.addEventListener('keydown', handleKeyPress);
     return () => window.removeEventListener('keydown', handleKeyPress);
   }, [appMode, batch, selectedImageId]);
-  
+
   // QA Support State - persisted across tab switches
   const [qaSessions, setQaSessions] = useState<QASession[]>([]);
-  
+
+  // Chat Widget State (for canvas mode)
+  const [isChatWidgetOpen, setIsChatWidgetOpen] = useState(false);
+
   // Shared State
   const [isUploading, setIsUploading] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
@@ -166,7 +169,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   // Batch processing progress tracking
   const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0 });
-  
+
   // Sidebar hover state
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -185,7 +188,7 @@ export default function App() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  
+
   // Auto-dismiss global error messages after a short delay
   useEffect(() => {
     if (!error) return;
@@ -220,7 +223,7 @@ export default function App() {
         return;
       }
 
-      switch(e.key) {
+      switch (e.key) {
         case '1':
           e.preventDefault();
           setAppMode('dashboard');
@@ -243,6 +246,13 @@ export default function App() {
     window.addEventListener('keydown', handleKeyboardShortcuts);
     return () => window.removeEventListener('keydown', handleKeyboardShortcuts);
   }, []);
+
+  // Auto-close chat widget when switching to QA mode
+  useEffect(() => {
+    if (appMode === 'qa' && isChatWidgetOpen) {
+      setIsChatWidgetOpen(false);
+    }
+  }, [appMode, isChatWidgetOpen]);
 
   // Hydrate workspace state from IndexedDB on mount
   useEffect(() => {
@@ -294,42 +304,55 @@ export default function App() {
       }
     });
   }, [projects, activeProjectId, selectedImageId, isWorkspaceHydrated]);
-  
+
   const selectedImage = useMemo(() => batch.find(img => img.id === selectedImageId), [batch, selectedImageId]);
   // Only block UI for uploads, not batch processing (which runs in background)
   const isGlobalLoading = isUploading;
   const anyActionInProgress = isGlobalLoading || isProcessingBatch;
 
   const updateBatchImage = useCallback((id: string, updates: Partial<BatchImage>) => {
-      updateActiveBatch(currentBatch =>
-          currentBatch.map(image =>
-              image.id === id ? { ...image, ...updates } : image
-          )
-      );
+    updateActiveBatch(currentBatch =>
+      currentBatch.map(image =>
+        image.id === id ? { ...image, ...updates } : image
+      )
+    );
   }, [updateActiveBatch]);
 
 
-  const handleImageUpload = useCallback(async (files: File[]) => {
+  const handleImageUpload = useCallback(async (files: File[], projectName?: string) => {
     const newBatchImages: BatchImage[] = [];
     for (const file of files) {
-        const base64 = await fileToBase64(file);
-        const newImage: BatchImage = {
-            id: crypto.randomUUID(),
-            file: { file, previewUrl: URL.createObjectURL(file), base64, mimeType: file.type },
-            status: 'idle',
-            feedback: null,
-            metadata: null,
-            editorialInfo: null,
-            history: [],
-            historyIndex: -1,
-            enhancementPrompt: '',
-            error: null,
-        };
-        newBatchImages.push(newImage);
+      const base64 = await fileToBase64(file);
+      const newImage: BatchImage = {
+        id: crypto.randomUUID(),
+        file: { file, previewUrl: URL.createObjectURL(file), base64, mimeType: file.type },
+        status: 'idle',
+        feedback: null,
+        metadata: null,
+        editorialInfo: null,
+        history: [],
+        historyIndex: -1,
+        enhancementPrompt: '',
+        error: null,
+        createdAt: new Date(),
+      };
+      newBatchImages.push(newImage);
     }
 
-    // If no project exists, create one with the images
-    if (!activeProjectId) {
+    // If projectName is provided, always create a new project with that name
+    // Otherwise, add to existing project or create default project
+    if (projectName && projectName.trim() !== '') {
+      const newProject: Project = {
+        id: crypto.randomUUID(),
+        name: projectName.trim(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        batch: newBatchImages,
+      };
+      setProjects(prev => [...prev, newProject]);
+      setActiveProjectId(newProject.id);
+    } else if (!activeProjectId) {
+      // No project name provided and no active project - create default project
       const newProject: Project = {
         id: crypto.randomUUID(),
         name: 'My Project',
@@ -340,12 +363,12 @@ export default function App() {
       setProjects([newProject]);
       setActiveProjectId(newProject.id);
     } else {
-      // Add to existing project
+      // No project name provided but active project exists - add to existing project
       updateActiveBatch(currentBatch => [...currentBatch, ...newBatchImages]);
     }
 
     if (!selectedImageId && newBatchImages.length > 0) {
-        setSelectedImageId(newBatchImages[0].id);
+      setSelectedImageId(newBatchImages[0].id);
     }
   }, [selectedImageId, activeProjectId, updateActiveBatch]);
 
@@ -390,30 +413,30 @@ export default function App() {
 
     // Process images concurrently for faster batch processing
     const batchPromises = imagesToProcess.map(async (image) => {
-        try {
-            await runStreamingAnalysisForImage(
-                image,
-                (updates) => updateBatchImage(image.id, updates)
-            );
-            // Mark as completed on success
-            updateProgress(image.id);
-        } catch (err) {
-            console.error(err);
-            const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
+      try {
+        await runStreamingAnalysisForImage(
+          image,
+          (updates) => updateBatchImage(image.id, updates)
+        );
+        // Mark as completed on success
+        updateProgress(image.id);
+      } catch (err) {
+        console.error(err);
+        const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
 
-            // Provide user-friendly error messages for content blocking
-            let userFriendlyError = errorMessage;
-            if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') ||
-                errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') ||
-                errorMessage.includes('safety') || errorMessage.includes('SAFETY') ||
-                errorMessage.includes('blocked at prompt level') || errorMessage.includes('OTHER')) {
-                userFriendlyError = '🚫 Content Analysis Restricted: Platform safety policies prevent automatic analysis of this image.';
-            }
-
-            updateBatchImage(image.id, { status: 'error', error: userFriendlyError });
-            // Mark as completed even on error (to track progress)
-            updateProgress(image.id);
+        // Provide user-friendly error messages for content blocking
+        let userFriendlyError = errorMessage;
+        if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') ||
+          errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') ||
+          errorMessage.includes('safety') || errorMessage.includes('SAFETY') ||
+          errorMessage.includes('blocked at prompt level') || errorMessage.includes('OTHER')) {
+          userFriendlyError = '🚫 Content Analysis Restricted: Platform safety policies prevent automatic analysis of this image.';
         }
+
+        updateBatchImage(image.id, { status: 'error', error: userFriendlyError });
+        // Mark as completed even on error (to track progress)
+        updateProgress(image.id);
+      }
     });
 
     // Wait for all batch processing to complete
@@ -465,29 +488,29 @@ export default function App() {
 
     // Process images concurrently for faster batch processing
     const batchPromises = imagesToProcess.map(async (image) => {
-        try {
-            await runMetadataOnlyForImage(
-                image,
-                (updates) => updateBatchImage(image.id, updates)
-            );
-            // Mark as completed on success
-            updateProgress(image.id);
-        } catch (err) {
-            console.error(err);
-            const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
+      try {
+        await runMetadataOnlyForImage(
+          image,
+          (updates) => updateBatchImage(image.id, updates)
+        );
+        // Mark as completed on success
+        updateProgress(image.id);
+      } catch (err) {
+        console.error(err);
+        const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
 
-            // Provide user-friendly error messages for content blocking
-            let userFriendlyError = errorMessage;
-            if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') ||
-                errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') ||
-                errorMessage.includes('safety') || errorMessage.includes('SAFETY')) {
-                userFriendlyError = '🚫 Metadata Generation Restricted: Platform safety policies prevent automatic metadata generation for this image.';
-            }
-
-            updateBatchImage(image.id, { status: 'error', error: userFriendlyError });
-            // Mark as completed even on error (to track progress)
-            updateProgress(image.id);
+        // Provide user-friendly error messages for content blocking
+        let userFriendlyError = errorMessage;
+        if (errorMessage.includes('CONTENT_BLOCKED_BY_SAFETY_FILTERS') ||
+          errorMessage.includes('blocked') || errorMessage.includes('BLOCKED') ||
+          errorMessage.includes('safety') || errorMessage.includes('SAFETY')) {
+          userFriendlyError = '🚫 Metadata Generation Restricted: Platform safety policies prevent automatic metadata generation for this image.';
         }
+
+        updateBatchImage(image.id, { status: 'error', error: userFriendlyError });
+        // Mark as completed even on error (to track progress)
+        updateProgress(image.id);
+      }
     });
 
     // Wait for all batch processing to complete
@@ -532,15 +555,15 @@ export default function App() {
 
   const addMoreImages = useCallback(async (files: File[]) => {
     const newBatchImages: BatchImage[] = [];
-    
+
     try {
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        
+
         try {
           const base64 = await fileToBase64(file);
           const previewUrl = URL.createObjectURL(file);
-          
+
           const newImage: BatchImage = {
             id: crypto.randomUUID(),
             file: { file, previewUrl, base64, mimeType: file.type },
@@ -552,6 +575,7 @@ export default function App() {
             historyIndex: -1,
             enhancementPrompt: '',
             error: null,
+            createdAt: new Date(),
           };
           newBatchImages.push(newImage);
         } catch (fileError) {
@@ -559,11 +583,11 @@ export default function App() {
           throw new Error(`Failed to process file "${file.name}": ${fileError instanceof Error ? fileError.message : 'Unknown error'}`);
         }
       }
-      
+
       updateActiveBatch(currentBatch => [...currentBatch, ...newBatchImages]);
 
-      // If no image was selected, select the first new image
-      if (!selectedImageId && newBatchImages.length > 0) {
+      // Always switch to the first of the newly added images
+      if (newBatchImages.length > 0) {
         setSelectedImageId(newBatchImages[0].id);
       }
     } catch (error) {
@@ -571,6 +595,116 @@ export default function App() {
       throw error;
     }
   }, [selectedImageId, updateActiveBatch]);
+
+  const handleNavigation = useCallback(
+    (mode: AppMode) => {
+      setAppMode(mode);
+      if (isMobile) setIsMobileSidebarOpen(false);
+    },
+    [isMobile]
+  );
+
+  const navigationGroups = useMemo(
+    () => [
+      {
+        id: 'primary',
+        items: [
+          {
+            id: 'dashboard',
+            label: 'Dashboard',
+            icon: DashboardIcon,
+            mode: 'dashboard' as AppMode,
+            shortcut: '⌘1',
+          },
+        ],
+      },
+      {
+        id: 'workspace',
+        label: 'Workspace',
+        items: [
+          {
+            id: 'canvas',
+            label: 'Canvas',
+            icon: PaintBrushIcon,
+            mode: 'canvas' as AppMode,
+            shortcut: '⌘2',
+          },
+          {
+            id: 'workspace',
+            label: 'Workspace',
+            icon: AnalyzeLogoIcon,
+            mode: 'workspace' as AppMode,
+            shortcut: '⌘3',
+          },
+        ],
+      },
+      {
+        id: 'support',
+        items: [
+          {
+            id: 'qa',
+            label: 'Support',
+            icon: QuestionMarkCircleIcon,
+            mode: 'qa' as AppMode,
+            shortcut: '⌘4',
+          },
+        ],
+      },
+    ],
+    []
+  );
+
+  const sidebarBackgroundClass = isDark
+    ? 'bg-slate-950/90 border-slate-800/60'
+    : 'bg-white/95 border-slate-200/70';
+
+  const headerBackgroundClass = isDark
+    ? 'bg-slate-950/90 border-slate-800/50'
+    : 'bg-white/90 border-slate-200/70';
+
+  const navButtonBaseClass = isDark
+    ? 'text-slate-300 hover:text-white hover:bg-white/5'
+    : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100';
+
+  const navButtonActiveClass =
+    'bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-[0_12px_30px_rgba(79,70,229,0.35)]';
+
+  const navSectionLabelClass = isDark ? 'text-slate-500' : 'text-slate-400';
+
+  const renderNavButton = (item: {
+    id: string;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    mode: AppMode;
+    shortcut: string;
+  }) => {
+    const Icon = item.icon;
+    const isActive = appMode === item.mode;
+
+    return (
+      <button
+        key={item.id}
+        onClick={() => handleNavigation(item.mode)}
+        className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${isActive ? navButtonActiveClass : navButtonBaseClass
+          }`}
+        title={item.label}
+      >
+        <Icon className="w-5 h-5 flex-shrink-0" />
+        <span
+          className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${isSidebarExpanded || isMobile ? 'max-w-[220px] opacity-100' : 'max-w-0 opacity-0'
+            }`}
+        >
+          {item.label}
+        </span>
+        {!isSidebarExpanded && !isMobile && (
+          <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+            {item.label}{' '}
+            <span className="text-slate-400 ml-1">{item.shortcut}</span>
+          </div>
+        )}
+      </button>
+    );
+  };
 
   const renderContent = () => {
     return (
@@ -588,25 +722,31 @@ export default function App() {
             onDeleteProject={deleteProject}
           />
         </div>
-        
+
         {/* Canvas - Keep mounted to preserve imageData in React state */}
         <div style={{ display: appMode === 'canvas' ? 'block' : 'none', width: '100%', height: '100%' }}>
-          <CreativeCanvas onError={setError} />
+          <CreativeCanvas
+            onError={setError}
+            qaSessions={qaSessions}
+            onQASessionsChange={setQaSessions}
+            isChatWidgetOpen={isChatWidgetOpen}
+            onChatWidgetToggle={() => setIsChatWidgetOpen(!isChatWidgetOpen)}
+          />
         </div>
-        
+
         {/* Workspace mode - Image analysis and enhancement */}
         {appMode === 'workspace' && (
           <ImageWorkspace
-                                      batch={batch}
-                                      selectedImageId={selectedImageId}
-                                      isDark={isDark}
+            batch={batch}
+            selectedImageId={selectedImageId}
+            isDark={isDark}
             isUploading={isUploading}
             isProcessingBatch={isProcessingBatch}
             batchProgress={batchProgress}
             globalLoadingMessage={globalLoadingMessage}
             isEnhancing={isEnhancing}
             isApplyingInpainting={isApplyingInpainting}
-                                      anyActionInProgress={anyActionInProgress}
+            anyActionInProgress={anyActionInProgress}
             projects={projects}
             activeProjectId={activeProjectId}
             onCreateProject={createProject}
@@ -615,9 +755,9 @@ export default function App() {
             onDeleteProject={deleteProject}
             onImageUpload={handleImageUpload}
             onAddMoreImages={addMoreImages}
-                                      onAnalyzeRemaining={handleAnalyzeRemaining}
-                                      onAnalyzeRemainingMetadataOnly={handleAnalyzeRemainingMetadataOnly}
-                                      onReset={reset}
+            onAnalyzeRemaining={handleAnalyzeRemaining}
+            onAnalyzeRemainingMetadataOnly={handleAnalyzeRemainingMetadataOnly}
+            onReset={reset}
             onImageSelect={(id) => setSelectedImageId(id)}
             onImageRemove={removeImage}
             onBatchImageUpdate={updateBatchImage}
@@ -627,7 +767,7 @@ export default function App() {
             setError={setError}
           />
         )}
-        
+
         {/* Generate mode removed; generation lives in Canvas */}
         {/* QA mode */}
         {appMode === 'qa' && (
@@ -684,143 +824,39 @@ export default function App() {
 
       {/* Left Sidebar Navigation with Hover Expand - Below Header */}
       <aside
-        className={`fixed left-0 top-16 h-[calc(100vh-4rem)] backdrop-blur-xl border-r z-40 transition-all duration-300 ${
-          isDark ? 'bg-slate-950/95 border-slate-700/50' : 'bg-white/95 border-slate-300'
-        } ${
-          isMobile
-            ? `w-64 ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`
-            : isSidebarExpanded ? 'w-64' : 'w-16'
-        }`}
+        className={`fixed left-0 top-16 h-[calc(100vh-4rem)] backdrop-blur-xl border-r z-40 transition-all duration-300 ${sidebarBackgroundClass} ${isMobile
+          ? `w-64 ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`
+          : isSidebarExpanded
+            ? 'w-64'
+            : 'w-16'
+          }`}
         onMouseEnter={() => !isMobile && setIsSidebarExpanded(true)}
         onMouseLeave={() => !isMobile && setIsSidebarExpanded(false)}
       >
-        <div className="flex flex-col h-full">
-          {/* Navigation Items */}
-          <nav className="flex-1 py-4 flex flex-col">
-            {/* Dashboard - Top */}
-            <div className="space-y-1 px-2 mb-6">
-              <button
-                onClick={() => {
-                  setAppMode('dashboard');
-                  isMobile && setIsMobileSidebarOpen(false);
-                }}
-                className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
-                  appMode === 'dashboard'
-                    ? 'bg-indigo-600 text-white shadow-md'
-                    : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
-                }`}
-                title="Dashboard"
-              >
-                <DashboardIcon className="w-5 h-5 flex-shrink-0" />
-                <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
-                  (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
-                }`}>
-                  Dashboard
-                </span>
-                {/* Tooltip for collapsed state */}
-                {!isSidebarExpanded && !isMobile && (
-                  <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                    Dashboard <span className="text-slate-400 ml-1">(⌘1)</span>
+        <div className="flex flex-col h-full py-4">
+          <nav className="flex-1 flex flex-col gap-6 px-2">
+            {navigationGroups.map((group) => (
+              <div key={group.id} className={group.id === 'support' ? 'mt-auto space-y-2' : 'space-y-2'}>
+                {group.label && (
+                  <div
+                    className={`text-xs font-semibold px-2 transition-all duration-300 ${navSectionLabelClass} ${isSidebarExpanded || isMobile ? 'opacity-100' : 'opacity-0'
+                      }`}
+                  >
+                    {group.label.toUpperCase()}
                   </div>
                 )}
-              </button>
-            </div>
-
-            {/* Workspace Section - Middle */}
-            <div className="mb-6 flex-1">
-              <div className={`text-xs font-semibold mb-2 px-4 transition-all duration-300 ${isDark ? 'text-slate-500' : 'text-slate-400'} ${(isSidebarExpanded || isMobile) ? 'opacity-100' : 'opacity-0'}`}>
-                WORKSPACE
+                <div className="space-y-2">{group.items.map(renderNavButton)}</div>
               </div>
-              <div className="space-y-1 px-2">
-                <button
-                  onClick={() => {
-                    setAppMode('canvas');
-                    isMobile && setIsMobileSidebarOpen(false);
-                  }}
-                  className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
-                    appMode === 'canvas'
-                      ? 'bg-indigo-600 text-white shadow-md'
-                      : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
-                  }`}
-                  title="Canvas"
-                >
-                  <PaintBrushIcon className="w-5 h-5 flex-shrink-0" />
-                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
-                    (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
-                  }`}>
-                    Canvas
-                  </span>
-                  {/* Tooltip for collapsed state */}
-                  {!isSidebarExpanded && !isMobile && (
-                    <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                      Canvas <span className="text-slate-400 ml-1">(⌘2)</span>
-                    </div>
-                  )}
-                </button>
-
-                <button
-                  onClick={() => {
-                    setAppMode('workspace');
-                    isMobile && setIsMobileSidebarOpen(false);
-                  }}
-                  className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
-                    appMode === 'workspace'
-                      ? 'bg-indigo-600 text-white shadow-md'
-                      : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
-                  }`}
-                  title="Workspace"
-                >
-                  <AnalyzeLogoIcon className="w-5 h-5 flex-shrink-0" />
-                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
-                    (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
-                  }`}>
-                    Workspace
-                  </span>
-                  {/* Tooltip for collapsed state */}
-                  {!isSidebarExpanded && !isMobile && (
-                    <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                      Workspace <span className="text-slate-400 ml-1">(⌘3)</span>
-                    </div>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* Support - Bottom */}
-            <div className="space-y-1 px-2 mt-auto">
-              <button
-                onClick={() => {
-                  setAppMode('qa');
-                  isMobile && setIsMobileSidebarOpen(false);
-                }}
-                className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${
-                  appMode === 'qa'
-                    ? 'bg-indigo-600 text-white shadow-md'
-                    : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-200'
-                }`}
-                title="Support"
-              >
-                <QuestionMarkCircleIcon className="w-5 h-5 flex-shrink-0" />
-                <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${
-                  (isSidebarExpanded || isMobile) ? 'max-w-[200px] opacity-100' : 'max-w-0 opacity-0'
-                }`}>
-                  Support
-                </span>
-                {/* Tooltip for collapsed state */}
-                {!isSidebarExpanded && !isMobile && (
-                  <div className="absolute left-full ml-2 px-2 py-1 bg-slate-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                    Support <span className="text-slate-400 ml-1">(⌘4)</span>
-                  </div>
-                )}
-              </button>
-            </div>
+            ))}
           </nav>
         </div>
       </aside>
 
       {/* Top Header Bar - Full Width */}
-      <header className={`fixed top-0 left-0 right-0 h-16 backdrop-blur-xl border-b z-50 ${isDark ? 'bg-slate-950/95 border-slate-700/50' : 'bg-white/95 border-slate-300'}`}>
-        <div className="h-full px-6 flex items-center justify-between gap-4">
+      <header
+        className={`fixed top-0 left-0 right-0 h-16 backdrop-blur-xl border-b z-50 ${headerBackgroundClass}`}
+      >
+        <div className="h-full w-full px-4 sm:px-6 lg:px-10 flex items-center justify-between gap-4">
           {/* Mobile Hamburger Menu + Brand Logo */}
           <div className="flex items-center gap-3">
             {/* Hamburger Menu for Mobile */}
@@ -841,35 +877,38 @@ export default function App() {
             )}
 
             {/* Brand Logo and Name */}
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
               <BrandLogoIcon className="w-6 h-6 text-white" />
             </div>
-            <div>
-              <h1 className={`text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>Stokkie</h1>
-              <p className={`text-xs hidden sm:block ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Where Intelligence meets Imagery</p>
+            <div className="space-y-0.5">
+              <p className={`text-base font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>Stokkie Studio</p>
+              <p className={`text-xs tracking-[0.25em] uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                Creative workflows
+              </p>
             </div>
           </div>
-          
+
           {/* Right Side Items */}
           <div className="flex items-center gap-4">
             {/* Credits Display - Click to view pricing */}
             <button
               onClick={() => setShowPricingModal(true)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border transition-all hover:scale-105 ${
-                credits < 1
-                  ? 'bg-amber-500/10 border-amber-500/30 animate-pulse'
-                  : isDark ? 'bg-slate-800/50 border-slate-700/50 hover:border-indigo-500' : 'bg-slate-100 border-slate-300 hover:border-indigo-500'
-              }`}
+              className={`flex items-center gap-3 px-4 py-2 rounded-full text-sm font-semibold border transition-all ${credits < 1
+                ? isDark
+                  ? 'bg-amber-500/20 border-amber-400/60 text-amber-100 animate-pulse'
+                  : 'bg-amber-100 border-amber-300 text-amber-700 animate-pulse'
+                : isDark
+                  ? 'bg-slate-900/60 border-slate-700/60 text-slate-100 hover:border-indigo-400'
+                  : 'bg-white border-slate-200 text-slate-900 hover:border-indigo-400'
+                }`}
               title={`${credits.toFixed(2)} credits • ${Math.floor(credits * 100)} analyses remaining • Click to view pricing`}
             >
-              <svg className="w-4 h-4 text-amber-500" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+              <svg className="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
               </svg>
-              <span className={`font-semibold ${credits < 1 ? 'text-amber-600' : isDark ? 'text-white' : 'text-slate-900'}`}>
-                {credits.toFixed(2)}
-              </span>
+              <span>{credits.toFixed(2)}</span>
               {credits < 1 && (
-                <span className="text-xs font-medium text-amber-600">Low</span>
+                <span className={`text-xs font-medium ${isDark ? 'text-amber-100' : 'text-amber-700'}`}>Low</span>
               )}
             </button>
 
@@ -881,28 +920,29 @@ export default function App() {
             >
               {isDark ? (
                 <svg className="w-5 h-5 text-yellow-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="5"/>
-                  <line x1="12" y1="1" x2="12" y2="3"/>
-                  <line x1="12" y1="21" x2="12" y2="23"/>
-                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
-                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-                  <line x1="1" y1="12" x2="3" y2="12"/>
-                  <line x1="21" y1="12" x2="23" y2="12"/>
-                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
-                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                  <circle cx="12" cy="12" r="5" />
+                  <line x1="12" y1="1" x2="12" y2="3" />
+                  <line x1="12" y1="21" x2="12" y2="23" />
+                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                  <line x1="1" y1="12" x2="3" y2="12" />
+                  <line x1="21" y1="12" x2="23" y2="12" />
+                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
                 </svg>
               ) : (
                 <svg className="w-5 h-5 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                 </svg>
               )}
             </button>
-            
+
             {/* User Profile */}
             <div className="relative">
               <button
                 onClick={() => setShowUserMenu(!showUserMenu)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border transition-colors ${isDark ? 'bg-slate-800/50 hover:bg-slate-700/50 border-slate-700/50' : 'bg-slate-100 hover:bg-slate-200 border-slate-300'}`}
+                className={`flex items-center gap-3 px-3 py-2 rounded-full border transition-colors ${isDark ? 'bg-slate-900/60 hover:bg-slate-800/60 border-slate-700/60' : 'bg-white hover:bg-slate-50 border-slate-200'
+                  }`}
               >
                 <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center">
                   <UserIcon className="w-5 h-5 text-white" />
@@ -912,21 +952,21 @@ export default function App() {
                   <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Professional</p>
                 </div>
                 <svg className="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M6 9l6 6 6-6"/>
+                  <path d="M6 9l6 6 6-6" />
                 </svg>
               </button>
-              
+
               {/* User Dropdown Menu */}
               {showUserMenu && (
                 <>
-                  <div 
+                  <div
                     className="fixed inset-0 z-40"
                     onClick={() => setShowUserMenu(false)}
                   />
                   <div className={`absolute right-0 top-full mt-2 w-56 rounded-lg shadow-xl overflow-hidden z-50 ${isDark ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-slate-300'}`}>
                     <div className={`px-4 py-3 border-b ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
                       <p className={`text-sm font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>Stokkie User</p>
-              <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>user@stokkie.app</p>
+                      <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>user@stokkie.app</p>
                     </div>
                     <div className="py-2">
                       <button className={`group w-full px-4 py-2.5 text-left text-sm transition-all flex items-center gap-3 ${isDark ? 'text-slate-300 hover:bg-slate-700 hover:text-white' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'}`}>
@@ -941,17 +981,17 @@ export default function App() {
                         className={`group w-full px-4 py-2.5 text-left text-sm transition-all flex items-center gap-3 ${isDark ? 'text-slate-300 hover:bg-slate-700 hover:text-white' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'}`}
                       >
                         <svg className={`w-4 h-4 transition-colors ${isDark ? 'text-slate-400 group-hover:text-indigo-400' : 'text-slate-500 group-hover:text-indigo-600'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                         </svg>
                         <span className="font-medium">Billing & Pricing</span>
                       </button>
                       <div className={`mx-2 my-1 border-t ${isDark ? 'border-slate-700' : 'border-slate-200'}`}></div>
                       <button className={`group w-full px-4 py-2.5 text-left text-sm transition-all flex items-center gap-3 ${isDark ? 'text-slate-300 hover:bg-red-500/10 hover:text-red-400' : 'text-slate-700 hover:bg-red-50 hover:text-red-600'}`}>
                         <svg className={`w-4 h-4 transition-colors ${isDark ? 'text-slate-400 group-hover:text-red-400' : 'text-slate-500 group-hover:text-red-600'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                          <polyline points="16 17 21 12 16 7"/>
-                          <line x1="21" y1="12" x2="9" y2="12"/>
+                          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                          <polyline points="16 17 21 12 16 7" />
+                          <line x1="21" y1="12" x2="9" y2="12" />
                         </svg>
                         <span className="font-medium">Sign Out</span>
                       </button>
@@ -967,53 +1007,53 @@ export default function App() {
       {/* Main Content Area - Adjusted for sidebar and header */}
       <div className={`flex-1 ${isMobile ? 'ml-0' : 'ml-16'} pt-16`}>
         <main className={appMode === 'canvas' ? 'h-full w-full' : 'container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8'} style={appMode === 'canvas' ? { height: 'calc(100vh - 4rem)' } : undefined}>
-        {/* Toast Notification for Errors */}
-        {error && (
-          <div className="fixed top-20 right-4 z-50 max-w-md animate-in slide-in-from-top-2">
-            <div className="bg-red-500/10 backdrop-blur-md border border-red-500/30 rounded-lg p-4 shadow-2xl" role="alert">
-              <div className="flex items-start gap-3">
-                <div className="flex-shrink-0">
-                  <WarningIcon className="w-5 h-5 text-red-400" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-red-100">{error}</p>
-                </div>
-                <button
-                  onClick={() => setError(null)}
-                  className="flex-shrink-0 text-red-400 hover:text-red-300 transition-colors"
-                  aria-label="Dismiss"
-                >
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-        
-        {renderContent()}
-        
-        {/* Footer - Only show in dashboard mode */}
-        {appMode === 'dashboard' && (
-          <footer className={`border-t mt-16 ${isDark ? 'border-slate-800/50' : 'border-slate-200'}`}>
-            <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                  © 2025 Stokkie. Empowering photographers worldwide.
-                </p>
-                <div className={`flex items-center gap-4 text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                  <a href="#" className={`transition-colors ${isDark ? 'hover:text-slate-300' : 'hover:text-slate-900'}`}>Privacy</a>
-                  <a href="#" className={`transition-colors ${isDark ? 'hover:text-slate-300' : 'hover:text-slate-900'}`}>Terms</a>
-                  <a href="#" className={`transition-colors ${isDark ? 'hover:text-slate-300' : 'hover:text-slate-900'}`}>Help</a>
+          {/* Toast Notification for Errors */}
+          {error && (
+            <div className="fixed top-20 right-4 z-50 max-w-md animate-in slide-in-from-top-2">
+              <div className="bg-red-500/10 backdrop-blur-md border border-red-500/30 rounded-lg p-4 shadow-2xl" role="alert">
+                <div className="flex items-start gap-3">
+                  <div className="flex-shrink-0">
+                    <WarningIcon className="w-5 h-5 text-red-400" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-red-100">{error}</p>
+                  </div>
+                  <button
+                    onClick={() => setError(null)}
+                    className="flex-shrink-0 text-red-400 hover:text-red-300 transition-colors"
+                    aria-label="Dismiss"
+                  >
+                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                    </svg>
+                  </button>
                 </div>
               </div>
             </div>
-          </footer>
-        )}
-      </main>
+          )}
+
+          {renderContent()}
+
+          {/* Footer - Only show in dashboard mode */}
+          {appMode === 'dashboard' && (
+            <footer className={`border-t mt-16 ${isDark ? 'border-slate-800/50' : 'border-slate-200'}`}>
+              <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                    © 2025 Stokkie. Empowering photographers worldwide.
+                  </p>
+                  <div className={`flex items-center gap-4 text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                    <a href="#" className={`transition-colors ${isDark ? 'hover:text-slate-300' : 'hover:text-slate-900'}`}>Privacy</a>
+                    <a href="#" className={`transition-colors ${isDark ? 'hover:text-slate-300' : 'hover:text-slate-900'}`}>Terms</a>
+                    <a href="#" className={`transition-colors ${isDark ? 'hover:text-slate-300' : 'hover:text-slate-900'}`}>Help</a>
+                  </div>
+                </div>
+              </div>
+            </footer>
+          )}
+        </main>
       </div>
-      
+
       {/* Pricing Modal */}
       <PricingModal
         isOpen={showPricingModal}

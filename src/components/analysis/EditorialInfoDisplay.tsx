@@ -27,14 +27,14 @@ export const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info
         <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-sky-400' : 'text-sky-700'}`}>Release Requirements</label>
         <div className="space-y-3">
           <div className={`${info.modelReleaseRequired ? (isDark ? 'bg-amber-500/10 border border-amber-500/20' : 'bg-amber-50 border border-amber-200') : (isDark ? 'bg-green-500/10 border border-green-500/20' : 'bg-green-50 border border-green-200')} p-3 rounded-lg flex items-start gap-3`}>
-            {info.modelReleaseRequired ? <WarningIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}/> : <CheckIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-green-400' : 'text-green-600'}`}/>}
+            {info.modelReleaseRequired ? <WarningIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-amber-400' : 'text-amber-600'}`} /> : <CheckIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-green-400' : 'text-green-600'}`} />}
             <div>
               <h5 className={`font-semibold ${info.modelReleaseRequired ? (isDark ? 'text-amber-300' : 'text-amber-700') : (isDark ? 'text-green-300' : 'text-green-700')}`}>Model Release</h5>
               <p className={`text-sm ${isDark ? 'text-[var(--text-secondary)]' : 'text-slate-700'}`}>{info.modelReleaseReason}</p>
             </div>
           </div>
           <div className={`${info.propertyReleaseRequired ? (isDark ? 'bg-red-500/10 border border-red-500/20' : 'bg-red-50 border border-red-200') : (isDark ? 'bg-green-500/10 border border-green-500/20' : 'bg-green-50 border border-green-200')} p-3 rounded-lg flex items-start gap-3`}>
-            {info.propertyReleaseRequired ? <WarningIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-red-400' : 'text-red-600'}`}/> : <CheckIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-green-400' : 'text-green-600'}`}/>}
+            {info.propertyReleaseRequired ? <WarningIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-red-400' : 'text-red-600'}`} /> : <CheckIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-green-400' : 'text-green-600'}`} />}
             <div>
               <h5 className={`font-semibold ${info.propertyReleaseRequired ? (isDark ? 'text-red-300' : 'text-red-700') : (isDark ? 'text-green-300' : 'text-green-700')}`}>Property Release</h5>
               <p className={`text-sm ${isDark ? 'text-[var(--text-secondary)]' : 'text-slate-700'}`}>{info.propertyReleaseReason}</p>
@@ -46,20 +46,18 @@ export const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info
       <div>
         <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-sky-400' : 'text-sky-700'}`}>Content Safety</label>
         <div className="space-y-3">
-          <div className={`p-3 rounded-lg flex items-start gap-3 ${
-            info.contentSafety.riskLevel === 'low' ? (isDark ? 'bg-green-500/10 border border-green-500/20' : 'bg-green-50 border border-green-200') :
-            info.contentSafety.riskLevel === 'medium' ? (isDark ? 'bg-amber-500/10 border border-amber-500/20' : 'bg-amber-50 border border-amber-200') :
-            (isDark ? 'bg-red-500/10 border border-red-500/20' : 'bg-red-50 border border-red-200')
-          }`}>
-            {info.contentSafety.riskLevel === 'low' ? <CheckIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-green-400' : 'text-green-600'}`}/> :
-             info.contentSafety.riskLevel === 'medium' ? <WarningIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}/> :
-             <WarningIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-red-400' : 'text-red-600'}`}/>}
+          <div className={`p-3 rounded-lg flex items-start gap-3 ${info.contentSafety.riskLevel === 'low' ? (isDark ? 'bg-green-500/10 border border-green-500/20' : 'bg-green-50 border border-green-200') :
+              info.contentSafety.riskLevel === 'medium' ? (isDark ? 'bg-amber-500/10 border border-amber-500/20' : 'bg-amber-50 border border-amber-200') :
+                (isDark ? 'bg-red-500/10 border border-red-500/20' : 'bg-red-50 border border-red-200')
+            }`}>
+            {info.contentSafety.riskLevel === 'low' ? <CheckIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-green-400' : 'text-green-600'}`} /> :
+              info.contentSafety.riskLevel === 'medium' ? <WarningIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-amber-400' : 'text-amber-600'}`} /> :
+                <WarningIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-red-400' : 'text-red-600'}`} />}
             <div>
-              <h5 className={`font-semibold ${
-                info.contentSafety.riskLevel === 'low' ? (isDark ? 'text-green-300' : 'text-green-700') :
-                info.contentSafety.riskLevel === 'medium' ? (isDark ? 'text-amber-300' : 'text-amber-700') :
-                (isDark ? 'text-red-300' : 'text-red-700')
-              }`}>
+              <h5 className={`font-semibold ${info.contentSafety.riskLevel === 'low' ? (isDark ? 'text-green-300' : 'text-green-700') :
+                  info.contentSafety.riskLevel === 'medium' ? (isDark ? 'text-amber-300' : 'text-amber-700') :
+                    (isDark ? 'text-red-300' : 'text-red-700')
+                }`}>
                 Risk Level: {info.contentSafety.riskLevel.charAt(0).toUpperCase() + info.contentSafety.riskLevel.slice(1)}
               </h5>
               <p className={`text-sm ${isDark ? 'text-[var(--text-secondary)]' : 'text-slate-700'}`}>{info.contentSafety.explanation}</p>
@@ -85,7 +83,7 @@ export const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info
         <div>
           <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-sky-400' : 'text-sky-700'}`}>Commercial Suitability</label>
           <div className={`${info.commercialSuitability.isCommerciallySuitable ? (isDark ? 'bg-green-500/10 border border-green-500/20' : 'bg-green-50 border border-green-200') : (isDark ? 'bg-amber-500/10 border border-amber-500/20' : 'bg-amber-50 border border-amber-200')} p-3 rounded-lg flex items-start gap-3`}>
-            {info.commercialSuitability.isCommerciallySuitable ? <CheckIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-green-400' : 'text-green-600'}`}/> : <WarningIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}/>}
+            {info.commercialSuitability.isCommerciallySuitable ? <CheckIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-green-400' : 'text-green-600'}`} /> : <WarningIcon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isDark ? 'text-amber-400' : 'text-amber-600'}`} />}
             <div className="space-y-2">
               <div className="flex items-center gap-2 flex-wrap">
                 <h5 className="font-semibold text-[var(--text-primary)]">Recommended Submission:</h5>
@@ -128,27 +126,27 @@ export const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info
             }
             return (
               <div className={`p-3 rounded-lg space-y-3 ${isDark ? 'bg-slate-500/10' : 'bg-slate-100'} border-0`}>
-            {nc.requiresEditorialOnly && (
-              <div className="flex items-center gap-2">
-                <WarningIcon className={`w-5 h-5 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}/>
-                <span className={`text-sm ${isDark ? 'text-amber-200' : 'text-amber-700'}`}>Requires editorial-only due to detected names/characters</span>
+                {nc.requiresEditorialOnly && (
+                  <div className="flex items-center gap-2">
+                    <WarningIcon className={`w-5 h-5 ${isDark ? 'text-amber-400' : 'text-amber-600'}`} />
+                    <span className={`text-sm ${isDark ? 'text-amber-200' : 'text-amber-700'}`}>Requires editorial-only due to detected names/characters</span>
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {nc.realPersonNamesDetected?.map((n, i) => (
+                    <span key={`real-${i}`} className={`${isDark ? 'bg-slate-400/10 text-[var(--text-primary)] border-slate-400/20' : 'bg-slate-100 text-slate-800 border-slate-300'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Real Name: {n}</span>
+                  ))}
+                  {nc.celebrityOrPublicFigureReferences?.map((n, i) => (
+                    <span key={`cel-${i}`} className={`${isDark ? 'bg-red-500/10 text-red-200 border-red-500/20' : 'bg-red-100 text-red-800 border-red-200'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Celebrity: {n}</span>
+                  ))}
+                  {nc.fictionalCharacterReferences?.map((n, i) => (
+                    <span key={`fic-${i}`} className={`${isDark ? 'bg-red-500/10 text-red-200 border-red-500/20' : 'bg-red-100 text-red-800 border-red-200'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Fictional: {n}</span>
+                  ))}
+                  {nc.artistNamesOrStyles?.map((n, i) => (
+                    <span key={`art-${i}`} className={`${isDark ? 'bg-amber-500/10 text-amber-200 border-amber-500/20' : 'bg-amber-100 text-amber-800 border-amber-200'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Artist/Style: {n}</span>
+                  ))}
+                </div>
               </div>
-            )}
-            <div className="flex flex-wrap gap-2">
-              {nc.realPersonNamesDetected?.map((n, i) => (
-                <span key={`real-${i}`} className={`${isDark ? 'bg-slate-400/10 text-[var(--text-primary)] border-slate-400/20' : 'bg-slate-100 text-slate-800 border-slate-300'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Real Name: {n}</span>
-              ))}
-              {nc.celebrityOrPublicFigureReferences?.map((n, i) => (
-                <span key={`cel-${i}`} className={`${isDark ? 'bg-red-500/10 text-red-200 border-red-500/20' : 'bg-red-100 text-red-800 border-red-200'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Celebrity: {n}</span>
-              ))}
-              {nc.fictionalCharacterReferences?.map((n, i) => (
-                <span key={`fic-${i}`} className={`${isDark ? 'bg-red-500/10 text-red-200 border-red-500/20' : 'bg-red-100 text-red-800 border-red-200'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Fictional: {n}</span>
-              ))}
-              {nc.artistNamesOrStyles?.map((n, i) => (
-                <span key={`art-${i}`} className={`${isDark ? 'bg-amber-500/10 text-amber-200 border-amber-500/20' : 'bg-amber-100 text-amber-800 border-amber-200'} text-xs font-medium px-2.5 py-1 rounded-full border`}>Artist/Style: {n}</span>
-              ))}
-            </div>
-          </div>
             );
           })()
         ) : (
@@ -248,16 +246,7 @@ export const EditorialInfoDisplay: React.FC<EditorialInfoDisplayProps> = ({ info
                 </div>
               </div>
             )}
-            {(info.recommendations.keywordHints && info.recommendations.keywordHints.length > 0) && (
-              <div>
-                <h5 className={`font-semibold mb-2 ${isDark ? 'text-[var(--text-secondary)]' : 'text-slate-700'}`}>Keyword Hints</h5>
-                <div className="flex flex-wrap gap-2">
-                  {info.recommendations.keywordHints.map((k, i) => (
-                    <span key={`kh-${i}`} className={`${isDark ? 'bg-slate-400/10 text-[var(--text-primary)] border-slate-400/20' : 'bg-slate-100 text-slate-800 border-slate-300'} text-xs font-medium px-2.5 py-1 rounded-full border`}>{k}</span>
-                  ))}
-                </div>
-              </div>
-            )}
+
           </div>
         </div>
       )}

@@ -886,6 +886,127 @@ export const generateImageVariation = async (base64Image: string, mimeType: stri
     });
 };
 
+/**
+ * Generate a new image by blending/combining multiple input images
+ * @param images - Array of 2 images with base64 data and mimeType
+ * @param userPrompt - User's custom prompt for how to combine the images
+ * @param templateType - Optional preset template ('blend' | 'style-transfer' | 'combine')
+ * @returns Promise with generated image base64
+ */
+export const generateMultiImageVariation = async (
+    images: Array<{ base64: string; mimeType: string }>,
+    userPrompt: string,
+    templateType?: 'blend' | 'style-transfer' | 'combine'
+): Promise<EnhancedImageData> => {
+    if (images.length !== 2) {
+        throw new Error('Multi-image variation requires exactly 2 input images');
+    }
+
+    // Build template-based prompt prefix
+    let promptPrefix = '';
+    switch (templateType) {
+        case 'blend':
+            promptPrefix = 'Create a seamless blend of these two images, combining their visual elements, colors, and composition into a unified artistic result. ';
+            break;
+        case 'style-transfer':
+            promptPrefix = 'Apply the artistic style, color palette, and aesthetic from Image 2 to the content and composition of Image 1. ';
+            break;
+        case 'combine':
+            promptPrefix = 'Combine key elements, subjects, and interesting features from both images into a single cohesive new image. ';
+            break;
+        default:
+            promptPrefix = 'Using both reference images as inspiration, ';
+    }
+
+    const fullPrompt = `You are an expert AI image compositor. You have been provided with exactly 2 reference images BEFORE this text prompt.
+
+IMAGE ORDER:
+- IMAGE 1: The FIRST image you received (provided in position 1)
+- IMAGE 2: The SECOND image you received (provided in position 2)
+
+${promptPrefix}
+
+User Instructions: "${userPrompt}"
+
+IMPORTANT REQUIREMENTS:
+- Create a completely new, unified image that incorporates elements from both sources
+- Maintain high visual quality and photorealistic appearance
+- Ensure all elements blend naturally without obvious seams or artifacts
+- Preserve the resolution and clarity of the source images
+- Output should be a single, cohesive image
+- CRITICAL: Respect the image numbering - Image 1 = first input, Image 2 = second input`;
+
+    // Create image parts for both inputs
+    // IMPORTANT: Order matters! images[0] = Image 1, images[1] = Image 2
+    const imagePart1 = fileToGenerativePart(images[0].base64, images[0].mimeType);
+    const imagePart2 = fileToGenerativePart(images[1].base64, images[1].mimeType);
+
+    try {
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash-image',
+            contents: {
+                parts: [
+                    imagePart1,
+                    imagePart2,
+                    { text: fullPrompt },
+                ],
+            },
+            config: {
+                responseModalities: [Modality.IMAGE, Modality.TEXT],
+            },
+        });
+
+        logCriticalResponseInfo(response, 'Multi-Image Variation');
+
+        // Safety checks
+        if (response.promptFeedback?.blockReason) {
+            console.error('Multi-image variation prompt blocked:', response.promptFeedback.blockReason);
+            throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+        }
+        if (response.candidates?.[0]?.finishReason === 'SAFETY') {
+            console.error('Multi-image variation blocked by safety filters');
+            throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+        }
+
+        // Extract generated image and text
+        let generatedBase64 = '';
+        let responseText = 'Multi-image variation complete.';
+
+        if (response.candidates && response.candidates.length > 0) {
+            let bestImageData = '';
+            for (const cand of response.candidates) {
+                if (!cand?.content?.parts) continue;
+                for (const part of cand.content.parts) {
+                    if (part.inlineData && part.inlineData.data) {
+                        const data = part.inlineData.data as string;
+                        if (!bestImageData || data.length > bestImageData.length) {
+                            bestImageData = data;
+                        }
+                    } else if (part.text && typeof part.text === 'string') {
+                        responseText = part.text;
+                    }
+                }
+            }
+            generatedBase64 = bestImageData;
+        }
+
+        if (!generatedBase64) {
+            throw new Error('Multi-image variation failed to return an image.');
+        }
+
+        return {
+            base64: generatedBase64,
+            text: responseText,
+        };
+    } catch (error) {
+        console.error('Multi-image variation failed:', error);
+        if (error instanceof Error && (error.message.includes('safety') || error.message.includes('SAFETY'))) {
+            throw new Error('CONTENT_BLOCKED_BY_SAFETY_FILTERS');
+        }
+        throw error;
+    }
+};
+
 // Q&A Chat Functions
 export const answerQuestion = async (
   question: string, 
