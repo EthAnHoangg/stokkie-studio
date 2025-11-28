@@ -27,7 +27,7 @@ export const PricingTeaser: React.FC<PricingTeaserProps> = ({ onGetStarted }) =>
   const isDark = theme === 'dark';
 
   return (
-    <section id="pricing" className={`py-28 px-4 ${isDark ? 'bg-slate-950' : 'bg-slate-50'}`}>
+    <section id="pricing" className={`py-16 sm:py-20 md:py-28 px-4 ${isDark ? 'bg-slate-950' : 'bg-slate-50'}`}>
       <div className="max-w-5xl mx-auto space-y-16">
         <div className="text-center space-y-4">
           <p className={`text-xs uppercase tracking-[0.25em] ${isDark ? 'text-indigo-300' : 'text-indigo-600'}`}>Beta Access</p>
@@ -55,7 +55,7 @@ export const PricingTeaser: React.FC<PricingTeaserProps> = ({ onGetStarted }) =>
             return (
               <div
                 key={tier.name}
-                className={`relative rounded-[32px] border p-8 overflow-hidden ${
+                className={`relative rounded-[32px] border p-6 sm:p-7 md:p-8 overflow-hidden ${
                   isDark ? 'bg-slate-900/70 border-slate-800/70' : 'bg-white border-slate-200'
                 }`}
               >
@@ -64,7 +64,7 @@ export const PricingTeaser: React.FC<PricingTeaserProps> = ({ onGetStarted }) =>
                   <div>
                     <p className={`text-xs uppercase tracking-[0.25em] ${isDark ? 'text-indigo-300' : 'text-indigo-600'}`}>{tier.name}</p>
                     <div className="flex items-baseline gap-2 mt-4">
-                      <span className={`text-4xl font-display ${textColor}`}>{tier.price}</span>
+                      <span className={`text-3xl sm:text-4xl font-display ${textColor}`}>{tier.price}</span>
                       <span className={`${isDark ? 'text-slate-400' : 'text-slate-500'} text-sm`}>{tier.note}</span>
                     </div>
                   </div>
@@ -80,7 +80,7 @@ export const PricingTeaser: React.FC<PricingTeaserProps> = ({ onGetStarted }) =>
 
                   <button
                     onClick={onGetStarted}
-                    className="w-full inline-flex items-center justify-center px-6 py-4 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white font-semibold shadow-lg hover:-translate-y-0.5 transition-transform"
+                    className="w-full inline-flex items-center justify-center px-6 py-4 min-h-[48px] rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white font-semibold shadow-lg hover:-translate-y-0.5 transition-transform"
                     style={{ fontFamily: 'var(--font-display)' }}
                   >
                     Start using Stokkie
