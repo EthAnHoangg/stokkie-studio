@@ -854,19 +854,22 @@ export default function App() {
 
       {/* Top Header Bar - Full Width */}
       <header
-        className={`fixed top-0 left-0 right-0 h-16 backdrop-blur-xl border-b z-50 ${headerBackgroundClass}`}
+        className={`fixed top-0 left-0 right-0 h-16 backdrop-blur-xl border-b z-50 transition-all duration-300 ${isDark
+          ? 'bg-slate-950/80 border-white/5 shadow-[0_1px_0_0_rgba(255,255,255,0.05)]'
+          : 'bg-white/80 border-slate-200/60 shadow-sm'
+          }`}
       >
-        <div className="h-full w-full px-4 sm:px-6 lg:px-10 flex items-center justify-between gap-4">
+        <div className="h-full w-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           {/* Mobile Hamburger Menu + Brand Logo */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             {/* Hamburger Menu for Mobile */}
             {isMobile && (
               <button
                 onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
-                className={`p-2 rounded-lg transition-colors ${isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-200'}`}
+                className={`p-2 rounded-lg transition-colors ${isDark ? 'hover:bg-white/5 text-slate-400 hover:text-white' : 'hover:bg-slate-100 text-slate-600 hover:text-slate-900'}`}
                 aria-label="Toggle menu"
               >
-                <svg className={`w-6 h-6 ${isDark ? 'text-white' : 'text-slate-900'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   {isMobileSidebarOpen ? (
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                   ) : (
@@ -877,49 +880,63 @@ export default function App() {
             )}
 
             {/* Brand Logo and Name */}
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-              <BrandLogoIcon className="w-6 h-6 text-white" />
-            </div>
-            <div className="space-y-0.5">
-              <p className={`text-base font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>Stokkie Studio</p>
-              <p className={`text-xs tracking-[0.25em] uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                Creative workflows
-              </p>
+            <div className="flex items-center gap-3 group cursor-pointer" onClick={() => setAppMode('dashboard')}>
+              <div className="relative">
+                <div className="absolute inset-0 bg-indigo-500/20 rounded-xl blur-lg group-hover:bg-indigo-500/30 transition-all duration-500" />
+                <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-purple-600 to-indigo-600 bg-[length:200%_200%] animate-gradient-xy flex items-center justify-center shadow-lg shadow-indigo-500/20 border border-white/10 group-hover:scale-105 transition-transform duration-300">
+                  <BrandLogoIcon className="w-5 h-5 text-white" />
+                </div>
+              </div>
+              <div className="space-y-0.5">
+                <p className={`text-lg font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                  Stokkie
+                  <span className={`font-normal text-base opacity-60 ml-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Studio</span>
+                </p>
+                <div className="flex items-center gap-1.5">
+                  <span className={`w-1 h-1 rounded-full ${isDark ? 'bg-emerald-400' : 'bg-emerald-500'}`} />
+                  <p className={`text-xs font-bold tracking-[0.15em] uppercase ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                    Beta
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
 
           {/* Right Side Items */}
-          <div className="flex items-center gap-4">
-            {/* Credits Display - Click to view pricing */}
+          <div className="flex items-center gap-3 sm:gap-4">
+            {/* Credits Display */}
             <button
               onClick={() => setShowPricingModal(true)}
-              className={`flex items-center gap-3 px-4 py-2 rounded-full text-sm font-semibold border transition-all ${credits < 1
+              className={`hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-full text-sm font-semibold border transition-all duration-300 group ${credits < 1
                 ? isDark
-                  ? 'bg-amber-500/20 border-amber-400/60 text-amber-100 animate-pulse'
-                  : 'bg-amber-100 border-amber-300 text-amber-700 animate-pulse'
+                  ? 'bg-amber-500/10 border-amber-500/20 text-amber-200 hover:bg-amber-500/20'
+                  : 'bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100'
                 : isDark
-                  ? 'bg-slate-900/60 border-slate-700/60 text-slate-100 hover:border-indigo-400'
-                  : 'bg-white border-slate-200 text-slate-900 hover:border-indigo-400'
+                  ? 'bg-slate-900/40 border-slate-800 text-slate-300 hover:border-indigo-500/50 hover:bg-slate-800/60 hover:text-white hover:shadow-[0_0_15px_-3px_rgba(99,102,241,0.15)]'
+                  : 'bg-white border-slate-200 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 hover:shadow-sm'
                 }`}
-              title={`${credits.toFixed(2)} credits • ${Math.floor(credits * 100)} analyses remaining • Click to view pricing`}
             >
-              <svg className="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-              </svg>
-              <span>{credits.toFixed(2)}</span>
-              {credits < 1 && (
-                <span className={`text-xs font-medium ${isDark ? 'text-amber-100' : 'text-amber-700'}`}>Low</span>
-              )}
+              <div className={`p-1 rounded-full ${credits < 1 ? 'bg-amber-500/20' : isDark ? 'bg-slate-800 group-hover:bg-indigo-500/20' : 'bg-slate-100 group-hover:bg-indigo-50'}`}>
+                <svg className={`w-3 h-3 ${credits < 1 ? 'text-amber-400' : isDark ? 'text-indigo-400' : 'text-indigo-500'}`} viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                </svg>
+              </div>
+              <span className="tabular-nums">{credits.toFixed(2)}</span>
             </button>
+
+            <div className={`h-6 w-px mx-1 hidden sm:block ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} />
 
             {/* Theme Switcher */}
             <button
               onClick={toggleTheme}
-              className={`p-2 rounded-lg transition-all ${isDark ? 'bg-slate-800/50 hover:bg-slate-700/50' : 'bg-slate-200 hover:bg-slate-300'}`}
+              className={`relative p-2 rounded-full transition-all duration-300 ${isDark
+                ? 'text-slate-400 hover:text-yellow-300 hover:bg-yellow-400/10'
+                : 'text-slate-500 hover:text-indigo-600 hover:bg-indigo-50'
+                }`}
               title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
               {isDark ? (
-                <svg className="w-5 h-5 text-yellow-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <circle cx="12" cy="12" r="5" />
                   <line x1="12" y1="1" x2="12" y2="3" />
                   <line x1="12" y1="21" x2="12" y2="23" />
@@ -931,7 +948,7 @@ export default function App() {
                   <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
                 </svg>
               ) : (
-                <svg className="w-5 h-5 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                 </svg>
               )}
@@ -941,17 +958,19 @@ export default function App() {
             <div className="relative">
               <button
                 onClick={() => setShowUserMenu(!showUserMenu)}
-                className={`flex items-center gap-3 px-3 py-2 rounded-full border transition-colors ${isDark ? 'bg-slate-900/60 hover:bg-slate-800/60 border-slate-700/60' : 'bg-white hover:bg-slate-50 border-slate-200'
+                className={`flex items-center gap-3 pl-1 pr-1.5 py-1 rounded-full border transition-all duration-300 ${isDark
+                  ? 'bg-slate-900/40 border-slate-800 hover:border-slate-700 hover:bg-slate-800/60'
+                  : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                   }`}
               >
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center">
-                  <UserIcon className="w-5 h-5 text-white" />
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-inner ring-2 ring-white/10">
+                  <UserIcon className="w-4 h-4 text-white" />
                 </div>
                 <div className="text-left hidden md:block">
-                  <p className={`text-sm font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>Stokkie User</p>
-                  <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Professional</p>
+                  <p className={`text-sm font-semibold leading-none mb-0.5 ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>Stokkie User</p>
+                  <p className={`text-xs font-medium ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>PRO Plan</p>
                 </div>
-                <svg className="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className={`w-3 h-3 ml-1 transition-transform duration-300 ${showUserMenu ? 'rotate-180' : ''} ${isDark ? 'text-slate-500' : 'text-slate-400'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <path d="M6 9l6 6 6-6" />
                 </svg>
               </button>
@@ -963,14 +982,26 @@ export default function App() {
                     className="fixed inset-0 z-40"
                     onClick={() => setShowUserMenu(false)}
                   />
-                  <div className={`absolute right-0 top-full mt-2 w-56 rounded-lg shadow-xl overflow-hidden z-50 ${isDark ? 'bg-slate-800 border border-slate-700' : 'bg-white border border-slate-300'}`}>
-                    <div className={`px-4 py-3 border-b ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
-                      <p className={`text-sm font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>Stokkie User</p>
-                      <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>user@stokkie.app</p>
+                  <div className={`absolute right-0 top-full mt-3 w-64 rounded-2xl shadow-2xl overflow-hidden z-50 border backdrop-blur-xl animate-in fade-in zoom-in-95 duration-200 ${isDark ? 'bg-slate-900/95 border-slate-800' : 'bg-white/95 border-slate-200'}`}>
+                    <div className="p-4 bg-gradient-to-br from-indigo-600/10 via-purple-600/10 to-transparent">
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg text-white">
+                          <UserIcon className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <p className={`text-sm font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>Stokkie User</p>
+                          <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>user@stokkie.app</p>
+                        </div>
+                      </div>
+                      <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${isDark ? 'bg-indigo-500/20 border-indigo-500/30 text-indigo-300' : 'bg-indigo-50 border-indigo-200 text-indigo-700'}`}>
+                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse" />
+                        Professional Plan
+                      </div>
                     </div>
-                    <div className="py-2">
-                      <button className={`group w-full px-4 py-2.5 text-left text-sm transition-all flex items-center gap-3 ${isDark ? 'text-slate-300 hover:bg-slate-700 hover:text-white' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'}`}>
-                        <UserIcon className={`w-4 h-4 transition-colors ${isDark ? 'text-slate-400 group-hover:text-indigo-400' : 'text-slate-500 group-hover:text-indigo-600'}`} />
+
+                    <div className="p-2 space-y-1">
+                      <button className={`group w-full px-3 py-2.5 rounded-xl text-left text-sm transition-all flex items-center gap-3 ${isDark ? 'text-slate-300 hover:bg-white/5 hover:text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
+                        <UserIcon className={`w-4 h-4 transition-colors ${isDark ? 'text-slate-500 group-hover:text-indigo-400' : 'text-slate-400 group-hover:text-indigo-600'}`} />
                         <span className="font-medium">Profile Settings</span>
                       </button>
                       <button
@@ -978,17 +1009,19 @@ export default function App() {
                           setShowUserMenu(false);
                           setShowPricingModal(true);
                         }}
-                        className={`group w-full px-4 py-2.5 text-left text-sm transition-all flex items-center gap-3 ${isDark ? 'text-slate-300 hover:bg-slate-700 hover:text-white' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'}`}
+                        className={`group w-full px-3 py-2.5 rounded-xl text-left text-sm transition-all flex items-center gap-3 ${isDark ? 'text-slate-300 hover:bg-white/5 hover:text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
                       >
-                        <svg className={`w-4 h-4 transition-colors ${isDark ? 'text-slate-400 group-hover:text-indigo-400' : 'text-slate-500 group-hover:text-indigo-600'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <svg className={`w-4 h-4 transition-colors ${isDark ? 'text-slate-500 group-hover:text-indigo-400' : 'text-slate-400 group-hover:text-indigo-600'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                           <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                         </svg>
                         <span className="font-medium">Billing & Pricing</span>
                       </button>
-                      <div className={`mx-2 my-1 border-t ${isDark ? 'border-slate-700' : 'border-slate-200'}`}></div>
-                      <button className={`group w-full px-4 py-2.5 text-left text-sm transition-all flex items-center gap-3 ${isDark ? 'text-slate-300 hover:bg-red-500/10 hover:text-red-400' : 'text-slate-700 hover:bg-red-50 hover:text-red-600'}`}>
-                        <svg className={`w-4 h-4 transition-colors ${isDark ? 'text-slate-400 group-hover:text-red-400' : 'text-slate-500 group-hover:text-red-600'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+
+                      <div className={`my-1 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`} />
+
+                      <button className={`group w-full px-3 py-2.5 rounded-xl text-left text-sm transition-all flex items-center gap-3 ${isDark ? 'text-slate-400 hover:bg-red-500/10 hover:text-red-400' : 'text-slate-500 hover:bg-red-50 hover:text-red-600'}`}>
+                        <svg className="w-4 h-4 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                           <polyline points="16 17 21 12 16 7" />
                           <line x1="21" y1="12" x2="9" y2="12" />

@@ -47,7 +47,7 @@ export const FeatureGrid: React.FC = () => {
   return (
     <section
       id="features"
-      className={`py-28 px-4 ${isDark ? 'bg-slate-950' : 'bg-white'}`}
+      className={`py-16 sm:py-20 md:py-28 px-4 ${isDark ? 'bg-slate-950' : 'bg-white'}`}
     >
       <div className="max-w-6xl mx-auto space-y-20">
         <div className="text-center space-y-4">
@@ -79,7 +79,7 @@ export const FeatureGrid: React.FC = () => {
                 }`}
               >
                 <div
-                  className={`relative rounded-[28px] border p-8 ${
+                  className={`relative rounded-[28px] border p-5 sm:p-6 md:p-8 ${
                     isDark
                       ? 'bg-gradient-to-br from-slate-900/70 to-slate-900/40 border-slate-800'
                       : 'bg-gradient-to-br from-white to-slate-50 border-slate-200'
@@ -87,7 +87,7 @@ export const FeatureGrid: React.FC = () => {
                 >
                   <p className="text-xs uppercase tracking-[0.25em] text-indigo-300 mb-4">{story.tag}</p>
                   <h3
-                    className={`text-3xl font-display mb-4 ${
+                    className={`text-2xl sm:text-3xl font-display mb-4 ${
                       isDark ? 'text-white' : 'text-slate-900'
                     }`}
                   >
@@ -109,7 +109,7 @@ export const FeatureGrid: React.FC = () => {
                   <img
                     src={story.image}
                     alt={story.title}
-                    className="w-full h-full object-cover min-h-[320px]"
+                    className="w-full h-full object-cover min-h-[240px] sm:min-h-[280px] md:min-h-[320px]"
                     loading="lazy"
                   />
                   <div className="absolute bottom-6 left-6 z-20 text-white space-y-1">

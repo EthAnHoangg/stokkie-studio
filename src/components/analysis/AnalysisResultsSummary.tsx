@@ -81,12 +81,11 @@ export const AnalysisResultsSummary: React.FC<AnalysisResultsSummaryProps> = ({
   return (
     <div className="space-y-6">
       {/* Overall Status Banner */}
-      <div className={`rounded-2xl p-6 border ${
-        overallStatus === 'excellent' ? (isDark ? 'bg-green-500/10 border-green-500/20' : 'bg-green-50 border-green-200') :
-        overallStatus === 'good' ? (isDark ? 'bg-blue-500/10 border-blue-500/20' : 'bg-blue-50 border-blue-200') :
-        overallStatus === 'warning' ? (isDark ? 'bg-amber-500/10 border-amber-500/20' : 'bg-amber-50 border-amber-200') :
-        (isDark ? 'bg-slate-500/10 border-slate-700/50' : 'bg-slate-50 border-slate-200')
-      }`}>
+      <div className={`rounded-2xl p-6 border ${overallStatus === 'excellent' ? (isDark ? 'bg-green-500/10 border-green-500/20' : 'bg-green-50 border-green-200') :
+          overallStatus === 'good' ? (isDark ? 'bg-blue-500/10 border-blue-500/20' : 'bg-blue-50 border-blue-200') :
+            overallStatus === 'warning' ? (isDark ? 'bg-amber-500/10 border-amber-500/20' : 'bg-amber-50 border-amber-200') :
+              (isDark ? 'bg-slate-500/10 border-slate-700/50' : 'bg-slate-50 border-slate-200')
+        }`}>
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1">
             <div className="flex items-center gap-3 mb-2">
@@ -95,23 +94,22 @@ export const AnalysisResultsSummary: React.FC<AnalysisResultsSummaryProps> = ({
               ) : (
                 <CheckIcon className={`w-6 h-6 ${isDark ? 'text-green-400' : 'text-green-600'}`} />
               )}
-              <h3 className={`text-2xl font-bold ${
-                overallStatus === 'excellent' ? (isDark ? 'text-green-300' : 'text-green-700') :
-                overallStatus === 'good' ? (isDark ? 'text-blue-300' : 'text-blue-700') :
-                overallStatus === 'warning' ? (isDark ? 'text-amber-300' : 'text-amber-700') :
-                (isDark ? 'text-slate-300' : 'text-slate-700')
-              }`}>
+              <h3 className={`text-2xl font-bold ${overallStatus === 'excellent' ? (isDark ? 'text-green-300' : 'text-green-700') :
+                  overallStatus === 'good' ? (isDark ? 'text-blue-300' : 'text-blue-700') :
+                    overallStatus === 'warning' ? (isDark ? 'text-amber-300' : 'text-amber-700') :
+                      (isDark ? 'text-slate-300' : 'text-slate-700')
+                }`}>
                 {overallStatus === 'excellent' ? 'Excellent Image!' :
-                 overallStatus === 'good' ? 'Good Quality Image' :
-                 overallStatus === 'warning' ? 'Action Required' :
-                 'Needs Improvement'}
+                  overallStatus === 'good' ? 'Good Quality Image' :
+                    overallStatus === 'warning' ? 'Action Required' :
+                      'Needs Improvement'}
               </h3>
             </div>
             <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
               {overallStatus === 'excellent' ? 'This image meets high commercial standards and is ready for stock photography platforms.' :
-               overallStatus === 'good' ? 'This image is suitable for stock photography with minor considerations.' :
-               overallStatus === 'warning' ? 'Please review and address the issues below before submission.' :
-               'Consider enhancing this image to improve its commercial viability.'}
+                overallStatus === 'good' ? 'This image is suitable for stock photography with minor considerations.' :
+                  overallStatus === 'warning' ? 'Please review and address the issues below before submission.' :
+                    'Consider enhancing this image to improve its commercial viability.'}
             </p>
           </div>
 

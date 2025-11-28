@@ -127,7 +127,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
   );
 
   return (
-    <section className={`${styles.hero.container} relative overflow-hidden pt-32 pb-24 px-4`}>
+    <section className={`${styles.hero.container} relative overflow-hidden pt-24 sm:pt-28 lg:pt-32 pb-16 sm:pb-20 lg:pb-24 px-4`}>
       {/* Dynamic Background */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute inset-0 opacity-30 mix-blend-screen bg-[radial-gradient(circle_at_50%_0%,_rgba(99,102,241,0.15),_transparent_70%)]" />
@@ -137,7 +137,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
       </div>
 
       <div className="max-w-7xl mx-auto relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-24 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-12 sm:gap-16 lg:gap-24 items-center">
           {/* Left Column: Content */}
           <div className="space-y-12 text-center lg:text-left relative z-20">
             {/* Beta Badge */}
@@ -179,7 +179,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
             </div>
 
             {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start items-center animate-fade-in-up" style={{ animationDelay: '200ms' }}>
               <button
                 onClick={onGetStarted}
                 className="group relative inline-flex items-center justify-center"
@@ -253,7 +253,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
                     </svg>
                     <div className="relative z-10 flex h-full w-full items-center justify-between gap-6">
                       <div className="relative flex items-center">
-                        <div className={`relative ${nodeCardClass} rounded-lg shadow-lg w-[150px]`}>
+                        <div className={`relative ${nodeCardClass} rounded-lg shadow-lg w-32 sm:w-36 lg:w-[150px]`}>
                           <div className={`px-2.5 py-0.5 border-b ${nodeHeaderBorderClass}`}>
                             <p className={`text-[8px] font-semibold uppercase tracking-[0.2em] ${nodeHeaderTextClass}`}>Image</p>
                           </div>
@@ -268,7 +268,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
                       </div>
                       <div className="flex flex-col gap-5 items-end">
                         <div className="relative">
-                          <div className={`relative ${nodeCardClass} rounded-lg shadow-lg w-[150px]`}>
+                          <div className={`relative ${nodeCardClass} rounded-lg shadow-lg w-32 sm:w-36 lg:w-[150px]`}>
                             <div ref={generateInputPortRef} className="absolute left-[-6px] top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-sky-500 border-2 border-white shadow" />
                             <div className={`px-2.5 py-0.5 border-b ${nodeHeaderBorderClass}`}>
                               <p className={`text-[8px] font-semibold uppercase tracking-[0.2em] ${nodeHeaderTextClass}`}>Generate</p>
@@ -282,7 +282,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
                           </div>
                         </div>
                         <div className="relative">
-                          <div className={`relative ${nodeCardClass} rounded-lg shadow-lg w-[165px]`}>
+                          <div className={`relative ${nodeCardClass} rounded-lg shadow-lg w-36 sm:w-40 lg:w-[165px]`}>
                             <div ref={analysisInputPortRef} className="absolute left-[-6px] top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-sky-500 border-2 border-white shadow" />
                             <div className={`px-2.5 py-1 border-b ${nodeHeaderBorderClass}`}>
                               <p className={`text-[8px] font-semibold uppercase tracking-[0.2em] ${nodeHeaderTextClass}`}>Analysis</p>
@@ -308,7 +308,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
               <div className="relative transform translate-z-[20px] translate-y-[140px] translate-x-[40px]">
                 <div className="transition-transform duration-500 group-hover:translate-z-[30px] group-hover:-translate-y-[150px]">
                   <div
-                    className={`relative ${mockupCardClass} backdrop-blur-2xl border ${mockupCardBorderClass} rounded-2xl p-5 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.3)] w-[640px]`}
+                    className={`relative ${mockupCardClass} backdrop-blur-2xl border ${mockupCardBorderClass} rounded-2xl p-5 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.3)] w-full max-w-[95vw] sm:max-w-[560px] md:max-w-[640px] lg:w-[640px]`}
                   >
                     <BrowserTabHeader title="Image analysis" />
                     <div className="grid grid-cols-2 gap-5">
