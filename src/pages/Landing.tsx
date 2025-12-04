@@ -7,14 +7,20 @@ import { ProductPillars } from '../components/landing/ProductPillars';
 import { PricingTeaser } from '../components/landing/PricingTeaser';
 import { PressMarquee } from '../components/landing/PressMarquee';
 import { useTheme } from '../contexts/ThemeContext';
+import { useNavigate } from 'react-router-dom';
 
-interface LandingProps {
-  onEnterApp: () => void;
-}
-
-export const Landing: React.FC<LandingProps> = ({ onEnterApp }) => {
+export const Landing: React.FC = () => {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+  const navigate = useNavigate();
+
+  const handleGetStarted = () => {
+    navigate('/signup');
+  };
+
+  const handleLaunchApp = () => {
+    navigate('/login');
+  };
 
   return (
     <div
@@ -24,10 +30,10 @@ export const Landing: React.FC<LandingProps> = ({ onEnterApp }) => {
         }`}
     >
       {/* Navigation */}
-      <LandingNav onLaunchApp={onEnterApp} />
+      <LandingNav onLaunchApp={handleLaunchApp} />
 
       {/* Hero Section */}
-      <Hero onGetStarted={onEnterApp} />
+      <Hero onGetStarted={handleGetStarted} />
 
       {/* Press / Awards Marquee */}
       <PressMarquee />
@@ -42,7 +48,7 @@ export const Landing: React.FC<LandingProps> = ({ onEnterApp }) => {
       <ProductPillars />
 
       {/* Pricing */}
-      <PricingTeaser onGetStarted={onEnterApp} />
+      <PricingTeaser onGetStarted={handleGetStarted} />
 
       {/* Immersive CTA */}
       <section
@@ -79,7 +85,7 @@ export const Landing: React.FC<LandingProps> = ({ onEnterApp }) => {
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <button
-                onClick={onEnterApp}
+                onClick={handleGetStarted}
                 className="inline-flex items-center justify-center px-8 py-4 rounded-2xl bg-white text-slate-900 font-semibold shadow-[0_20px_40px_rgba(15,23,42,0.35)] hover:-translate-y-1 transition-transform"
                 style={{ fontFamily: 'var(--font-display)' }}
               >

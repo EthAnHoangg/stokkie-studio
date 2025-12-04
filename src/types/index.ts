@@ -150,3 +150,43 @@ export interface StyleAnalysis {
 }
 
 export type AppMode = 'dashboard' | 'canvas' | 'workspace' | 'qa';
+
+// Auth types
+export interface User {
+  id: string;
+  email: string | undefined;
+  user_metadata: {
+    full_name?: string;
+    avatar_url?: string;
+    name?: string; // Google OAuth
+  };
+  app_metadata: {
+    provider?: string;
+    providers?: string[];
+  };
+  created_at: string;
+}
+
+export interface Session {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  expires_at?: number;
+  token_type: string;
+  user: User;
+}
+
+export interface AuthState {
+  user: User | null;
+  session: Session | null;
+  isLoading: boolean;
+  isAuthenticated: boolean;
+}
+
+export interface AuthContextType extends AuthState {
+  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signUp: (email: string, password: string, fullName?: string) => Promise<{ error: Error | null }>;
+  signInWithGoogle: () => Promise<{ error: Error | null }>;
+  signOut: () => Promise<void>;
+  refreshSession: () => Promise<void>;
+}

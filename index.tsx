@@ -1,22 +1,30 @@
 
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import App from './src/App';
 import { Landing } from './src/pages/Landing';
+import { Login } from './src/pages/Login';
+import { Signup } from './src/pages/Signup';
 import { ThemeProvider } from './src/contexts/ThemeContext';
+import { AuthProvider } from './src/contexts/AuthContext';
+import { ProtectedRoute } from './src/components/auth/ProtectedRoute';
 
 function Router() {
-  const navigate = useNavigate();
-
-  const handleEnterApp = () => {
-    navigate('/app');
-  };
-
   return (
     <Routes>
-      <Route path="/" element={<Landing onEnterApp={handleEnterApp} />} />
-      <Route path="/app" element={<App />} />
+      <Route path="/" element={<Landing />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
+      <Route
+        path="/app"
+        element={
+          <ProtectedRoute>
+            <App />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
@@ -31,7 +39,9 @@ root.render(
   <React.StrictMode>
     <BrowserRouter>
       <ThemeProvider>
-        <Router />
+        <AuthProvider>
+          <Router />
+        </AuthProvider>
       </ThemeProvider>
     </BrowserRouter>
   </React.StrictMode>

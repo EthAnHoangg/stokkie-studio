@@ -11,6 +11,7 @@ import { LoadingOverlay } from './components/common/LoadingOverlay';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { ImageWorkspace } from './components/workspace/ImageWorkspace';
 import { useTheme } from './contexts/ThemeContext';
+import { useAuth } from './contexts/AuthContext';
 import { getComponentStyles } from './constants/design-system';
 import { PricingModal } from './components/pricing/PricingModal';
 import { loadWorkspaceFromIDB, saveWorkspaceToIDB, clearWorkspaceFromIDB } from './utils/workspacePersistence';
@@ -28,6 +29,9 @@ export default function App() {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
   const styles = getComponentStyles(theme);
+
+  // Auth
+  const { user, signOut } = useAuth();
 
   // App Mode State
   const [appMode, setAppMode] = useState<AppMode>('dashboard' as AppMode);
@@ -963,11 +967,21 @@ export default function App() {
                   : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                   }`}
               >
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-inner ring-2 ring-white/10">
-                  <UserIcon className="w-4 h-4 text-white" />
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-inner ring-2 ring-white/10 overflow-hidden">
+                  {user?.user_metadata?.avatar_url ? (
+                    <img
+                      src={user.user_metadata.avatar_url}
+                      alt="Profile"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <UserIcon className="w-4 h-4 text-white" />
+                  )}
                 </div>
                 <div className="text-left hidden md:block">
-                  <p className={`text-sm font-semibold leading-none mb-0.5 ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>Stokkie User</p>
+                  <p className={`text-sm font-semibold leading-none mb-0.5 ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
+                    {user?.user_metadata?.full_name || user?.user_metadata?.name || 'Stokkie User'}
+                  </p>
                   <p className={`text-xs font-medium ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>PRO Plan</p>
                 </div>
                 <svg className={`w-3 h-3 ml-1 transition-transform duration-300 ${showUserMenu ? 'rotate-180' : ''} ${isDark ? 'text-slate-500' : 'text-slate-400'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -985,12 +999,24 @@ export default function App() {
                   <div className={`absolute right-0 top-full mt-3 w-64 rounded-2xl shadow-2xl overflow-hidden z-50 border backdrop-blur-xl animate-in fade-in zoom-in-95 duration-200 ${isDark ? 'bg-slate-900/95 border-slate-800' : 'bg-white/95 border-slate-200'}`}>
                     <div className="p-4 bg-gradient-to-br from-indigo-600/10 via-purple-600/10 to-transparent">
                       <div className="flex items-center gap-3 mb-3">
-                        <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg text-white">
-                          <UserIcon className="w-6 h-6" />
+                        <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg text-white overflow-hidden">
+                          {user?.user_metadata?.avatar_url ? (
+                            <img
+                              src={user.user_metadata.avatar_url}
+                              alt="Profile"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <UserIcon className="w-6 h-6" />
+                          )}
                         </div>
                         <div>
-                          <p className={`text-sm font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>Stokkie User</p>
-                          <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>user@stokkie.app</p>
+                          <p className={`text-sm font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                            {user?.user_metadata?.full_name || user?.user_metadata?.name || 'Stokkie User'}
+                          </p>
+                          <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                            {user?.email || 'user@stokkie.app'}
+                          </p>
                         </div>
                       </div>
                       <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${isDark ? 'bg-indigo-500/20 border-indigo-500/30 text-indigo-300' : 'bg-indigo-50 border-indigo-200 text-indigo-700'}`}>
@@ -1020,7 +1046,13 @@ export default function App() {
 
                       <div className={`my-1 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`} />
 
-                      <button className={`group w-full px-3 py-2.5 rounded-xl text-left text-sm transition-all flex items-center gap-3 ${isDark ? 'text-slate-400 hover:bg-red-500/10 hover:text-red-400' : 'text-slate-500 hover:bg-red-50 hover:text-red-600'}`}>
+                      <button
+                        onClick={async () => {
+                          setShowUserMenu(false);
+                          await signOut();
+                        }}
+                        className={`group w-full px-3 py-2.5 rounded-xl text-left text-sm transition-all flex items-center gap-3 ${isDark ? 'text-slate-400 hover:bg-red-500/10 hover:text-red-400' : 'text-slate-500 hover:bg-red-50 hover:text-red-600'}`}
+                      >
                         <svg className="w-4 h-4 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                           <polyline points="16 17 21 12 16 7" />
