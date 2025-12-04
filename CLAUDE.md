@@ -94,7 +94,7 @@ The Canvas is a **node-based visual workflow** for image generation and manipula
    - `analyzeComplianceAndEditorialInfo()` - Legal/editorial compliance
 
 **Enhancement Flow** (`services/geminiService.ts`):
-- `enhanceImage()` - AI-powered image enhancement (uses gemini-2.5-flash-image-preview)
+- `enhanceImage()` - AI-powered image enhancement (uses gemini-2.5-flash-image)
 - `inpaintImage()` - Mask-based editing with fallback to enhancement
 - `generateImageFromText()` - Text-to-image generation (uses imagen-4.0-generate-001)
 - `generateImageVariation()` - Image-to-image variations
@@ -144,7 +144,7 @@ src/
 
 **Google Gemini Models Used:**
 - `gemini-2.5-flash` - Analysis, metadata, Q&A, prompt enhancement
-- `gemini-2.5-flash-image-preview` - Image enhancement, inpainting, variations
+- `gemini-2.5-flash-image` - Image enhancement, inpainting, variations
 - `imagen-4.0-generate-001` - Text-to-image generation
 
 **Error Handling:**
