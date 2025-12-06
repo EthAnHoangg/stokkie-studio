@@ -25,7 +25,6 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
   isDark,
   activeTool,
   setActiveTool,
-  onAddEmptyNode,
   onUploadNode,
   showGenerationPanel,
   setShowGenerationPanel,
@@ -147,18 +146,6 @@ export const Toolbars: React.FC<ToolbarsProps> = ({
         </Tooltip>
         <div className={`h-8 w-px mx-1 ${isDark ? 'bg-white/10' : 'bg-slate-200'}`} />
         {/* Main tools - Increased size */}
-        <Tooltip label="Add Empty Node">
-          <button
-            onClick={onAddEmptyNode}
-            className={`p-2.5 rounded-xl transition-all duration-200 ${isDark ? 'text-slate-400 hover:text-white hover:bg-white/5' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'}`}
-          >
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="3" width="18" height="18" rx="2" />
-              <line x1="12" y1="8" x2="12" y2="16" />
-              <line x1="8" y1="12" x2="16" y2="12" />
-            </svg>
-          </button>
-        </Tooltip>
         <Tooltip label="Upload Image Node">
           <label htmlFor="upload-node" className={`p-2.5 rounded-xl transition-all duration-200 cursor-pointer ${isDark ? 'text-slate-400 hover:text-white hover:bg-white/5' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'}`}>
             <UploadIcon className="w-5 h-5" />

@@ -9,6 +9,7 @@ interface InpaintingModalProps {
   mimeType: string;
   onConfirm: (maskBase64: string, instruction: string) => void;
   onCancel: () => void;
+  existingInstruction?: string;
 }
 
 export const InpaintingModal: React.FC<InpaintingModalProps> = ({
@@ -16,13 +17,14 @@ export const InpaintingModal: React.FC<InpaintingModalProps> = ({
   imageData,
   mimeType,
   onConfirm,
-  onCancel
+  onCancel,
+  existingInstruction
 }) => {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const inpaintingCanvasRef = useRef<InpaintingCanvasHandles>(null);
   const [brushSize, setBrushSize] = useState(40);
-  const [instruction, setInstruction] = useState('');
+  const [instruction, setInstruction] = useState(existingInstruction || '');
   const [isProcessing, setIsProcessing] = useState(false);
 
   if (!isOpen) return null;
