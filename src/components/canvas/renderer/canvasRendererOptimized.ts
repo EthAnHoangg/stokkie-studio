@@ -504,10 +504,7 @@ export function renderCanvasOptimized(params: OptimizedRenderParams): void {
     // Render ports
     renderPorts(ctx, node, canvasColors, portStrokeColor);
 
-    // Hover button for add connection
-    if (isHovered && node.imageData && node.outputPorts.length > 0) {
-      drawAddButton(ctx, node, buttonHoverColor);
-    }
+    // Add button removed - users can drag connections or right-click instead
 
     ctx.restore();
   }
@@ -581,6 +578,43 @@ function drawNodeHeader(
     : node.type === 'multi-input-variation' ? 'MULTI-INPUT'
       : node.type.toUpperCase();
   ctx.fillText(displayType, 16, headerHeight / 2);
+
+  // Draw chat icon if node has a prompt
+  if (node.prompt) {
+    const iconSize = 16;
+    const iconX = node.width - iconSize - 12;
+    const iconY = headerHeight / 2;
+
+    // Chat bubble icon
+    ctx.strokeStyle = canvasColors.nodeHeaderText;
+    ctx.fillStyle = 'transparent';
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Bubble shape
+    ctx.beginPath();
+    const bubbleX = iconX;
+    const bubbleY = iconY - iconSize / 2 + 1;
+    const bubbleW = iconSize - 2;
+    const bubbleH = iconSize - 5;
+    const r = 2;
+    ctx.moveTo(bubbleX + r, bubbleY);
+    ctx.lineTo(bubbleX + bubbleW - r, bubbleY);
+    ctx.quadraticCurveTo(bubbleX + bubbleW, bubbleY, bubbleX + bubbleW, bubbleY + r);
+    ctx.lineTo(bubbleX + bubbleW, bubbleY + bubbleH - r);
+    ctx.quadraticCurveTo(bubbleX + bubbleW, bubbleY + bubbleH, bubbleX + bubbleW - r, bubbleY + bubbleH);
+    ctx.lineTo(bubbleX + bubbleW / 2 + 2, bubbleY + bubbleH);
+    ctx.lineTo(bubbleX + bubbleW / 2, bubbleY + bubbleH + 3);
+    ctx.lineTo(bubbleX + bubbleW / 2 - 1, bubbleY + bubbleH);
+    ctx.lineTo(bubbleX + r, bubbleY + bubbleH);
+    ctx.quadraticCurveTo(bubbleX, bubbleY + bubbleH, bubbleX, bubbleY + bubbleH - r);
+    ctx.lineTo(bubbleX, bubbleY + r);
+    ctx.quadraticCurveTo(bubbleX, bubbleY, bubbleX + r, bubbleY);
+    ctx.closePath();
+    ctx.stroke();
+
+  }
 
   ctx.restore();
 }
@@ -833,68 +867,50 @@ function renderPorts(
   canvasColors: CanvasRenderColors,
   portStrokeColor: string
 ) {
-  const portSize = 8;
+  const centralDotSize = 4; // Small central dot
+  const orbitRadius = 8; // Orbital ring radius
+  const orbitLineWidth = 1.5;
 
-  // Input ports
+  // Input ports - Single orbital ring design
   node.inputPorts.forEach(port => {
     const portX = node.x + port.x;
     const portY = node.y + port.y;
+
+    // Draw central dot
     ctx.fillStyle = canvasColors.inputPort;
     ctx.beginPath();
-    ctx.arc(portX, portY, portSize, 0, Math.PI * 2);
+    ctx.arc(portX, portY, centralDotSize, 0, Math.PI * 2);
     ctx.fill();
+
+    // Add subtle inner glow to central dot
     ctx.strokeStyle = portStrokeColor;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1;
     ctx.stroke();
   });
 
-  // Output ports
+  // Output ports - Minimal orbital design (matching input ports)
   node.outputPorts.forEach(port => {
     const portX = node.x + port.x;
     const portY = node.y + port.y;
+
+    // Draw orbital ring
+    ctx.strokeStyle = canvasColors.outputPort;
+    ctx.lineWidth = orbitLineWidth;
+    ctx.globalAlpha = 0.6;
+    ctx.beginPath();
+    ctx.arc(portX, portY, orbitRadius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1.0;
+
+    // Draw central dot
     ctx.fillStyle = canvasColors.outputPort;
     ctx.beginPath();
-    ctx.arc(portX, portY, portSize, 0, Math.PI * 2);
+    ctx.arc(portX, portY, centralDotSize, 0, Math.PI * 2);
     ctx.fill();
+
+    // Add subtle inner glow to central dot
     ctx.strokeStyle = portStrokeColor;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1;
     ctx.stroke();
   });
-}
-
-function drawAddButton(
-  ctx: CanvasRenderingContext2D,
-  node: CanvasNode,
-  buttonHoverColor: string
-) {
-  if (node.outputPorts.length === 0) return;
-
-  const port = node.outputPorts[0];
-  const buttonSize = 26;
-  const buttonX = node.x + port.x;
-  const buttonY = node.y + port.y;
-
-  ctx.fillStyle = buttonHoverColor;
-  ctx.beginPath();
-  ctx.arc(buttonX, buttonY, buttonSize / 2, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(buttonX, buttonY, buttonSize / 2, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 2.5;
-  ctx.lineCap = 'round';
-  const iconSize = 6;
-  ctx.beginPath();
-  ctx.moveTo(buttonX, buttonY - iconSize);
-  ctx.lineTo(buttonX, buttonY + iconSize);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(buttonX - iconSize, buttonY);
-  ctx.lineTo(buttonX + iconSize, buttonY);
-  ctx.stroke();
 }

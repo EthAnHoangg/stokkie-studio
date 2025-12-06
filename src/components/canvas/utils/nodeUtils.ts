@@ -128,6 +128,42 @@ export const getPortAtPosition = (
   return null;
 };
 
+export const getChatIconAtPosition = (
+  nodes: CanvasNode[],
+  x: number,
+  y: number,
+  zoom: number
+): CanvasNode | null => {
+  const headerHeight = 32;
+  const iconSize = 16;
+  const iconPadding = 12;
+
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const node = nodes[i];
+    
+    // Only nodes with prompts have chat icons
+    if (!node.prompt) continue;
+
+    // Check if click is within header area
+    if (y < node.y || y > node.y + headerHeight) continue;
+
+    // Chat icon is positioned at right side of header
+    const iconX = node.x + node.width - iconSize - iconPadding;
+    const iconY = node.y + headerHeight / 2;
+    const iconHitArea = iconSize + 8; // Slightly larger hit area for easier clicking
+
+    if (
+      x >= iconX - iconHitArea / 2 &&
+      x <= iconX + iconHitArea / 2 &&
+      y >= iconY - iconHitArea / 2 &&
+      y <= iconY + iconHitArea / 2
+    ) {
+      return node;
+    }
+  }
+  return null;
+};
+
 export const calculateNodeDimensions = (
   aspectRatio: '1:1' | '16:9' | '9:16'
 ): { width: number; height: number } => {

@@ -8,6 +8,7 @@ import { InpaintingModal } from './modals/InpaintingModal';
 import { AssetGenerationModal } from './modals/AssetGenerationModal';
 import { EmptyNodeModal } from './modals/EmptyNodeModal';
 import { EmptyNodeGenerationModal } from './modals/EmptyNodeGenerationModal';
+import { PromptTooltip } from './overlays/PromptTooltip';
 import { ContextMenu as ContextMenuOverlay } from './overlays/ContextMenu';
 import { GenerationPanel } from './overlays/GenerationPanel';
 import { GalleryPanel } from './overlays/GalleryPanel';
@@ -23,8 +24,8 @@ import {
   createImageNode,
   createAnalysisNode,
   getNodeAtPosition as utilGetNodeAtPosition,
-  getAddButtonAtPosition as utilGetAddButtonAtPosition,
-  getPortAtPosition
+  getPortAtPosition,
+  getChatIconAtPosition as utilGetChatIconAtPosition
 } from './utils/nodeUtils';
 import { runStreamingAnalysisForImage, runMetadataOnlyForImage } from '../../services/analysis';
 import { AnalysisModal } from './modals/AnalysisModal';
@@ -32,8 +33,6 @@ import { useCanvasGeneration } from './hooks/useCanvasGeneration';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useViewportControls } from './hooks/useViewportControls';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
-
-
 
 type BackgroundPattern = 'plain';
 
@@ -56,41 +55,38 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
+  // ===== STATE DECLARATIONS =====
 
-
-  // Canvas state (hydrate from IndexedDB on mount)
+  // Canvas state (persisted to IndexedDB)
   const [nodes, setNodes] = useState<CanvasNode[]>([]);
   const [connections, setConnections] = useState<Connection[]>([]);
   const [viewport, setViewport] = useState<Viewport>({ x: 400, y: 300, zoom: 1 });
-  // Guard to avoid overwriting saved data with defaults before hydration completes
   const [isHydrated, setIsHydrated] = useState(false);
 
-
-
+  // Refs
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const lastClickRef = useRef<{ nodeId: string; time: number } | null>(null);
 
-  // Tool state
+  // Tool and interaction state
   const [activeTool, setActiveTool] = useState<Tool>('select');
   const [backgroundPattern, setBackgroundPattern] = useState<BackgroundPattern>('plain');
-
-  // Interaction state
   const [isDragging, setIsDragging] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+
+  // Selection state
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedNodeIds, setSelectedNodeIds] = useState<Set<string>>(new Set());
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
-  const [hoveredPort, setHoveredPort] = useState<{ nodeId: string; portId: string; type: 'input' | 'output' } | null>(null);
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectionRect, setSelectionRect] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
-  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; nodeId: string } | null>(null);
-  const pendingChildPlacementRef = useRef<{ x: number; y: number; sourceNodeId: string } | null>(null);
-  const lastClickRef = useRef<{ nodeId: string; time: number } | null>(null);
 
-  // Clipboard state for copy/paste
+  // Context menu and clipboard
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; nodeId: string } | null>(null);
   const [clipboard, setClipboard] = useState<CanvasNode[]>([]);
 
+  // Modal states
   const [assetGenModal, setAssetGenModal] = useState<{
     isOpen: boolean;
     stage: 'analyzing' | 'selecting';
@@ -106,33 +102,22 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
     selected: new Set(),
     customAsset: ''
   });
-  const [emptyNodeModal, setEmptyNodeModal] = useState<{
-    isOpen: boolean;
-    nodeId: string | null;
-  }>({
+
+  const [emptyNodeModal, setEmptyNodeModal] = useState<{ isOpen: boolean; nodeId: string | null }>({
     isOpen: false,
     nodeId: null
   });
 
-  // Inpainting modal state
-  const [inpaintingModal, setInpaintingModal] = useState<{
-    isOpen: boolean;
-    nodeId: string | null;
-  }>({
+  const [inpaintingModal, setInpaintingModal] = useState<{ isOpen: boolean; nodeId: string | null }>({
     isOpen: false,
     nodeId: null
   });
 
-  // Image variation modal state
-  const [variationModal, setVariationModal] = useState<{
-    isOpen: boolean;
-    nodeId: string | null;
-  }>({
+  const [variationModal, setVariationModal] = useState<{ isOpen: boolean; nodeId: string | null }>({
     isOpen: false,
     nodeId: null
   });
 
-  // Multi-input variation modal state
   const [multiInputVariationModal, setMultiInputVariationModal] = useState<{
     isOpen: boolean;
     nodeIds: [string, string] | null;
@@ -144,11 +129,18 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
   const [analysisModal, setAnalysisModal] = useState<{
     isOpen: boolean;
     nodeId: string | null;
-    nodeIds?: string[]; // For batch analysis
+    nodeIds?: string[];
   }>({ isOpen: false, nodeId: null });
-  // Inpainting behavior handled by InpaintingModal; remove local canvas refs/state
 
-  // Generation panel state
+  const [promptTooltip, setPromptTooltip] = useState<{
+    visible: boolean;
+    prompt: string;
+    nodeType?: string;
+    position: { x: number; y: number };
+    copied?: boolean;
+  }>({ visible: false, prompt: '', nodeType: undefined, position: { x: 0, y: 0 }, copied: false });
+
+  // Generation panel and gallery state
   const [showGenerationPanel, setShowGenerationPanel] = useState(false);
   const [generationMode, setGenerationMode] = useState<'text' | 'assets'>('text');
   const [textPrompt, setTextPrompt] = useState('');
@@ -161,18 +153,14 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
   const [genAspectRatio, setGenAspectRatio] = useState<'1:1' | '16:9' | '9:16'>('1:1');
   const [genQuality, setGenQuality] = useState<'standard' | 'high'>('high');
   const [genNumImages, setGenNumImages] = useState<1 | 2 | 4>(4);
-
-  // Gallery panel state
   const [showGalleryPanel, setShowGalleryPanel] = useState(false);
   const [galleryImages, setGalleryImages] = useState<Array<{ id: string; base64: string; prompt: string; createdAt: Date }>>([]);
 
-  // Shortcuts help modal state
+  // UI overlay states
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
-
-  // Command palette state
   const [showCommandPalette, setShowCommandPalette] = useState(false);
 
-  // Empty node generation state
+  // Empty node generation modal
   const [emptyNodeGenModal, setEmptyNodeGenModal] = useState<{
     isOpen: boolean;
     nodeId: string | null;
@@ -208,7 +196,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
   const stateRef = useRef({ nodes, connections, viewport, hoveredNodeId, isDrawingConnection, connectionStart, connectionEnd, isSelecting, selectionRect, isDark, backgroundPattern });
   stateRef.current = { nodes, connections, viewport, hoveredNodeId, isDrawingConnection, connectionStart, connectionEnd, isSelecting, selectionRect, isDark, backgroundPattern };
 
-  const selectedNode = nodes.find(n => n.id === selectedNodeId);
+  // ===== DATA PERSISTENCE =====
 
   // Helper to persist nodes without imageData in IDB
   const saveNodesToDB = useCallback(async (nodesToSave: CanvasNode[]) => {
@@ -220,11 +208,9 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
     try { await kvSet('canvas-nodes', nodesWithoutImages); } catch { }
   }, [isHydrated]);
 
-  // Persist canvas nodes to IDB (excluding imageData)
   useEffect(() => {
     saveNodesToDB(nodes);
   }, [nodes, saveNodesToDB]);
-
 
   // Hydrate state from IDB on mount
   useEffect(() => {
@@ -328,6 +314,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
     return () => { cancelled = true; };
   }, [nodes, isHydrated]);
 
+  // Persist connections and viewport to IDB
   useEffect(() => {
     if (!isHydrated) return;
     kvSet('canvas-connections', connections).catch(() => { });
@@ -355,6 +342,8 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
     }));
     kvSet('canvas-gallery', galleryToSave).catch(() => { });
   }, [galleryImages, isHydrated]);
+
+  // ===== UTILITY FUNCTIONS =====
 
   // Convert screen coordinates to canvas coordinates
   const screenToCanvas = useCallback((screenX: number, screenY: number) => {
@@ -529,10 +518,6 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
     return utilGetNodeAtPosition(nodes, x, y);
   }, [nodes]);
 
-  // Check if clicking on the (+) button (at output port position)
-  const getAddButtonAtPosition = useCallback((x: number, y: number): CanvasNode | null => {
-    return utilGetAddButtonAtPosition(nodes, x, y, viewport.zoom);
-  }, [nodes, viewport.zoom]);
 
   // Check if clicking on output port
   const getOutputPortAt = useCallback((x: number, y: number) => {
@@ -544,10 +529,75 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
     return getPortAtPosition(nodes, x, y, viewport.zoom, 'input');
   }, [nodes, viewport.zoom]);
 
+  // Check if clicking on chat icon
+  const getChatIconAtPosition = useCallback((x: number, y: number): CanvasNode | null => {
+    return utilGetChatIconAtPosition(nodes, x, y, viewport.zoom);
+  }, [nodes, viewport.zoom]);
+
+  // Handle click on chat icon - copy to clipboard
+  const handleChatIconClick = useCallback(async (nodeId: string) => {
+    const node = nodes.find(n => n.id === nodeId);
+    if (!node?.prompt) return;
+
+    try {
+      await navigator.clipboard.writeText(node.prompt);
+
+      // Update tooltip to show "Copied!"
+      setPromptTooltip(prev => ({ ...prev, copied: true }));
+
+      // Reset tooltip copied state after 2 seconds
+      setTimeout(() => {
+        setPromptTooltip(prev => ({ ...prev, copied: false }));
+      }, 2000);
+    } catch (err) {
+      // Silently fail - clipboard API may not be available or permission denied
+      console.warn('Failed to copy prompt to clipboard:', err);
+    }
+  }, [nodes]);
+
+  // Handle hover on chat icon - show tooltip
+  const handleChatIconHover = useCallback((nodeId: string | null, screenPos?: { x: number; y: number }) => {
+    if (nodeId && screenPos) {
+      const node = nodes.find(n => n.id === nodeId);
+      if (node?.prompt) {
+        setPromptTooltip(prev => ({
+          visible: true,
+          prompt: node.prompt,
+          nodeType: node.type,
+          position: screenPos,
+          copied: prev.copied // Preserve copied state
+        }));
+        return;
+      }
+    }
+    setPromptTooltip({ visible: false, prompt: '', nodeType: undefined, position: { x: 0, y: 0 }, copied: false });
+  }, [nodes]);
+
+  // ===== NODE CREATION & MANIPULATION =====
+
   // Handle click on empty node
   const handleEmptyNodeClick = useCallback((nodeId: string) => {
     setEmptyNodeModal({ isOpen: true, nodeId });
   }, []);
+
+  // Add empty node to canvas at specified position
+  const handleAddEmptyNode = useCallback((x: number, y: number) => {
+    const newNode: CanvasNode = {
+      id: `node-${Date.now()}`,
+      type: 'empty',
+      x: x - 100,
+      y: y - 100,
+      width: 200,
+      height: 200,
+      status: 'idle',
+      selected: false,
+      outputPorts: [],
+      inputPorts: []
+    };
+
+    setNodes(prev => [...prev, newNode]);
+    setTimeout(() => saveToHistory(), 100);
+  }, [saveToHistory]);
 
   const { handleMouseDown, handleMouseMove, handleMouseUp } = useCanvasInteractions({
     canvasRef,
@@ -582,11 +632,14 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
     setConnectionEnd,
     setContextMenu,
     handleEmptyNodeClick,
+    handleChatIconClick,
+    handleChatIconHover,
     onOpenAnalysis: (nodeId) => setAnalysisModal({ isOpen: true, nodeId }),
+    onAddEmptyNode: handleAddEmptyNode,
     saveToHistory,
     screenToCanvas,
     getNodeAtPosition,
-    getAddButtonAtPosition,
+    getChatIconAtPosition,
     getOutputPortAt,
     getInputPortAt,
     lastClickRef
@@ -902,11 +955,9 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
     let childCenterX: number;
     let parentCenterY: number;
     const ANALYSIS_W = 240;
-    const ANALYSIS_H = 160;
     if (pending && pending.sourceNodeId === nodeId) {
       const c = screenToCanvas(pending.x, pending.y);
-      // Position node so input port (at x:0, y:ANALYSIS_H/2) is exactly at mouse position
-      // Node center = (mouseX + ANALYSIS_W/2, mouseY) puts input port at (mouseX, mouseY)
+      // Position node so input port is at mouse position
       childCenterX = c.x + ANALYSIS_W / 2;
       parentCenterY = c.y;
     } else {
@@ -1031,33 +1082,6 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
     await generateAssets(nodeId, objects);
   };
 
-  const handleColorAdjust = async (nodeId: string) => {
-    const node = nodes.find(n => n.id === nodeId);
-    if (!node || !node.imageData) return;
-    setContextMenu(null);
-    // Clear connection drawing state
-    setIsDrawingConnection(false);
-    setConnectionStart(null);
-    setConnectionEnd(null);
-    const instruction = window.prompt(
-      'Describe color adjustment:\nExample: Make more vibrant, Increase saturation, Warmer tones',
-      'Make colors more vibrant'
-    );
-    if (!instruction) return;
-    await enhanceNode(nodeId, instruction);
-  };
-
-  const handleRemoveBackground = async (nodeId: string) => {
-    const node = nodes.find(n => n.id === nodeId);
-    if (!node || !node.imageData) return;
-    setContextMenu(null);
-    // Clear connection drawing state
-    setIsDrawingConnection(false);
-    setConnectionStart(null);
-    setConnectionEnd(null);
-    await enhanceNode(nodeId, 'Remove background, make it transparent');
-  };
-
   const handleDeleteNode = (nodeId: string) => {
     setContextMenu(null);
     // Clear connection drawing state
@@ -1115,6 +1139,8 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
 
     setTimeout(() => saveToHistory(), 100);
   };
+
+  // ===== CLIPBOARD OPERATIONS =====
 
   // Copy selected nodes to clipboard
   const handleCopyNodes = useCallback(() => {
@@ -1201,30 +1227,6 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
     setTimeout(() => saveToHistory(), 100);
   }, [nodes, selectedNodeIds, setNodes, setSelectedNodeIds, setSelectedNodeId, saveToHistory]);
 
-  // Add empty node to canvas
-  const handleAddEmptyNode = () => {
-    const canvasCenter = screenToCanvas(
-      window.innerWidth / 2,
-      window.innerHeight / 2
-    );
-
-    const newNode: CanvasNode = {
-      id: `node-${Date.now()}`,
-      type: 'empty',
-      x: canvasCenter.x - 100,
-      y: canvasCenter.y - 100,
-      width: 200,
-      height: 200,
-      status: 'idle',
-      selected: false,
-      outputPorts: [],
-      inputPorts: []
-    };
-
-    setNodes(prev => [...prev, newNode]);
-    setTimeout(() => saveToHistory(), 100);
-  };
-
   // Upload image to empty node
   const handleUploadToEmptyNode = async (file: File) => {
     if (!emptyNodeModal.nodeId) return;
@@ -1290,25 +1292,6 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
     } catch (err) {
       onError('Failed to upload image');
     }
-  };
-
-  // Generate image from text for empty node
-  const handleGenerateForEmptyNode = async (prompt: string) => {
-    if (!emptyNodeModal.nodeId) return;
-
-    setEmptyNodeModal({ isOpen: false, nodeId: null });
-
-    // Set node to processing
-    setNodes(prev => prev.map(n =>
-      n.id === emptyNodeModal.nodeId
-        ? { ...n, status: 'processing' as const, type: 'generate' as const, prompt }
-        : n
-    ));
-
-    try {
-      const enhanced = await enhanceTextPrompt(prompt);
-      await generateForNode(emptyNodeModal.nodeId, enhanced, '1:1');
-    } catch { }
   };
 
   // Handle prompt enhancement
@@ -1426,10 +1409,14 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
     {
       id: 'add-empty-node',
       label: 'Add Empty Node',
-      description: 'Create a new empty node on canvas',
+      description: 'Create a new empty node on canvas (double-click on empty space)',
       keywords: ['create', 'new', 'empty', 'node'],
       icon: <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>,
-      action: handleAddEmptyNode,
+      action: () => {
+        // Create at canvas center when triggered from command palette
+        const canvasCenter = screenToCanvas(window.innerWidth / 2, window.innerHeight / 2);
+        handleAddEmptyNode(canvasCenter.x, canvasCenter.y);
+      },
       category: 'nodes' as const
     },
     // AI operations
@@ -1546,7 +1533,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
       },
       category: 'edit' as const
     }
-  ], [nodes, selectedNodeIds, selectedNodeId, handleAddEmptyNode, handleCopyNodes, handlePasteNodes, handleDuplicateNodes, handleUndo, handleRedo, handleZoomToSelection]);
+  ], [nodes, selectedNodeIds, selectedNodeId, handleAddEmptyNode, handleCopyNodes, handlePasteNodes, handleDuplicateNodes, handleUndo, handleRedo, handleZoomToSelection, screenToCanvas]);
 
   // Keyboard shortcuts via hook
   useKeyboardShortcuts({
@@ -1626,7 +1613,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
     return () => window.removeEventListener('resize', updateCanvasSize);
   }, [requestRender]);
 
-  const { generateForNode, enhanceNode, inpaintNode, generateAssets, generateVariation, generateMultiInputVariation, enhanceTextPrompt, generateImages, generateAssetsViaPanel, suggestAssets } = useCanvasGeneration({
+  const { generateForNode, inpaintNode, generateAssets, generateVariation, generateMultiInputVariation, enhanceTextPrompt, generateImages, generateAssetsViaPanel, suggestAssets } = useCanvasGeneration({
     nodes,
     setNodes,
     setConnections,
@@ -1645,7 +1632,6 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
           isDark={isDark}
           activeTool={activeTool}
           setActiveTool={setActiveTool as any}
-          onAddEmptyNode={handleAddEmptyNode}
           onUploadNode={handleUploadImage}
           showGenerationPanel={showGenerationPanel}
           setShowGenerationPanel={setShowGenerationPanel}
@@ -1792,6 +1778,7 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
             mimeType={node.mimeType || 'image/png'}
             onConfirm={handleConfirmInpaintFromModal}
             onCancel={() => setInpaintingModal({ isOpen: false, nodeId: null })}
+            existingInstruction={node.prompt}
           />
         );
       })()}
@@ -1919,6 +1906,17 @@ export const CreativeCanvas: React.FC<CreativeCanvasProps> = ({
         onSessionsChange={onQASessionsChange}
         onError={onError}
       />
+
+      {/* Prompt Tooltip */}
+      {promptTooltip.visible && (
+        <PromptTooltip
+          prompt={promptTooltip.prompt}
+          nodeType={promptTooltip.nodeType}
+          position={promptTooltip.position}
+          isDark={isDark}
+          copied={promptTooltip.copied}
+        />
+      )}
 
     </div>
   );

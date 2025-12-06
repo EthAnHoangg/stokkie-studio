@@ -7,7 +7,7 @@ export interface NodePort {
 
 export interface CanvasNode {
   id: string;
-  type: 'image' | 'generate' | 'enhance' | 'inpaint' | 'upload' | 'empty' | 'analysis' | 'multi-input-variation';
+  type: 'image' | 'generate' | 'inpaint' | 'upload' | 'empty' | 'analysis' | 'multi-input-variation';
   x: number;
   y: number;
   width: number;
@@ -27,6 +27,17 @@ export interface CanvasNode {
     editorialInfo?: import('../../types').EditorialInfo | null;
     enhancementPrompt?: string | null;
     error?: string | null;
+  };
+  // Generation metadata
+  generationMetadata?: {
+    // For 'generate' nodes
+    aspectRatio?: '1:1' | '16:9' | '9:16';
+    style?: 'photorealistic' | 'artistic' | 'anime';
+    quality?: 'standard' | 'high';
+    // For 'multi-input-variation' nodes
+    templateType?: 'blend' | 'style-transfer' | 'combine';
+    // Tracking
+    generatedAt?: Date;
   };
   // Collaboration fields
   createdBy?: string;
