@@ -72,7 +72,6 @@ export interface ToolbarsProps {
   isDark: boolean;
   activeTool: Tool;
   setActiveTool: (t: Tool) => void;
-  onAddEmptyNode: () => void;
   onUploadNode: (file: File) => void;
   showGenerationPanel: boolean;
   setShowGenerationPanel: (v: boolean) => void;

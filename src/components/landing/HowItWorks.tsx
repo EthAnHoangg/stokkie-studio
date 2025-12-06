@@ -24,7 +24,7 @@ export const HowItWorks: React.FC = () => {
   const isDark = theme === 'dark';
 
   return (
-    <section id="how-it-works" className={`py-28 px-4 ${isDark ? 'bg-slate-950/95' : 'bg-slate-50'}`}>
+    <section id="how-it-works" className={`py-16 sm:py-20 md:py-28 px-4 ${isDark ? 'bg-slate-950/95' : 'bg-slate-50'}`}>
       <div className="max-w-5xl mx-auto">
         <div className="text-center space-y-4 mb-16">
           <p className="text-xs uppercase tracking-[0.25em] text-indigo-300">Workflow</p>
@@ -45,10 +45,10 @@ export const HowItWorks: React.FC = () => {
         </div>
 
         <div className="relative">
-          <div className="absolute left-8 top-0 bottom-0 w-px bg-gradient-to-b from-indigo-500 via-purple-500 to-transparent" />
+          <div className="absolute left-4 md:left-8 top-0 bottom-0 w-px bg-gradient-to-b from-indigo-500 via-purple-500 to-transparent" />
           <div className="space-y-12">
             {steps.map((step, idx) => (
-              <div key={step.title} className="relative pl-24">
+              <div key={step.title} className="relative pl-12 sm:pl-16 md:pl-24">
                 <div className="absolute left-0 top-0 flex items-center gap-4">
                   <div className="flex flex-col items-center">
                     <span
@@ -59,7 +59,7 @@ export const HowItWorks: React.FC = () => {
                 </div>
 
                 <div
-                  className={`rounded-3xl border p-8 ${
+                  className={`rounded-3xl border p-5 sm:p-6 md:p-8 ${
                     isDark
                       ? 'bg-slate-900/70 border-slate-800/80'
                       : 'bg-white border-slate-200'
@@ -67,7 +67,7 @@ export const HowItWorks: React.FC = () => {
                 >
                   <p className="text-xs uppercase tracking-[0.25em] text-indigo-300 mb-3">Checkpoint</p>
                   <h3
-                    className={`text-2xl md:text-3xl font-display mb-3 ${
+                    className={`text-xl sm:text-2xl md:text-3xl font-display mb-3 ${
                       isDark ? 'text-white' : 'text-slate-900'
                     }`}
                   >

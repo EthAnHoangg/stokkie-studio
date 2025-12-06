@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import type { CanvasNode, Connection } from '../types';
-import { generateImageFromText, enhanceImage, inpaintImage, analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageVariation, generateMultiImageVariation, enhancePrompt, suggestRelatedObjects } from '../../../services/geminiService';
+import { generateImageFromText, inpaintImage, analyzeImageStyle, createMasterPromptForAssetGeneration, generateImageVariation, generateMultiImageVariation, enhancePrompt, suggestRelatedObjects } from '../../../services/geminiService';
 import { createImageNode, calculateNodeDimensions } from '../utils/nodeUtils';
 import { saveImageToIDB } from '../../../utils/idb';
 import { precacheImageBitmap } from '../renderer/canvasRendererOptimized';
@@ -36,7 +36,7 @@ export const useCanvasGeneration = ({
     setGalleryImages(prev => [galleryItem, ...prev]);
   }, [setGalleryImages]);
 
-  const createConnectedNode = useCallback((sourceNodeId: string, x: number, y: number, type: 'generate' | 'enhance') => {
+  const createConnectedNode = useCallback((sourceNodeId: string, x: number, y: number, type: 'generate') => {
     const newNode = createImageNode(x, y, '', 'image/png', sourceNodeId);
     newNode.status = 'processing';
     newNode.type = type;
@@ -78,6 +78,7 @@ export const useCanvasGeneration = ({
               height: dimensions.height,
               imageData: result[0],
               mimeType: 'image/png',
+              prompt: prompt.trim(),
               status: 'complete' as const,
               type: 'image' as const,
               inputPorts: [{ id: 'input', type: 'input' as const, x: 0, y: dimensions.height / 2 }],
@@ -86,7 +87,13 @@ export const useCanvasGeneration = ({
                 type: 'output' as const,
                 x: dimensions.width,
                 y: dimensions.height / 2
-              }]
+              }],
+              generationMetadata: {
+                aspectRatio,
+                style,
+                quality,
+                generatedAt: new Date()
+              }
             }
           : n
       ));
@@ -103,66 +110,6 @@ export const useCanvasGeneration = ({
     }
   }, [setNodes, addToGallery, saveToHistory, onError]);
 
-  const enhanceNode = useCallback(async (nodeId: string, instruction: string, placement?: { x: number; y: number }) => {
-    const node = nodes.find(n => n.id === nodeId);
-    if (!node || !node.imageData) return false;
-    
-    let parentCenterY: number;
-    let childCenterX: number;
-    if (placement) {
-      childCenterX = placement.x;
-      parentCenterY = placement.y;
-    } else {
-      parentCenterY = node.y + node.height / 2;
-      const parentRight = node.x + node.width;
-      const CHILD_W = 200;
-      const H_GAP = 80;
-      childCenterX = parentRight + H_GAP + (CHILD_W / 2);
-    }
-    const { node: newNode, connection: newConnection } = createConnectedNode(nodeId, childCenterX, parentCenterY, 'enhance');
-    
-    setNodes(prev => [...prev, newNode]);
-    setConnections(prev => [...prev, newConnection]);
-    
-    try {
-      const result = await enhanceImage(node.imageData, node.mimeType || 'image/png', instruction);
-      
-      // Calculate proper dimensions based on the result image
-      const { calculateNodeDimensionsFromImage } = await import('../utils/nodeUtils');
-      const dimensions = await calculateNodeDimensionsFromImage(result.base64, node.mimeType || 'image/png');
-      
-      setNodes(prev => prev.map(n => {
-        if (n.id === newNode.id) {
-          const centerX = n.x + n.width / 2;
-          const centerY = n.y + n.height / 2;
-          return {
-            ...n,
-            imageData: result.base64,
-            status: 'complete' as const,
-            width: dimensions.width,
-            height: dimensions.height,
-            x: centerX - dimensions.width / 2,
-            y: centerY - dimensions.height / 2,
-            inputPorts: [{ id: 'input', type: 'input', x: 0, y: dimensions.height / 2 }],
-            outputPorts: [{ id: 'output', type: 'output', x: dimensions.width, y: dimensions.height / 2 }]
-          };
-        }
-        return n;
-      }));
-      
-      saveToHistory();
-      return true;
-    } catch (err) {
-      onError('Enhancement failed');
-      setNodes(prev => prev.map(n => 
-        n.id === newNode.id 
-          ? { ...n, status: 'error' as const }
-          : n
-      ));
-      return false;
-    }
-  }, [nodes, setNodes, setConnections, createConnectedNode, saveToHistory, onError]);
-
   const inpaintNode = useCallback(async (nodeId: string, maskBase64: string, instruction: string, placement?: { x: number; y: number }) => {
     const node = nodes.find(n => n.id === nodeId);
     if (!node || !node.imageData) return false;
@@ -170,7 +117,6 @@ export const useCanvasGeneration = ({
     let parentCenterY: number;
     let childCenterX: number;
     const CHILD_W = 200;
-    const CHILD_H = 240;
     if (placement) {
       // Position node so input port (at x:0, y:CHILD_H/2) is exactly at mouse position
       // Node center = (mouseX + CHILD_W/2, mouseY) puts input port at (mouseX, mouseY)
@@ -182,8 +128,9 @@ export const useCanvasGeneration = ({
       const H_GAP = 80;
       childCenterX = parentRight + H_GAP + (CHILD_W / 2);
     }
-    const { node: newNode, connection: newConnection } = createConnectedNode(nodeId, childCenterX, parentCenterY, 'enhance');
+    const { node: newNode, connection: newConnection } = createConnectedNode(nodeId, childCenterX, parentCenterY, 'generate');
     newNode.type = 'inpaint';
+    newNode.prompt = instruction.trim();
     
     setNodes(prev => [...prev, newNode]);
     setConnections(prev => [...prev, newConnection]);
@@ -215,7 +162,10 @@ export const useCanvasGeneration = ({
             x: inputPortX,
             y: inputPortY - dimensions.height / 2,
             inputPorts: [{ id: 'input', type: 'input', x: 0, y: dimensions.height / 2 }],
-            outputPorts: [{ id: 'output', type: 'output', x: dimensions.width, y: dimensions.height / 2 }]
+            outputPorts: [{ id: 'output', type: 'output', x: dimensions.width, y: dimensions.height / 2 }],
+            generationMetadata: {
+              generatedAt: new Date()
+            }
           };
         }
         return n;
@@ -242,7 +192,6 @@ export const useCanvasGeneration = ({
     let parentCenterY: number;
     let childCenterX: number;
     const CHILD_W = 200;
-    const CHILD_H = 240;
     if (placement) {
       // Position node so input port (at x:0, y:CHILD_H/2) is exactly at mouse position
       // Node center = (mouseX + CHILD_W/2, mouseY) puts input port at (mouseX, mouseY)
@@ -286,7 +235,10 @@ export const useCanvasGeneration = ({
             x: inputPortX,
             y: inputPortY - dimensions.height / 2,
             inputPorts: [{ id: 'input', type: 'input', x: 0, y: dimensions.height / 2 }],
-            outputPorts: [{ id: 'output', type: 'output', x: dimensions.width, y: dimensions.height / 2 }]
+            outputPorts: [{ id: 'output', type: 'output', x: dimensions.width, y: dimensions.height / 2 }],
+            generationMetadata: {
+              generatedAt: new Date()
+            }
           };
         }
         return n;
@@ -393,7 +345,11 @@ export const useCanvasGeneration = ({
               { id: 'input-0', type: 'input', x: 0, y: dimensions.height * 0.33 },
               { id: 'input-1', type: 'input', x: 0, y: dimensions.height * 0.67 }
             ],
-            outputPorts: [{ id: 'output', type: 'output', x: dimensions.width, y: dimensions.height / 2 }]
+            outputPorts: [{ id: 'output', type: 'output', x: dimensions.width, y: dimensions.height / 2 }],
+            generationMetadata: {
+              templateType,
+              generatedAt: new Date()
+            }
           };
         }
         return n;
@@ -578,9 +534,9 @@ export const useCanvasGeneration = ({
     }
   }, []);
 
+
   return {
     generateForNode,
-    enhanceNode,
     inpaintNode,
     generateAssets,
     addToGallery,

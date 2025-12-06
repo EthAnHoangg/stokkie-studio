@@ -29,7 +29,7 @@ export const ProductPillars: React.FC = () => {
   const isDark = theme === 'dark';
 
   return (
-    <section className={`py-28 px-4 ${isDark ? 'bg-slate-950/90' : 'bg-slate-100'}`}>
+    <section className={`py-16 sm:py-20 md:py-28 px-4 ${isDark ? 'bg-slate-950/90' : 'bg-slate-100'}`}>
       <div className="max-w-6xl mx-auto">
         <div className="text-center space-y-6 mb-16">
           <p className={`text-xs uppercase tracking-[0.25em] ${isDark ? 'text-indigo-300' : 'text-indigo-600'}`}>Beta MVP</p>
@@ -49,11 +49,11 @@ export const ProductPillars: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 md:gap-6">
           {pillars.map((pillar) => (
             <div
               key={pillar.title}
-              className={`rounded-[24px] border p-6 ${
+              className={`rounded-[24px] border p-5 sm:p-6 ${
                 isDark
                   ? 'bg-slate-900/70 border-slate-800/70'
                   : 'bg-white border-slate-200'

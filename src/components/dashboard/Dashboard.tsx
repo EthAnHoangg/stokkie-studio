@@ -536,8 +536,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-10">
       {/* Top Row: Hero & Primary Stats */}
       <div className={`lg:col-span-${isEmpty ? '12' : '8'} flex flex-col`}>
-        <section className={`relative overflow-hidden rounded-[32px] border ${heroContainerClass} flex-1 flex flex-col`}>
-          <div className={`absolute inset-0 bg-gradient-to-br ${heroGlowGradient} pointer-events-none`} />
+        <section className={`relative rounded-[32px] border ${heroContainerClass} flex-1 flex flex-col`}>
+          <div className={`absolute inset-0 bg-gradient-to-br ${heroGlowGradient} pointer-events-none overflow-hidden rounded-[32px]`} />
 
           <div className="relative z-10 p-5 flex flex-col gap-3 h-full">
             {/* Header Area */}

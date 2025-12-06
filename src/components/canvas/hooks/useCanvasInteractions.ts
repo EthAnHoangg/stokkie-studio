@@ -47,13 +47,16 @@ interface UseCanvasInteractionsParams {
   setContextMenu: (pos: { x: number; y: number; nodeId: string } | null) => void;
   handleEmptyNodeClick: (nodeId: string) => void;
   onOpenAnalysis?: (nodeId: string) => void;
+  onAddEmptyNode: (x: number, y: number) => void;
   saveToHistory: () => void;
 
   screenToCanvas: (sx: number, sy: number) => { x: number; y: number };
   getNodeAtPosition: (x: number, y: number) => CanvasNode | null;
-  getAddButtonAtPosition: (x: number, y: number) => CanvasNode | null;
+  getChatIconAtPosition: (x: number, y: number) => CanvasNode | null;
   getOutputPortAt: (x: number, y: number) => PortsAtResult | null;
   getInputPortAt: (x: number, y: number) => PortsAtResult | null;
+  handleChatIconClick: (nodeId: string) => void;
+  handleChatIconHover: (nodeId: string | null, screenPos?: { x: number; y: number }) => void;
   lastClickRef: React.MutableRefObject<{ nodeId: string; time: number } | null>;
 }
 
@@ -90,10 +93,13 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
     setConnectionEnd,
     setContextMenu,
     handleEmptyNodeClick,
+    handleChatIconClick,
+    handleChatIconHover,
+    onAddEmptyNode,
     saveToHistory,
     screenToCanvas,
     getNodeAtPosition,
-    getAddButtonAtPosition,
+    getChatIconAtPosition,
     getOutputPortAt,
     getInputPortAt,
     lastClickRef
@@ -104,9 +110,13 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
   const resizingNodeIdRef = useRef<string | null>(null);
   const resizeStartRef = useRef<{ startX: number; startY: number; width: number; height: number } | null>(null);
   const connectionStartScreenRef = useRef<{ x: number; y: number } | null>(null);
+  const lastEmptySpaceClickRef = useRef<{ time: number; x: number; y: number } | null>(null);
 
   const MIN_NODE_WIDTH = 120;
   const MIN_NODE_HEIGHT = 120;
+  const DOUBLE_CLICK_TIME_MS = 300;
+  const DOUBLE_CLICK_DISTANCE_THRESHOLD = 20;
+  const DRAG_THRESHOLD_PX = 8;
 
   // Return which resize handle (corner) the pointer is over, or null
   const getResizeHandleAt = useCallback((node: CanvasNode, x: number, y: number, zoom: number): 'tl' | 'tr' | 'bl' | 'br' | null => {
@@ -132,17 +142,26 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
     const mouseY = e.clientY - rect.top;
     const canvasPos = screenToCanvas(e.clientX, e.clientY);
 
-    // Resize start
+    // Handle resize corner click
     const hoveredForResize = nodes
       .map(n => ({ n, corner: getResizeHandleAt(n, canvasPos.x, canvasPos.y, viewport.zoom) }))
       .find(r => r.corner !== null) as { n: CanvasNode; corner: 'tl'|'tr'|'bl'|'br' } | undefined;
     if (hoveredForResize && e.button === 0) {
-      isResizingRef.current = (hoveredForResize.corner as any) as boolean; // truthy flag
-      (isResizingRef as any).corner = hoveredForResize.corner; // store corner
+      isResizingRef.current = (hoveredForResize.corner as any) as boolean;
+      (isResizingRef as any).corner = hoveredForResize.corner;
       resizingNodeIdRef.current = hoveredForResize.n.id;
-      (resizeStartRef as any).current = { startX: canvasPos.x, startY: canvasPos.y, width: hoveredForResize.n.width, height: hoveredForResize.n.height, nodeX: hoveredForResize.n.x, nodeY: hoveredForResize.n.y };
-        return;
+      (resizeStartRef as any).current = {
+        startX: canvasPos.x,
+        startY: canvasPos.y,
+        width: hoveredForResize.n.width,
+        height: hoveredForResize.n.height,
+        nodeX: hoveredForResize.n.x,
+        nodeY: hoveredForResize.n.y
+      };
+      return;
     }
+
+    // Handle right-click for context menu
     if (e.button === 2) {
       e.preventDefault(); // Prevent browser's default context menu
       (window as any).__VC_PENDING_CHILD_PLACEMENT__ = null;
@@ -151,12 +170,14 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
       return;
     }
 
+    // Handle middle mouse or hand tool for panning
     if (e.button === 1 || activeTool === 'hand') {
       setIsPanning(true);
       setDragStart({ x: mouseX, y: mouseY });
       return;
     }
 
+    // Handle connection drawing from output port
     const outputPort = getOutputPortAt(canvasPos.x, canvasPos.y);
     if (outputPort) {
       setIsDrawingConnection(true);
@@ -167,28 +188,26 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
       return;
     }
 
-    // Open add-button menu only if not starting a connection from port
-    const addButtonNode = getAddButtonAtPosition(canvasPos.x, canvasPos.y);
-    if (addButtonNode) {
-      (window as any).__VC_PENDING_CHILD_PLACEMENT__ = null;
-      setContextMenu({ x: e.clientX, y: e.clientY, nodeId: addButtonNode.id });
+    // Handle chat icon click (copy prompt to clipboard)
+    const chatIconNode = getChatIconAtPosition(canvasPos.x, canvasPos.y);
+    if (chatIconNode) {
+      handleChatIconClick(chatIconNode.id);
       return;
     }
 
     const clickedNode = getNodeAtPosition(canvasPos.x, canvasPos.y);
     if (clickedNode) {
+      // Reset empty space click tracking when clicking on a node
+      lastEmptySpaceClickRef.current = null;
 
+      // Handle double-click on analysis or empty node to open modal
       const now = Date.now();
       const lastClick = lastClickRef.current;
-      if (lastClick && lastClick.nodeId === clickedNode.id && now - lastClick.time < 300) {
+      if (lastClick && lastClick.nodeId === clickedNode.id && now - lastClick.time < DOUBLE_CLICK_TIME_MS) {
         if (clickedNode.type === 'analysis') {
-          // open analysis detail modal
-          params.onOpenAnalysis && params.onOpenAnalysis(clickedNode.id);
+          params.onOpenAnalysis?.(clickedNode.id);
         } else if (clickedNode.type === 'empty') {
           handleEmptyNodeClick(clickedNode.id);
-        } else if (clickedNode.imageData) {
-          (window as any).__VC_PENDING_CHILD_PLACEMENT__ = null;
-          setContextMenu({ x: e.clientX, y: e.clientY, nodeId: clickedNode.id });
         }
         lastClickRef.current = null;
         return;
@@ -223,6 +242,24 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
       setIsDragging(true);
       setDragStart({ x: canvasPos.x, y: canvasPos.y });
     } else {
+      // Handle double-click on empty space to create empty node
+      const now = Date.now();
+      const lastEmptyClick = lastEmptySpaceClickRef.current;
+
+      if (lastEmptyClick && now - lastEmptyClick.time < DOUBLE_CLICK_TIME_MS) {
+        const dx = canvasPos.x - lastEmptyClick.x;
+        const dy = canvasPos.y - lastEmptyClick.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < DOUBLE_CLICK_DISTANCE_THRESHOLD) {
+          onAddEmptyNode(canvasPos.x, canvasPos.y);
+          lastEmptySpaceClickRef.current = null;
+          return;
+        }
+      }
+
+      lastEmptySpaceClickRef.current = { time: now, x: canvasPos.x, y: canvasPos.y };
+
       if (activeTool === 'select' && !e.ctrlKey && !e.metaKey) {
         setIsSelecting(true);
         setSelectionRect({ x: canvasPos.x, y: canvasPos.y, width: 0, height: 0 });
@@ -238,7 +275,36 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
         setNodes(nodes.map(n => ({ ...n, selected: false })));
       }
     }
-  }, [canvasRef, screenToCanvas, getAddButtonAtPosition, getNodeAtPosition, getOutputPortAt, activeTool, setIsPanning, setDragStart, setIsDrawingConnection, setConnectionStart, setConnectionEnd, handleEmptyNodeClick, lastClickRef, selectedNodeIds, setSelectedNodeIds, setSelectedNodeId, setNodes, nodes, setIsSelecting, setSelectionRect, setContextMenu, setIsDragging]);
+  }, [
+    canvasRef,
+    screenToCanvas,
+    nodes,
+    viewport.zoom,
+    getResizeHandleAt,
+    getNodeAtPosition,
+    getOutputPortAt,
+    getChatIconAtPosition,
+    handleChatIconClick,
+    handleEmptyNodeClick,
+    activeTool,
+    selectedNodeIds,
+    lastClickRef,
+    params,
+    setContextMenu,
+    setIsPanning,
+    setDragStart,
+    setIsDrawingConnection,
+    setConnectionStart,
+    setConnectionEnd,
+    setHoveredPort,
+    setSelectedNodeId,
+    setSelectedNodeIds,
+    setNodes,
+    setIsSelecting,
+    setSelectionRect,
+    setIsDragging,
+    onAddEmptyNode
+  ]);
 
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = canvasRef.current?.getBoundingClientRect();
@@ -250,6 +316,14 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
     const hoveredNode = getNodeAtPosition(canvasPos.x, canvasPos.y);
     setHoveredNodeId(hoveredNode?.id || null);
 
+    // Check for chat icon hover and show tooltip
+    const chatIconNode = getChatIconAtPosition(canvasPos.x, canvasPos.y);
+    if (chatIconNode) {
+      handleChatIconHover(chatIconNode.id, { x: e.clientX, y: e.clientY });
+    } else {
+      handleChatIconHover(null);
+    }
+
     const canvas = canvasRef.current;
     if (canvas) {
       const overCorner = nodes
@@ -259,8 +333,7 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
         const corner = overCorner || ((isResizingRef as any).corner as ('tl'|'tr'|'bl'|'br'|undefined));
         canvas.style.cursor = corner === 'tl' || corner === 'br' ? 'nwse-resize' : 'nesw-resize';
       } else {
-        const addButton = getAddButtonAtPosition(canvasPos.x, canvasPos.y);
-        if (addButton) canvas.style.cursor = 'pointer';
+        if (chatIconNode) canvas.style.cursor = 'pointer';
         else if (hoveredNode) canvas.style.cursor = 'move';
         else if (activeTool === 'hand' || isPanning) canvas.style.cursor = 'grab';
         else canvas.style.cursor = 'default';
@@ -354,7 +427,33 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
       else if (ip) setHoveredPort({ nodeId: ip.node.id, portId: ip.port.id, type: 'input' });
       else setHoveredPort(null);
     }
-  }, [canvasRef, screenToCanvas, getNodeAtPosition, getAddButtonAtPosition, setHoveredNodeId, activeTool, isPanning, dragStart, setViewport, setDragStart, isDrawingConnection, setConnectionEnd, isSelecting, selectionRect, setSelectionRect, isDragging, selectedNodeIds, setNodes, nodes, viewport.zoom]);
+  }, [
+    canvasRef,
+    screenToCanvas,
+    nodes,
+    viewport.zoom,
+    getResizeHandleAt,
+    getNodeAtPosition,
+    getChatIconAtPosition,
+    handleChatIconHover,
+    getOutputPortAt,
+    getInputPortAt,
+    activeTool,
+    isPanning,
+    isDragging,
+    isDrawingConnection,
+    isSelecting,
+    selectedNodeIds,
+    dragStart,
+    selectionRect,
+    setHoveredNodeId,
+    setViewport,
+    setDragStart,
+    setConnectionEnd,
+    setSelectionRect,
+    setNodes,
+    setHoveredPort
+  ]);
 
   const handleMouseUp = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvasPos = screenToCanvas(e.clientX, e.clientY);
@@ -379,21 +478,23 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
         setConnections(prev => [...prev, newConnection]);
         saveToHistory();
       } else {
-        // No valid target: open operations/context menu
-        // Only stash placement if user actually dragged beyond a small threshold
+        // No valid target: open operations/context menu with smart placement
         const start = connectionStartScreenRef.current;
         const dx = start ? e.clientX - start.x : 0;
         const dy = start ? e.clientY - start.y : 0;
         const distSq = dx * dx + dy * dy;
-        const DRAG_THRESHOLD_PX = 8; // ~8px movement before we consider it a drag
+
+        // Only stash placement if user actually dragged beyond threshold
         if (distSq >= DRAG_THRESHOLD_PX * DRAG_THRESHOLD_PX) {
-          (window as any).__VC_PENDING_CHILD_PLACEMENT__ = { x: e.clientX, y: e.clientY, sourceNodeId: connectionStart.nodeId };
+          (window as any).__VC_PENDING_CHILD_PLACEMENT__ = {
+            x: e.clientX,
+            y: e.clientY,
+            sourceNodeId: connectionStart.nodeId
+          };
         } else {
           (window as any).__VC_PENDING_CHILD_PLACEMENT__ = null;
         }
         setContextMenu({ x: e.clientX, y: e.clientY, nodeId: connectionStart.nodeId });
-        // Keep connection state active to show preview arc while menu is open
-        // It will be cleared when menu closes or action is selected
         return;
       }
       setIsDrawingConnection(false);
@@ -422,7 +523,31 @@ export function useCanvasInteractions(params: UseCanvasInteractionsParams) {
     if (isDragging) saveToHistory();
     setIsPanning(false);
     setIsDragging(false);
-  }, [screenToCanvas, isDrawingConnection, connectionStart, getInputPortAt, setConnections, saveToHistory, setIsDrawingConnection, setConnectionStart, setConnectionEnd, isSelecting, selectionRect, nodes, setSelectedNodeIds, setSelectedNodeId, setNodes, setIsSelecting, setSelectionRect, isDragging, setIsPanning, setIsDragging]);
+  }, [
+    screenToCanvas,
+    getInputPortAt,
+    nodes,
+    selectedNodeIds,
+    connectionStart,
+    isDrawingConnection,
+    isSelecting,
+    isDragging,
+    selectionRect,
+    setConnections,
+    setContextMenu,
+    setIsDrawingConnection,
+    setConnectionStart,
+    setConnectionEnd,
+    setHoveredPort,
+    setSelectedNodeIds,
+    setSelectedNodeId,
+    setNodes,
+    setIsSelecting,
+    setSelectionRect,
+    setIsPanning,
+    setIsDragging,
+    saveToHistory
+  ]);
 
   return { handleMouseDown, handleMouseMove, handleMouseUp };
 }

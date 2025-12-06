@@ -466,12 +466,12 @@ export function getPortStrokeColor(isDark: boolean): string {
 
 /**
  * Landing page typography scale
- * Bold & Creative style with Space Grotesk
+ * Bold & Creative style with Urbanist
  */
 export const landingTypography = {
   fontFamily: {
-    display: "'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-    body: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    display: "'Urbanist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    body: "'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
   },
   fontSize: {
     hero: ['3.5rem', { lineHeight: '1.1' }],      // 56px - Hero headline
