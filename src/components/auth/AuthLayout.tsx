@@ -17,7 +17,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children, title, subtitl
         <div className={`h-screen flex overflow-hidden ${isDark ? 'bg-slate-950' : 'bg-slate-50'}`}>
             {/* Left Side - Form */}
             <div className="w-full lg:w-1/2 h-full overflow-y-auto relative z-10">
-                <div className="min-h-full flex flex-col justify-center p-6 sm:p-12 lg:p-16">
+                <div className="min-h-full flex flex-col justify-center p-6 sm:p-8 lg:p-12">
                     {/* Mobile Background Effects */}
                     <div className="absolute inset-0 lg:hidden pointer-events-none overflow-hidden">
                         <div className={`absolute top-[-20%] left-[-10%] w-[70%] h-[50%] rounded-full blur-[100px] opacity-20 animate-float ${isDark ? 'bg-indigo-600' : 'bg-indigo-400'
@@ -71,10 +71,10 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children, title, subtitl
                         </button>
                     </div>
 
-                    <div className="w-full max-w-md mx-auto space-y-8 relative z-10">
+                    <div className="w-full max-w-md mx-auto space-y-5 relative z-10">
                         {/* Header */}
                         <div className="text-center lg:text-left">
-                            <Link to="/" className="inline-block group mb-8">
+                            <Link to="/" className="inline-block group mb-5">
                                 <div className="flex items-center gap-3">
                                     <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3">
                                         <BrandLogoIcon className="w-5 h-5 text-white" />
@@ -84,21 +84,15 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children, title, subtitl
                                     </span>
                                 </div>
                             </Link>
-                            <h1 className={`font-display text-3xl font-bold mb-3 tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                            <h1 className={`font-display text-2xl sm:text-3xl font-bold mb-2 tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
                                 {title}
                             </h1>
-                            <p className={`text-base ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                            <p className={`text-sm sm:text-base ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                                 {subtitle}
                             </p>
                         </div>
 
                         {children}
-
-                        {/* Footer Links */}
-                        <div className={`pt-6 text-center lg:text-left text-xs ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
-                            <a href="#" className="hover:underline mr-4">Privacy Policy</a>
-                            <a href="#" className="hover:underline">Terms of Service</a>
-                        </div>
                     </div>
                 </div>
             </div>

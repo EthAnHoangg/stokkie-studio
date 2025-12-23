@@ -48,11 +48,11 @@ export const Login: React.FC = () => {
     >
       {/* Error Message */}
       {error && (
-        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 flex items-start gap-3 animate-fade-in">
-          <svg className="w-5 h-5 text-red-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 flex items-start gap-2 animate-fade-in">
+          <svg className="w-4 h-4 text-red-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <p className="text-sm text-red-500 font-medium">{error}</p>
+          <p className="text-xs sm:text-sm text-red-500 font-medium">{error}</p>
         </div>
       )}
 
@@ -60,7 +60,7 @@ export const Login: React.FC = () => {
       <button
         onClick={handleGoogleSignIn}
         disabled={isLoading}
-        className={`w-full px-4 py-3.5 rounded-xl border transition-all duration-300 flex items-center justify-center gap-3 font-medium group relative overflow-hidden ${isDark
+        className={`w-full px-4 py-3 rounded-xl border transition-all duration-300 flex items-center justify-center gap-3 font-medium group relative overflow-hidden ${isDark
           ? 'bg-white/5 border-slate-700 text-white hover:bg-white/10 hover:border-slate-600'
           : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 hover:shadow-sm'
           } ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
@@ -87,8 +87,8 @@ export const Login: React.FC = () => {
       </div>
 
       {/* Form */}
-      <form onSubmit={handleEmailSignIn} className="space-y-5">
-        <div className="space-y-1.5">
+      <form onSubmit={handleEmailSignIn} className="space-y-4">
+        <div className="space-y-1">
           <label className={`block text-sm font-medium ml-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
             Email address
           </label>
@@ -98,7 +98,7 @@ export const Login: React.FC = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className={`w-full px-4 py-3.5 rounded-xl border outline-none transition-all duration-300 ${isDark
+              className={`w-full px-4 py-3 rounded-xl border outline-none transition-all duration-300 ${isDark
                 ? 'bg-slate-900/50 border-slate-800 text-white placeholder-slate-500 focus:border-indigo-500 focus:bg-slate-900 focus:ring-4 focus:ring-indigo-500/10'
                 : 'bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10'
                 }`}
@@ -107,7 +107,7 @@ export const Login: React.FC = () => {
           </div>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <div className="flex justify-between items-center ml-1">
             <label className={`block text-sm font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
               Password
@@ -127,7 +127,7 @@ export const Login: React.FC = () => {
               onChange={(e) => setPassword(e.target.value)}
               required
               minLength={6}
-              className={`w-full px-4 py-3.5 rounded-xl border outline-none transition-all duration-300 ${isDark
+              className={`w-full px-4 py-3 rounded-xl border outline-none transition-all duration-300 ${isDark
                 ? 'bg-slate-900/50 border-slate-800 text-white placeholder-slate-500 focus:border-indigo-500 focus:bg-slate-900 focus:ring-4 focus:ring-indigo-500/10'
                 : 'bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10'
                 }`}
@@ -156,7 +156,7 @@ export const Login: React.FC = () => {
         <button
           type="submit"
           disabled={isLoading}
-          className={`w-full py-3.5 px-6 rounded-xl font-semibold text-white shadow-lg shadow-indigo-500/25 transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] ${isLoading
+          className={`w-full py-3 px-6 rounded-xl font-semibold text-white shadow-lg shadow-indigo-500/25 transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] ${isLoading
             ? 'bg-slate-700 cursor-not-allowed opacity-70'
             : 'bg-gradient-to-r from-indigo-600 to-purple-600 hover:shadow-indigo-500/40'
             }`}

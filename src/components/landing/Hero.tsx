@@ -141,7 +141,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
           {/* Left Column: Content */}
           <div className="space-y-12 text-center lg:text-left relative z-20">
             {/* Beta Badge */}
-            <div className="flex items-center justify-center lg:justify-start animate-fade-in-up" style={{ animationDelay: '0ms' }}>
+            <div className="flex items-center justify-center lg:justify-start animate-fade-in-up">
               <div className={`inline-flex items-center gap-2.5 px-4 py-2 rounded-full border backdrop-blur-md shadow-sm transition-all hover:shadow-md ${isDark
                 ? 'bg-white/5 border-white/10 text-indigo-200 hover:bg-white/10'
                 : 'bg-white/60 border-slate-200 text-indigo-700 hover:bg-white/80'
@@ -155,7 +155,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
             </div>
 
             {/* Main Headline */}
-            <div className="space-y-6 animate-fade-in-up" style={{ animationDelay: '100ms' }}>
+            <div className="space-y-6 animate-fade-in-up" style={{ animationDelay: '50ms' }}>
               <h1 className="relative">
                 <div className={`font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-7xl font-bold tracking-tight leading-[0.95] ${isDark ? 'text-white' : 'text-slate-900'
                   }`}>
@@ -179,16 +179,16 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
             </div>
 
             {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start items-center animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start items-center animate-fade-in-up" style={{ animationDelay: '100ms' }}>
               <button
                 onClick={onGetStarted}
                 className="group relative inline-flex items-center justify-center"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
-                <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 opacity-100 blur transition-all duration-300 group-hover:opacity-80 group-hover:blur-md" />
-                <div className="relative px-8 py-4 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white font-bold text-lg shadow-xl transition-all duration-300 group-hover:scale-[1.02] flex items-center gap-2">
+                <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 opacity-100 blur transition-all duration-200 group-hover:opacity-80 group-hover:blur-md" />
+                <div className="relative px-8 py-4 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white font-bold text-lg shadow-xl transition-all duration-200 group-hover:scale-[1.02] flex items-center gap-2">
                   Start Creating Free
-                  <svg className="w-5 h-5 transition-transform group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
+                  <svg className="w-5 h-5 transition-transform duration-200 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
                     <path d="M13 7l5 5-5 5M18 12H6" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
@@ -196,7 +196,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
 
               <button
                 onClick={onGetStarted}
-                className={`group inline-flex items-center justify-center px-8 py-4 rounded-2xl border font-semibold text-lg transition-all duration-300 hover:scale-[1.02] ${isDark
+                className={`group inline-flex items-center justify-center px-8 py-4 rounded-2xl border font-semibold text-lg transition-all duration-200 hover:scale-[1.02] ${isDark
                   ? 'border-white/10 bg-white/5 text-white hover:bg-white/10 backdrop-blur-sm'
                   : 'border-slate-200 bg-white/60 text-slate-700 hover:bg-white/80 backdrop-blur-sm'
                   }`}
@@ -207,7 +207,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
             </div>
 
             {/* Feature List */}
-            <div className="space-y-5 pt-4 animate-fade-in-up" style={{ animationDelay: '300ms' }}>
+            <div className="space-y-5 pt-4 animate-fade-in-up" style={{ animationDelay: '150ms' }}>
               {[
                 { title: 'AI Quality Scoring', desc: 'Instant technical analysis for acceptance.' },
                 { title: 'Smart Metadata', desc: 'Auto-tagging and keywording.' },
@@ -230,13 +230,13 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
 
           {/* Right Column: 3D Visuals */}
           <div className="relative hidden lg:block perspective-[2000px] group">
-            <div className="relative transform-style-3d rotate-y-[-12deg] rotate-x-[5deg] transition-transform duration-700 ease-out group-hover:rotate-y-[-8deg] group-hover:rotate-x-[2deg]">
+            <div className="relative transform-style-3d rotate-y-[-12deg] rotate-x-[5deg] transition-transform duration-300 ease-out group-hover:rotate-y-[-8deg] group-hover:rotate-x-[2deg]">
 
               {/* Background Glow */}
               <div className="absolute inset-0 bg-gradient-to-tr from-indigo-500/30 via-purple-500/30 to-pink-500/30 blur-[100px] rounded-full opacity-50 transform translate-z-[-100px]" />
 
               {/* Card 1: Workflow (Back Layer) */}
-              <div className="absolute top-[-140px] right-[120px] w-[85%] transform translate-z-[-80px] transition-transform duration-500 group-hover:translate-z-[-40px] group-hover:translate-x-[20px]">
+              <div className="absolute top-[-140px] right-[120px] w-[85%] transform translate-z-[-80px] transition-transform duration-300 group-hover:translate-z-[-40px] group-hover:translate-x-[20px]">
                 <div className={`relative ${mockupCardClass} backdrop-blur-xl border ${mockupCardBorderClass} rounded-2xl p-6 shadow-2xl`}>
                   <BrowserTabHeader title="Canvas workflow" />
                   <div ref={connectionContainerRef} className="relative min-h-[100px] px-3 py-3">
@@ -306,7 +306,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
 
               {/* Card 2: Analysis (Front Layer) */}
               <div className="relative transform translate-z-[20px] translate-y-[140px] translate-x-[40px]">
-                <div className="transition-transform duration-500 group-hover:translate-z-[30px] group-hover:-translate-y-[150px]">
+                <div className="transition-transform duration-300 group-hover:translate-z-[30px] group-hover:-translate-y-[150px]">
                   <div
                     className={`relative ${mockupCardClass} backdrop-blur-2xl border ${mockupCardBorderClass} rounded-2xl p-5 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.3)] w-full max-w-[95vw] sm:max-w-[560px] md:max-w-[640px] lg:w-[640px]`}
                   >
@@ -315,7 +315,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
                       {/* Left Column: Image */}
                       <div className="h-full">
                         <div className={`${themeClass('bg-slate-900/50', 'bg-slate-50')} border ${themeClass('border-slate-800', 'border-slate-200')} rounded-xl p-2 shadow-inner h-full`}>
-                          <div className={`w-full h-full rounded-lg relative overflow-hidden border ${nodeContentBorderClass} shadow-sm group-hover:scale-[1.02] transition-transform duration-500`}>
+                          <div className={`w-full h-full rounded-lg relative overflow-hidden border ${nodeContentBorderClass} shadow-sm group-hover:scale-[1.02] transition-transform duration-300`}>
                             <img src="/fix-blurry-photos.jpg" alt="Analysis preview" className="h-full w-full object-cover" loading="lazy" />
 
                             {/* Scanning effect overlay */}
@@ -399,7 +399,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
                         </div>
 
                         {/* Export Button */}
-                        <button className={`w-full py-2.5 rounded-lg border font-semibold text-xs flex items-center justify-center gap-2 transition-all ${themeClass('bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200', 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 shadow-sm')}`}>
+                        <button className={`w-full py-2.5 rounded-lg border font-semibold text-xs flex items-center justify-center gap-2 transition-all duration-200 ${themeClass('bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200', 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 shadow-sm')}`}>
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                           Export Metadata
                         </button>
@@ -445,11 +445,11 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted }) => {
         }
 
         @keyframes fade-in-up {
-          from { opacity: 0; transform: translateY(20px); }
+          from { opacity: 0; transform: translateY(10px); }
           to { opacity: 1; transform: translateY(0); }
         }
         .animate-fade-in-up {
-          animation: fade-in-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          animation: fade-in-up 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
           opacity: 0;
         }
         

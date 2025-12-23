@@ -51,14 +51,14 @@ export const Signup: React.FC = () => {
     >
       {/* Success confirmation */}
       {showConfirmation && (
-        <div className="mb-8 p-6 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-center animate-fade-in">
-          <div className="w-12 h-12 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg className="w-6 h-6 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-center animate-fade-in">
+          <div className="w-10 h-10 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-3">
+            <svg className="w-5 h-5 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h3 className={`text-lg font-semibold mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>Check your email</h3>
-          <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+          <h3 className={`text-base sm:text-lg font-semibold mb-1.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>Check your email</h3>
+          <p className={`text-xs sm:text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             We've sent a confirmation link to <span className="font-medium text-emerald-500">{email}</span>
           </p>
         </div>
@@ -66,11 +66,11 @@ export const Signup: React.FC = () => {
 
       {/* Error banner */}
       {error && (
-        <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 flex items-start gap-3 animate-fade-in">
-          <svg className="w-5 h-5 text-red-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 flex items-start gap-2 animate-fade-in">
+          <svg className="w-4 h-4 text-red-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <p className="text-sm text-red-500 font-medium">{error}</p>
+          <p className="text-xs sm:text-sm text-red-500 font-medium">{error}</p>
         </div>
       )}
 
@@ -80,7 +80,7 @@ export const Signup: React.FC = () => {
           <button
             onClick={handleGoogleSignUp}
             disabled={isLoading}
-            className={`w-full mb-8 px-4 py-3.5 rounded-xl border transition-all duration-300 flex items-center justify-center gap-3 font-medium group relative overflow-hidden ${isDark
+            className={`w-full px-4 py-3 rounded-xl border transition-all duration-300 flex items-center justify-center gap-3 font-medium group relative overflow-hidden ${isDark
               ? 'bg-white/5 border-slate-700 text-white hover:bg-white/10 hover:border-slate-600'
               : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 hover:shadow-sm'
               } ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
@@ -95,7 +95,7 @@ export const Signup: React.FC = () => {
           </button>
 
           {/* Divider */}
-          <div className="relative mb-8">
+          <div className="relative">
             <div className="absolute inset-0 flex items-center">
               <div className={`w-full border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`} />
             </div>
@@ -107,8 +107,8 @@ export const Signup: React.FC = () => {
           </div>
 
           {/* Form */}
-          <form onSubmit={handleEmailSignUp} className="space-y-5">
-            <div className="space-y-1.5">
+          <form onSubmit={handleEmailSignUp} className="space-y-4">
+            <div className="space-y-1">
               <label className={`block text-sm font-medium ml-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                 Full Name <span className="text-slate-500 font-normal">(optional)</span>
               </label>
@@ -117,7 +117,7 @@ export const Signup: React.FC = () => {
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className={`w-full px-4 py-3.5 rounded-xl border outline-none transition-all duration-300 ${isDark
+                  className={`w-full px-4 py-3 rounded-xl border outline-none transition-all duration-300 ${isDark
                     ? 'bg-slate-900/50 border-slate-800 text-white placeholder-slate-500 focus:border-indigo-500 focus:bg-slate-900 focus:ring-4 focus:ring-indigo-500/10'
                     : 'bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10'
                     }`}
@@ -126,7 +126,7 @@ export const Signup: React.FC = () => {
               </div>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <label className={`block text-sm font-medium ml-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                 Email address
               </label>
@@ -136,7 +136,7 @@ export const Signup: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className={`w-full px-4 py-3.5 rounded-xl border outline-none transition-all duration-300 ${isDark
+                  className={`w-full px-4 py-3 rounded-xl border outline-none transition-all duration-300 ${isDark
                     ? 'bg-slate-900/50 border-slate-800 text-white placeholder-slate-500 focus:border-indigo-500 focus:bg-slate-900 focus:ring-4 focus:ring-indigo-500/10'
                     : 'bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10'
                     }`}
@@ -145,7 +145,7 @@ export const Signup: React.FC = () => {
               </div>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <label className={`block text-sm font-medium ml-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                 Password
               </label>
@@ -156,7 +156,7 @@ export const Signup: React.FC = () => {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   minLength={6}
-                  className={`w-full px-4 py-3.5 rounded-xl border outline-none transition-all duration-300 ${isDark
+                  className={`w-full px-4 py-3 rounded-xl border outline-none transition-all duration-300 ${isDark
                     ? 'bg-slate-900/50 border-slate-800 text-white placeholder-slate-500 focus:border-indigo-500 focus:bg-slate-900 focus:ring-4 focus:ring-indigo-500/10'
                     : 'bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10'
                     }`}
@@ -188,7 +188,7 @@ export const Signup: React.FC = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className={`w-full py-3.5 px-6 rounded-xl font-semibold text-white shadow-lg shadow-indigo-500/25 transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] ${isLoading
+              className={`w-full py-3 px-6 rounded-xl font-semibold text-white shadow-lg shadow-indigo-500/25 transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] ${isLoading
                 ? 'bg-slate-700 cursor-not-allowed opacity-70'
                 : 'bg-gradient-to-r from-indigo-600 to-purple-600 hover:shadow-indigo-500/40'
                 }`}
@@ -210,7 +210,7 @@ export const Signup: React.FC = () => {
       )}
 
       {/* Footer */}
-      <p className={`mt-8 text-center text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+      <p className={`text-center text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
         Already have an account?{' '}
         <Link
           to="/login"
